@@ -710,9 +710,9 @@
             <select id="split-ticker" required class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none"></select>
             <div class="sm:col-span-2 flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5">
               <span class="text-[11px] text-slate-400 whitespace-nowrap">Proporción:</span>
-              <input id="split-ratio-new" type="number" step="1" min="1" value="2" required title="Acciones nuevas" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
+              <input id="split-ratio-new" type="number" step="any" min="0.0001" value="2" required title="Acciones nuevas" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
               <span class="text-xs font-bold text-slate-400">:</span>
-              <input id="split-ratio-old" type="number" step="1" min="1" value="1" required title="Por cada X anteriores" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
+              <input id="split-ratio-old" type="number" step="any" min="0.0001" value="1" required title="Por cada X anteriores" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
             </div>
             <input id="split-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none" />
             <button type="submit" class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-400">
@@ -846,6 +846,9 @@
       };
 
       let state = loadState();
+      if (Array.isArray(state.trades) && state.trades.length > 0) {
+        recomputeHoldingsFromTrades();
+      }
       let charts = { ibcHome: null, contrast: null, projection: null };
       let editingTradeId = null;
       let tradeFilterTicker = null;
@@ -1118,6 +1121,9 @@
             const rows = await res.json();
             if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
               state = rows[0].data;
+              if (Array.isArray(state.trades) && state.trades.length > 0) {
+                recomputeHoldingsFromTrades();
+              }
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               renderAll();
               showToast('Cartera cargada desde la nube.');
