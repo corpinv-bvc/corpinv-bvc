@@ -268,7 +268,7 @@
             <div class="sidebar-brand-text min-w-0">
               <div class="flex items-center gap-1.5">
                 <h1 class="truncate text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.9</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.10</span>
               </div>
               <p class="truncate text-[10px] text-slate-400">Estilo Mercosur · BVC</p>
             </div>
@@ -1370,6 +1370,206 @@
           }
         } catch (e) {}
         listEl.innerHTML = '<p class="py-4 text-center text-slate-400">No hay noticias registradas aún en bvc_news.</p>';
+      }
+
+      function initSupabase() {
+        const cfg = getSbConfig();
+        document.getElementById('sb-url').value = cfg.url || '';
+        document.getElementById('sb-key').value = cfg.key || '';
+        sbClient = Boolean(cfg.url && cfg.key);
+        try {
+          const sess = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null');
+          if (sess && sess.user && sess.access_token) {
+            sbUser = sess.user;
+            sbToken = sess.access_token;
+            updateAuthUI();
+            pullFromCloud();
+          }
+        } catch (e) {}
+      }
+
+      function updateAuthUI() {
+        const lbl = document.getElementById('lbl-auth-btn');
+        const lblMob = document.getElementById('lbl-auth-btn-mobile');
+        const loggedOut = document.getElementById('auth-logged-out-box');
+        const loggedIn = document.getElementById('auth-logged-in-box');
+        const emailEl = document.getElementById('auth-user-email');
+        if (sbUser) {
+          const shortName = (sbUser.email || 'Usuario').split('@')[0];
+          lbl.textContent = shortName;
+          if (lblMob) lblMob.textContent = shortName;
+          loggedOut.classList.add('hidden');
+          loggedIn.classList.remove('hidden');
+          emailEl.textContent = sbUser.email;
+        } else {
+          lbl.textContent = 'Iniciar Sesión';
+          if (lblMob) lblMob.textContent = 'Entrar';
+          loggedOut.classList.remove('hidden');
+          loggedIn.classList.add('hidden');
+          emailEl.textContent = '';
+        }
+      }
+
+      async function pushToCloud(force) {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+        if (!force && (!state.holdings || state.holdings.length === 0) && (!state.trades || state.trades.length === 0)) return;
+        try {
+          await fetch(`${cfg.url}/rest/v1/portfolios?on_conflict=user_id`, {
+            method: 'POST',
+            headers: {
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({
+              user_id: sbUser.id,
+              data: state,
+              updated_at: new Date().toISOString()
+            })
+          });
+        } catch (e) {}
+      }
+
+      async function pullFromCloud() {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+        try {
+          const res = await fetch(`${cfg.url}/rest/v1/portfolios?user_id=eq.${encodeURIComponent(sbUser.id)}&select=data`, {
+            headers: {
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`
+            }
+          });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
+              state = rows[0].data;
+              if (Array.isArray(state.trades) && state.trades.length > 0) {
+                recomputeHoldingsFromTrades();
+              }
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              renderAll();
+              showToast('Cartera cargada desde la nube.');
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        pushToCloud();
+      }
+
+      function showToast(msg, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+          : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+        el.className = `rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur transition-opacity ${colors}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      }
+
+      function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+        document.getElementById('confirm-cancel').onclick = cleanup;
+        document.getElementById('confirm-accept').onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+      }
+
+      function fmtNum(n, dec = 2) {
+        return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
+        if (tabName === 'resumen') { renderIbcHomeChart(); renderContrastChart(); }
+        if (tabName === 'proyeccion') renderProjection();
+      }
+
+      function openModeModal(canClose) {
+        const modal = document.getElementById('mode-modal');
+        document.getElementById('btn-close-mode').classList.toggle('hidden', !canClose);
+        document.getElementById('input-dca-amount').value = state.dcaAmount || '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModeModal() {
+        const modal = document.getElementById('mode-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function computePortfolio() {
+        const bcv = Math.max(1, Number(state.macro.bcv));
+        const parallel = Math.max(1, Number(state.macro.parallel));
+
+        let totalCurrentBs = 0;
+        let totalInvestedBs = 0;
+        let totalInvestedUsd = 0;
+
+        const rows = state.holdings.map(h => {
+          const valBs = Number(h.shares) * Number(h.currentPrice);
+          const invBs = Number(h.investedBs || 0);
+          const invUsd = Number(h.investedUsd || (invBs / parallel));
+          totalCurrentBs += valBs;
+          totalInvestedBs += invBs;
+          totalInvestedUsd += invUsd;
+          const valUsdParallel = valBs / parallel;
+          const returnPct = invUsd > 0 ? ((valUsdParallel - invUsd) / invUsd) * 100 : 0;
+          return {
+            ...h,
+            valBs,
+            invBs,
+            invUsd,
+            valUsdBcv: valBs / bcv,
+            valUsdParallel,
+            returnPct
+          };
+        });
+
+        rows.forEach(r => {
+          r.weightPct = totalCurrentBs > 0 ? (r.valBs / totalCurrentBs) * 100 : 0;
+        });
+
+        const totalUsdBcv = totalCurrentBs / bcv;
+        const totalUsdParallel = totalCurrentBs / parallel;
+        const gainUsd = totalUsdParallel - totalInvestedUsd;
+        const gainPct = totalInvestedUsd > 0 ? (gainUsd / totalInvestedUsd) * 100 : 0;
+
+        return {
+          rows,
+          totalCurrentBs,
+          totalInvestedBs,
+          totalInvestedUsd,
+          totalUsdBcv,
+          totalUsdParallel,
+          gainUsd,
+          gainPct,
+          gapPct: ((parallel - bcv) / bcv) * 100
+        };
       }
 
       function getTargetWeightsMap(rows) {
@@ -2978,22 +3178,7 @@
           return;
         }
         try { localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key })); } catch (e) {}
-        document.getElementById('div-conv-amount')?.addEventListener('input', updateDivisasConverter);
-      document.getElementById('div-conv-from')?.addEventListener('change', updateDivisasConverter);
-      document.getElementById('div-conv-to')?.addEventListener('change', updateDivisasConverter);
-      document.getElementById('btn-swap-div-conv')?.addEventListener('click', () => {
-        const f = document.getElementById('div-conv-from');
-        const t = document.getElementById('div-conv-to');
-        if (f && t) { const tmp = f.value; f.value = t.value; t.value = tmp; updateDivisasConverter(); }
-      });
-      document.querySelectorAll('[data-dconv]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = document.getElementById('div-conv-amount');
-          if (inp) { inp.value = btn.dataset.dconv; updateDivisasConverter(); }
-        });
-      });
-      document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
-      initSupabase();
+        initSupabase();
         showToast('Proyecto Supabase conectado.');
       });
 
@@ -3131,6 +3316,21 @@
         });
       }
 
+      document.getElementById('div-conv-amount')?.addEventListener('input', updateDivisasConverter);
+      document.getElementById('div-conv-from')?.addEventListener('change', updateDivisasConverter);
+      document.getElementById('div-conv-to')?.addEventListener('change', updateDivisasConverter);
+      document.getElementById('btn-swap-div-conv')?.addEventListener('click', () => {
+        const f = document.getElementById('div-conv-from');
+        const t = document.getElementById('div-conv-to');
+        if (f && t) { const tmp = f.value; f.value = t.value; t.value = tmp; updateDivisasConverter(); }
+      });
+      document.querySelectorAll('[data-dconv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('div-conv-amount');
+          if (inp) { inp.value = btn.dataset.dconv; updateDivisasConverter(); }
+        });
+      });
+      document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
       populateBvcSelects();
       document.getElementById('trade-name').value = KNOWN_NAMES[document.getElementById('trade-ticker').value] || '';
       setInterval(() => syncMarketRatesAndPrices(true), 900000);
