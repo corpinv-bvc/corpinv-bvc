@@ -270,7 +270,7 @@
             <div class="sidebar-brand-text min-w-0">
               <div class="flex items-center gap-1.5">
                 <h1 class="truncate text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.13</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.15</span>
               </div>
               <p class="truncate text-[10px] text-slate-400">Estilo Mercosur · BVC</p>
             </div>
@@ -1320,66 +1320,25 @@
           return;
         }
         try {
-          let res = await fetch(`${cfg.url}/rest/v1/bvc_news?select=title,url,published_at,summary&order=published_at.desc&limit=15`, {
+          const res = await fetch(`${cfg.url}/rest/v1/bvc_news?select=title,url,published_at&order=published_at.desc&limit=15`, {
             headers: { 'apikey': cfg.key }
           });
-          if (!res.ok) {
-            res = await fetch(`${cfg.url}/rest/v1/bvc_news?select=title,url,published_at&order=published_at.desc&limit=15`, {
-              headers: { 'apikey': cfg.key }
-            });
-          }
           if (res.ok) {
             const rawItems = await res.json();
-            const navNoise = /^(mercado de valores|inicio|hechos de inter[eé]s|ver todas|noticias|resumen)$/i;
+            const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos)$/i;
             const items = Array.isArray(rawItems)
               ? rawItems.filter(x => x && x.title && !navNoise.test(x.title.trim()) && x.title.trim().length > 10)
               : [];
+            const fmtNewsDate = (d) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
             if (items.length > 0) {
-              const priorityKw = /dividendo|split|asamblea|índice|indice|resumen|cierre|resultado|emisión|emision/i;
-              const topItem = items.find(x => priorityKw.test(x.title || '')) || items[0];
-              const others = items.filter(x => x !== topItem);
-
-              const fmtNewsDate = (d) => {
-                if (!d) return 'Reciente';
-                return String(d).slice(0, 10).split('-').reverse().join('/');
-              };
-
-              const buildSummary = (item) => {
-                if (item.summary && item.summary.trim().length > 20) return item.summary.trim();
-                const t = (item.title || '').toLowerCase();
-                if (t.includes('dividendo')) return 'Anuncio corporativo sobre decreto o pago de dividendos en la BVC; revisa fecha límite de registro y proporción por acción.';
-                if (t.includes('split')) return 'Actualización de ajuste de capital (split o split inverso) que modifica la cantidad de títulos en circulación y su precio unitario.';
-                if (t.includes('índice') || t.includes('indice') || t.includes('resumen')) return 'Balance oficial de la sesión bursátil en Caracas con el comportamiento del IBC y las principales variaciones del mercado.';
-                if (t.includes('asamblea')) return 'Convocatoria o acuerdos de Asamblea de Accionistas sobre estados financieros, aumentos de capital o políticas de distribución.';
-                return 'Hecho de interés oficial publicado por la Bolsa de Valores de Caracas relevante para el seguimiento de emisores locales.';
-              };
-
-              const featuredHtml = `
-                <article class="rounded-2xl border border-[#ff6b00]/45 bg-[#ff6b00]/10 p-5 space-y-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="rounded-full bg-[#ff6b00] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">Noticia Más Relevante</span>
-                    <span class="text-[11px] font-semibold text-slate-300">${fmtNewsDate(topItem.published_at)}</span>
-                  </div>
-                  <h3 class="text-base font-extrabold text-white leading-snug">${topItem.title}</h3>
-                  <div class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3.5 text-xs text-slate-200 leading-relaxed whitespace-pre-line">${buildSummary(topItem)}</div>
-                  <div class="flex items-center justify-between pt-1 text-[11px] text-slate-400">
-                    <span>Lectura directa en CORPINV.BVC</span>
-                    <a href="${topItem.url || 'https://www.bolsadecaracas.com/hechos-de-interes/'}" target="_blank" rel="noopener noreferrer" class="font-bold text-[#ff8533] hover:underline">Fuente BVC ↗</a>
-                  </div>
-                </article>
-              `;
-
-              const othersHtml = others.map(n => `
-                <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 space-y-1.5">
+              listEl.innerHTML = items.map(n => `
+                <a href="${n.url || 'https://www.bolsadecaracas.com/hechos-de-interes/'}" target="_blank" rel="noopener noreferrer" class="block rounded-xl border border-slate-800 bg-slate-900/70 p-3 hover:border-[#ff6b00]/40 transition">
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-bold text-white text-xs">${n.title}</span>
                     <span class="shrink-0 text-[10px] text-slate-400">${fmtNewsDate(n.published_at)}</span>
                   </div>
-                  ${n.summary ? `<p class="text-[11px] text-slate-300 leading-relaxed">${n.summary}</p>` : ''}
-                </div>
+                </a>
               `).join('');
-
-              listEl.innerHTML = featuredHtml + othersHtml;
               if (!silent) showToast('Noticias BVC actualizadas.');
               return;
             }
@@ -2442,32 +2401,48 @@
 
         const ctx = document.getElementById('chart-divisas-guia');
         if (!ctx) return;
-        const months = ['Hoy', 'M2', 'M4', 'M6', 'M8', 'M10', 'M12'];
+        const horizons = [
+          { label: 'Hoy ($100)', m: 0 },
+          { label: 'En 3 Meses', m: 3 },
+          { label: 'En 6 Meses', m: 6 },
+          { label: 'En 12 Meses', m: 12 }
+        ];
         const mLoss = 1 - Math.pow(1 - estAnnualLoss / 100, 1 / 12);
         const mBvc = Math.pow(1.12, 1 / 12) - 1;
-        const bsSeries = months.map((_, i) => Number((100 * Math.pow(1 - mLoss, i * 2)).toFixed(2)));
-        const usdSeries = months.map(() => 100);
-        const bvcSeries = months.map((_, i) => Number((100 * Math.pow(1 + mBvc, i * 2)).toFixed(2)));
+        const bsSeries = horizons.map(h => Number((100 * Math.pow(1 - mLoss, h.m)).toFixed(2)));
+        const usdSeries = horizons.map(() => 100);
+        const bvcSeries = horizons.map(h => Number((100 * Math.pow(1 + mBvc, h.m)).toFixed(2)));
 
         if (charts.divisasGuia) charts.divisasGuia.destroy();
         charts.divisasGuia = new Chart(ctx, {
-          type: 'line',
+          type: 'bar',
           data: {
-            labels: months,
+            labels: horizons.map(h => h.label),
             datasets: [
-              { label: 'Cartera BVC ($ est. +12%/año)', data: bvcSeries, borderColor: '#00e676', backgroundColor: 'rgba(0,230,118,0.10)', fill: true, tension: 0.3, borderWidth: 2.5 },
-              { label: 'Dólar Paralelo ($100 quietos)', data: usdSeries, borderColor: '#38bdf8', borderDash: [4, 4], tension: 0.2, borderWidth: 2 },
-              { label: 'Efectivo en Bs. (poder real)', data: bsSeries, borderColor: '#ff6b00', backgroundColor: 'rgba(255,107,0,0.08)', fill: true, tension: 0.3, borderWidth: 2.3 }
+              { label: 'Invertido en BVC (+12%/año)', data: bvcSeries, backgroundColor: '#00e676', borderRadius: 6, barPercentage: 0.72 },
+              { label: 'Dólares quietos ($100)', data: usdSeries, backgroundColor: '#38bdf8', borderRadius: 6, barPercentage: 0.72 },
+              { label: 'Efectivo en Bs. (poder real)', data: bsSeries, backgroundColor: '#ff6b00', borderRadius: 6, barPercentage: 0.72 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            plugins: {
+              legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const v = Number(ctx.parsed.y || 0);
+                    const diff = v - 100;
+                    return `${ctx.dataset.label}: $${fmtNum(v, 2)} (${diff >= 0 ? '+' : ''}${fmtNum(diff, 1)}%)`;
+                  }
+                }
+              }
+            },
             scales: {
-              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
-              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + v }, grid: { color: '#1e293b' } }
+              x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+              y: { suggestedMin: 0, suggestedMax: 120, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + v }, grid: { color: '#1e293b' } }
             }
           }
         });
