@@ -270,7 +270,7 @@
             <div class="sidebar-brand-text min-w-0">
               <div class="flex items-center gap-1.5">
                 <h1 class="truncate text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.15</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#ff8533]">v3.16</span>
               </div>
               <p class="truncate text-[10px] text-slate-400">Estilo Mercosur · BVC</p>
             </div>
@@ -976,12 +976,26 @@
 
         <!-- Visual Guide: Bs / $ & Venezuela Inflation -->
         <div class="glass-card rounded-2xl p-5 lg:col-span-7 space-y-4">
-          <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 class="text-base font-bold text-white">Guía Visual: Relación Bs. / $ e Inflación en Venezuela</h2>
-              <p class="text-xs text-slate-400">Impacto de mantener efectivo en bolívares frente a dólares y acciones de la BVC</p>
+              <h2 class="text-base font-bold text-white">Guía Visual: Proyección a 3, 5 y 10 Años (Bs. vs. $ vs. BVC)</h2>
+              <p class="text-xs text-slate-400">Coloca cuánto invertirás mensual o anualmente y compara tu resultado</p>
             </div>
             <span id="div-guide-badge" class="rounded-full bg-[#ff6b00]/15 px-3 py-1 text-xs font-bold text-[#ff8533]">Brecha: 0%</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400">Capital a invertir ($)</label>
+              <input id="div-guide-cap" type="number" step="1" min="0" value="" placeholder="Ej: 100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400">Frecuencia del aporte</label>
+              <select id="div-guide-freq" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none">
+                <option value="MONTHLY" selected>Mensual ($ / mes)</option>
+                <option value="ANNUAL">Anual ($ / año)</option>
+              </select>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -2401,17 +2415,29 @@
 
         const ctx = document.getElementById('chart-divisas-guia');
         if (!ctx) return;
+        const rawCap = Number(document.getElementById('div-guide-cap')?.value || 0);
+        const freq = document.getElementById('div-guide-freq')?.value || 'MONTHLY';
+        const cap = rawCap > 0 ? rawCap : 100;
+        const monthlyAdd = freq === 'ANNUAL' ? (cap / 12) : cap;
+
         const horizons = [
-          { label: 'Hoy ($100)', m: 0 },
-          { label: 'En 3 Meses', m: 3 },
-          { label: 'En 6 Meses', m: 6 },
-          { label: 'En 12 Meses', m: 12 }
+          { label: 'A 3 Años', m: 36 },
+          { label: 'A 5 Años', m: 60 },
+          { label: 'A 10 Años', m: 120 }
         ];
         const mLoss = 1 - Math.pow(1 - estAnnualLoss / 100, 1 / 12);
         const mBvc = Math.pow(1.12, 1 / 12) - 1;
-        const bsSeries = horizons.map(h => Number((100 * Math.pow(1 - mLoss, h.m)).toFixed(2)));
-        const usdSeries = horizons.map(() => 100);
-        const bvcSeries = horizons.map(h => Number((100 * Math.pow(1 + mBvc, h.m)).toFixed(2)));
+
+        const simAcc = (months, rM) => {
+          let bal = 0;
+          for (let i = 0; i < months; i++) bal = bal * (1 + rM) + monthlyAdd;
+          return Number(bal.toFixed(2));
+        };
+
+        const bvcSeries = horizons.map(h => simAcc(h.m, mBvc));
+        const usdSeries = horizons.map(h => Number((monthlyAdd * h.m).toFixed(2)));
+        const bsSeries = horizons.map(h => simAcc(h.m, -mLoss));
+        const contribMap = horizons.map(h => monthlyAdd * h.m);
 
         if (charts.divisasGuia) charts.divisasGuia.destroy();
         charts.divisasGuia = new Chart(ctx, {
@@ -2420,8 +2446,8 @@
             labels: horizons.map(h => h.label),
             datasets: [
               { label: 'Invertido en BVC (+12%/año)', data: bvcSeries, backgroundColor: '#00e676', borderRadius: 6, barPercentage: 0.72 },
-              { label: 'Dólares quietos ($100)', data: usdSeries, backgroundColor: '#38bdf8', borderRadius: 6, barPercentage: 0.72 },
-              { label: 'Efectivo en Bs. (poder real)', data: bsSeries, backgroundColor: '#ff6b00', borderRadius: 6, barPercentage: 0.72 }
+              { label: 'Ahorro en Dólares (sin invertir)', data: usdSeries, backgroundColor: '#38bdf8', borderRadius: 6, barPercentage: 0.72 },
+              { label: 'Guardado en Bs. (poder real)', data: bsSeries, backgroundColor: '#ff6b00', borderRadius: 6, barPercentage: 0.72 }
             ]
           },
           options: {
@@ -2434,15 +2460,16 @@
                 callbacks: {
                   label: ctx => {
                     const v = Number(ctx.parsed.y || 0);
-                    const diff = v - 100;
-                    return `${ctx.dataset.label}: $${fmtNum(v, 2)} (${diff >= 0 ? '+' : ''}${fmtNum(diff, 1)}%)`;
+                    const base = contribMap[ctx.dataIndex] || 1;
+                    const pct = ((v - base) / base) * 100;
+                    return `${ctx.dataset.label}: $${fmtNum(v, 0)} (${pct >= 0 ? '+' : ''}${fmtNum(pct, 1)}%)`;
                   }
                 }
               }
             },
             scales: {
               x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-              y: { suggestedMin: 0, suggestedMax: 120, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + v }, grid: { color: '#1e293b' } }
+              y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + fmtNum(v, 0) }, grid: { color: '#1e293b' } }
             }
           }
         });
@@ -3299,6 +3326,8 @@
       }
 
       document.getElementById('div-conv-amount')?.addEventListener('input', updateDivisasConverter);
+      document.getElementById('div-guide-cap')?.addEventListener('input', renderDivisasGuide);
+      document.getElementById('div-guide-freq')?.addEventListener('change', renderDivisasGuide);
       document.getElementById('div-conv-from')?.addEventListener('change', updateDivisasConverter);
       document.getElementById('div-conv-to')?.addEventListener('change', updateDivisasConverter);
       document.getElementById('btn-swap-div-conv')?.addEventListener('click', () => {
