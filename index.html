@@ -93,6 +93,7 @@
     .bvc-ticker-wrap:hover .bvc-ticker-track {
       animation-play-state: paused;
     }
+      .sidebar-collapsed .sidebar-calendar-box { display: none; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -271,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.5</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.6</span>
               </div>
             </div>
           </div>
@@ -303,6 +304,35 @@
             <span class="sidebar-label truncate">Noticias BVC</span>
           </button>
         </nav>
+
+        <!-- Sidebar Interactive Event Calendar -->
+        <div class="sidebar-calendar-box mt-4 rounded-xl border border-slate-800/90 bg-slate-900/55 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-extrabold text-white">📅 Calendario</span>
+            <div class="flex items-center gap-1">
+              <button id="btn-cal-notify" type="button" title="Activar avisos en el teléfono" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300 hover:bg-slate-700">🔔</button>
+              <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
+              <button id="cal-next-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">›</button>
+            </div>
+          </div>
+          <div id="cal-month-label" class="text-center text-[10px] font-bold uppercase tracking-wider text-[#ff8533]"></div>
+          <div class="grid grid-cols-7 gap-0.5 text-center text-[9px] font-bold text-slate-500">
+            <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-0.5 text-center text-[10px]"></div>
+
+          <div id="cal-day-editor" class="hidden border-t border-slate-800 pt-2 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span id="cal-selected-date-lbl" class="text-[10px] font-bold text-sky-300"></span>
+              <button id="cal-close-day" type="button" class="text-[10px] text-slate-400 hover:text-white">Cerrar</button>
+            </div>
+            <div id="cal-day-notes-list" class="max-h-24 space-y-1 overflow-y-auto text-[10px]"></div>
+            <form id="cal-note-form" class="flex gap-1">
+              <input id="cal-note-input" type="text" required placeholder="Ej: Comprar $30..." class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] text-white focus:border-[#ff6b00] focus:outline-none" />
+              <button type="submit" class="rounded bg-[#ff6b00] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#ff8533]">+</button>
+            </form>
+          </div>
+        </div>
       </div>
 
       <!-- Bottom Utility Controls -->
@@ -422,6 +452,9 @@
 
     <!-- TAB 1: RESUMEN GENERAL & ASESOR -->
     <section id="tab-resumen" class="tab-panel mt-6 space-y-6">
+      <!-- Today's Calendar Event Reminder Banner -->
+      <div id="today-calendar-alerts-banner" class="hidden rounded-2xl border border-[#ff6b00]/45 bg-[#ff6b00]/10 p-4 text-xs text-amber-100"></div>
+
       <!-- Opportunity (-5% / SMA20) Alerts Banner -->
       <div id="opportunity-alerts-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200"></div>
 
@@ -456,9 +489,7 @@
             <span class="font-bold text-slate-300">Termómetro de Rebalanceo</span>
             <span id="rebalance-thermo-label" class="font-bold text-emerald-300">Calculando...</span>
           </div>
-          <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-900 ring-1 ring-slate-800">
-            <div id="rebalance-thermo-bar" class="h-full rounded-full bg-[#00e676] transition-all duration-300" style="width: 100%"></div>
-          </div>
+
         </div>
       </div>
 
@@ -1649,12 +1680,10 @@
       }
 
       function renderRebalanceThermometer(data) {
-        const bar = document.getElementById('rebalance-thermo-bar');
         const lbl = document.getElementById('rebalance-thermo-label');
-        if (!bar || !lbl) return;
+        if (!lbl) return;
         if (!data || !data.rows || data.rows.length === 0) {
           lbl.textContent = 'Sin activos';
-          bar.style.width = '0%';
           return;
         }
         const { map: targetMap } = getTargetWeightsMap(data.rows);
@@ -1669,18 +1698,15 @@
           if (diff < maxUnder.diff) maxUnder = { ticker: r.ticker, diff };
         });
         const balanceScore = Math.max(8, Math.min(100, Math.round(100 - sumAbsDiff * 1.5)));
-        bar.style.width = `${balanceScore}%`;
         if (maxOver.diff <= 3 && Math.abs(maxUnder.diff) <= 3) {
           lbl.textContent = `Balanceado (${balanceScore}%)`;
           lbl.className = 'font-bold text-[#00e676]';
-          bar.className = 'h-full rounded-full bg-[#00e676] transition-all duration-300';
         } else {
           const parts = [];
           if (maxOver.ticker) parts.push(`Sobreponderado en ${maxOver.ticker} (+${fmtNum(maxOver.diff, 1)}%)`);
           if (maxUnder.ticker) parts.push(`Subponderado en ${maxUnder.ticker} (${fmtNum(maxUnder.diff, 1)}%)`);
           lbl.textContent = `Desbalanceado · ${parts.join(' · ')}`;
           lbl.className = 'font-bold text-amber-300';
-          bar.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
         }
       }
 
@@ -1799,6 +1825,7 @@
         renderVsStocks();
         renderDividends();
         renderBvcEvents();
+        renderSidebarCalendar();
         renderMarketTicker();
         renderMarketMovers();
         if (window.lucide) lucide.createIcons();
@@ -3161,6 +3188,150 @@
         state.bvcEvents = (state.bvcEvents || []).filter(x => x.id !== btn.dataset.delEv);
         saveState();
         renderBvcEvents();
+      });
+
+
+      // === Sidebar Interactive Event Calendar & Today Alerts ===
+      const CAL_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      let calViewDate = new Date();
+      let calSelectedDate = new Date().toISOString().slice(0, 10);
+      let calNotifiedToday = false;
+
+      function getCalendarNotesMap() {
+        if (!state.calendarNotes || typeof state.calendarNotes !== 'object') state.calendarNotes = {};
+        return state.calendarNotes;
+      }
+
+      function renderTodayCalendarBanner() {
+        const banner = document.getElementById('today-calendar-alerts-banner');
+        const notesMap = getCalendarNotesMap();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayNotes = Array.isArray(notesMap[todayStr]) ? notesMap[todayStr] : [];
+        if (banner) {
+          if (todayNotes.length === 0) {
+            banner.classList.add('hidden');
+          } else {
+            const items = todayNotes.map(n => `<li class="flex items-center justify-between gap-2"><span>• <strong class="text-white">${n.text}</strong></span><button type="button" data-cal-done-today="${n.id}" class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#00e676] hover:bg-emerald-500/30">Listo</button></li>`).join('');
+            banner.innerHTML = `<div class="font-extrabold text-[#ff8533] mb-1">📅 Recordatorio para hoy (${todayStr}):</div><ul class="space-y-1">${items}</ul>`;
+            banner.classList.remove('hidden');
+          }
+        }
+        if (todayNotes.length > 0 && !calNotifiedToday) {
+          calNotifiedToday = true;
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            try {
+              new Notification('CORPINV.BVC · Recordatorio de hoy', {
+                body: todayNotes.map(n => '• ' + n.text).join('\n')
+              });
+            } catch (e) {}
+          }
+        }
+      }
+
+      function renderSidebarCalendar() {
+        const grid = document.getElementById('cal-days-grid');
+        const lbl = document.getElementById('cal-month-label');
+        if (!grid || !lbl) return;
+        const year = calViewDate.getFullYear();
+        const month = calViewDate.getMonth();
+        lbl.textContent = `${CAL_MONTHS[month]} ${year}`;
+        const firstDay = new Date(year, month, 1).getDay();
+        const offset = (firstDay + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const notesMap = getCalendarNotesMap();
+
+        let cellsHtml = '';
+        for (let i = 0; i < offset; i++) cellsHtml += '<span></span>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const hasNotes = Array.isArray(notesMap[dStr]) && notesMap[dStr].length > 0;
+          const isToday = dStr === todayStr;
+          const isSel = dStr === calSelectedDate;
+          const cls = isSel
+            ? 'bg-[#ff6b00] text-white font-extrabold'
+            : (isToday ? 'ring-1 ring-[#ff6b00] text-[#ff8533] font-bold hover:bg-slate-800' : 'text-slate-300 hover:bg-slate-800');
+          const dot = hasNotes ? '<span class="block mx-auto mt-0.5 h-1 w-1 rounded-full bg-[#00e676]"></span>' : '<span class="block h-1.5"></span>';
+          cellsHtml += `<button type="button" data-cal-day="${dStr}" class="rounded py-0.5 leading-none transition ${cls}">${d}${dot}</button>`;
+        }
+        grid.innerHTML = cellsHtml;
+
+        const editor = document.getElementById('cal-day-editor');
+        const selLbl = document.getElementById('cal-selected-date-lbl');
+        const notesList = document.getElementById('cal-day-notes-list');
+        if (calSelectedDate && editor && selLbl && notesList) {
+          editor.classList.remove('hidden');
+          selLbl.textContent = calSelectedDate;
+          const dayNotes = Array.isArray(notesMap[calSelectedDate]) ? notesMap[calSelectedDate] : [];
+          notesList.innerHTML = dayNotes.length === 0
+            ? '<p class="text-slate-500">Sin notas para este día.</p>'
+            : dayNotes.map(n => `<div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"><span class="truncate">${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></div>`).join('');
+        }
+        renderTodayCalendarBanner();
+      }
+
+      document.getElementById('cal-prev-month')?.addEventListener('click', () => {
+        calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+        renderSidebarCalendar();
+      });
+      document.getElementById('cal-next-month')?.addEventListener('click', () => {
+        calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+        renderSidebarCalendar();
+      });
+      document.getElementById('cal-days-grid')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cal-day]');
+        if (!btn) return;
+        calSelectedDate = btn.dataset.calDay;
+        renderSidebarCalendar();
+      });
+      document.getElementById('cal-close-day')?.addEventListener('click', () => {
+        calSelectedDate = null;
+        document.getElementById('cal-day-editor')?.classList.add('hidden');
+        renderSidebarCalendar();
+      });
+      document.getElementById('cal-note-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('cal-note-input');
+        const text = inp?.value.trim();
+        if (!text || !calSelectedDate) return;
+        const notesMap = getCalendarNotesMap();
+        if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
+        notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text });
+        saveState();
+        if (inp) inp.value = '';
+        renderSidebarCalendar();
+        showToast(`Nota guardada para ${calSelectedDate}.`);
+      });
+      document.getElementById('cal-day-notes-list')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-del-cal-note]');
+        if (!btn || !calSelectedDate) return;
+        const notesMap = getCalendarNotesMap();
+        notesMap[calSelectedDate] = (notesMap[calSelectedDate] || []).filter(n => n.id !== btn.dataset.delCalNote);
+        if (notesMap[calSelectedDate].length === 0) delete notesMap[calSelectedDate];
+        saveState();
+        renderSidebarCalendar();
+      });
+      document.getElementById('today-calendar-alerts-banner')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-cal-done-today]');
+        if (!btn) return;
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const notesMap = getCalendarNotesMap();
+        notesMap[todayStr] = (notesMap[todayStr] || []).filter(n => n.id !== btn.dataset.calDoneToday);
+        if (notesMap[todayStr].length === 0) delete notesMap[todayStr];
+        saveState();
+        renderSidebarCalendar();
+      });
+      document.getElementById('btn-cal-notify')?.addEventListener('click', async () => {
+        if (typeof Notification === 'undefined') {
+          showToast('Tu navegador no soporta notificaciones nativas; las verás en la portada.', 'error');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          showToast('Avisos en el teléfono activados para tus recordatorios.');
+        } else {
+          showToast('Permiso de notificaciones denegado en el navegador.', 'error');
+        }
       });
 
       function exportTradesToCsv() {
