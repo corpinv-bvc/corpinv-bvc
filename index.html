@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.4</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.5</span>
               </div>
             </div>
           </div>
@@ -3189,6 +3189,213 @@
         URL.revokeObjectURL(url);
         showToast('Historial exportado en CSV.');
       }
+
+
+      // === Restored Navigation, Sidebar, Modals & Weights Events ===
+      function closeMobileSidebar() {
+        const sb = document.getElementById('app-sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (sb) sb.classList.add('-translate-x-full');
+        if (bd) bd.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+          closeMobileSidebar();
+        });
+      });
+
+      document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
+        const sb = document.getElementById('app-sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (sb) sb.classList.remove('-translate-x-full');
+        if (bd) bd.classList.remove('hidden');
+      });
+
+      document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+        const sb = document.getElementById('app-sidebar');
+        const icon = document.getElementById('icon-sidebar-toggle');
+        if (!sb) return;
+        const collapsed = sb.classList.toggle('sidebar-collapsed');
+        if (icon) icon.style.transform = collapsed ? 'rotate(180deg)' : '';
+      });
+
+      document.getElementById('btn-go-invest')?.addEventListener('click', () => switchTab('inversion'));
+
+      document.getElementById('poli-distribution-list')?.addEventListener('click', e => {
+        const row = e.target.closest('[data-jump-ticker]');
+        if (!row) return;
+        tradeFilterTicker = row.dataset.jumpTicker;
+        switchTab('inversion');
+        renderTradesTable();
+        document.getElementById('trades-tbody')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      document.getElementById('btn-clear-trade-filter')?.addEventListener('click', () => {
+        tradeFilterTicker = null;
+        renderTradesTable();
+      });
+
+      document.getElementById('advisor-budget-usd')?.addEventListener('input', () => renderAdvisor(computePortfolio()));
+
+      document.getElementById('btn-mode-badge')?.addEventListener('click', () => openModeModal(true));
+      document.getElementById('btn-close-mode')?.addEventListener('click', closeModeModal);
+      document.getElementById('btn-select-dca')?.addEventListener('click', () => {
+        const amt = Math.max(10, Number(document.getElementById('input-dca-amount')?.value) || 80);
+        state.mode = 'DCA';
+        state.dcaAmount = amt;
+        const advIn = document.getElementById('advisor-budget-usd');
+        if (advIn) advIn.value = amt;
+        const calcIn = document.getElementById('calc-usd');
+        if (calcIn) calcIn.value = amt;
+        saveState();
+        closeModeModal();
+        renderAll();
+        showToast(`Modalidad DCA ($${amt}) activada.`);
+      });
+      document.getElementById('btn-select-free')?.addEventListener('click', () => {
+        state.mode = 'FREE';
+        saveState();
+        closeModeModal();
+        renderAll();
+        showToast('Modalidad Inversión Libre activada.');
+      });
+
+      function openSyncModal() {
+        const jsonStr = JSON.stringify(state);
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        const outEl = document.getElementById('sync-code-out');
+        const inEl = document.getElementById('sync-code-in');
+        if (outEl) outEl.value = b64;
+        if (inEl) inEl.value = '';
+        const modal = document.getElementById('sync-modal');
+        if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      }
+      function closeSyncModal() {
+        const modal = document.getElementById('sync-modal');
+        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      }
+
+      document.getElementById('btn-sync-open')?.addEventListener('click', openSyncModal);
+      document.getElementById('btn-sync-mobile')?.addEventListener('click', openSyncModal);
+      document.getElementById('btn-close-sync')?.addEventListener('click', closeSyncModal);
+
+      document.getElementById('btn-copy-sync')?.addEventListener('click', () => {
+        const area = document.getElementById('sync-code-out');
+        if (!area) return;
+        area.select();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(area.value);
+          else document.execCommand('copy');
+          showToast('Código copiado. Pégalo en tu otra PC.');
+        } catch (e) {
+          showToast('Código listo para copiar.');
+        }
+      });
+
+      document.getElementById('btn-load-sync')?.addEventListener('click', () => {
+        const raw = document.getElementById('sync-code-in')?.value.trim();
+        if (!raw) return;
+        try {
+          const decoded = decodeURIComponent(escape(atob(raw)));
+          const parsed = JSON.parse(decoded);
+          if (parsed && parsed.macro && Array.isArray(parsed.holdings)) {
+            state = parsed;
+            saveState();
+            closeSyncModal();
+            renderAll();
+            showToast('Cartera sincronizada correctamente.');
+          } else {
+            showToast('Código inválido.', 'error');
+          }
+        } catch (e) {
+          showToast('No se pudo leer el código.', 'error');
+        }
+      });
+
+      document.getElementById('btn-toggle-weights')?.addEventListener('click', () => {
+        document.getElementById('target-weights-panel')?.classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-equal-weights')?.addEventListener('click', () => {
+        state.targetWeights = {};
+        saveState();
+        renderAll();
+        showToast('Pesos restablecidos a equitativo.');
+      });
+
+      document.getElementById('btn-save-weights')?.addEventListener('click', () => {
+        const weights = {};
+        let sum = 0;
+        document.querySelectorAll('[data-weight-ticker]').forEach(inp => {
+          const val = Math.max(0, Number(inp.value || 0));
+          weights[inp.dataset.weightTicker] = val;
+          sum += val;
+        });
+        if (sum <= 0) {
+          showToast('La suma de los pesos debe ser mayor a 0%.', 'error');
+          return;
+        }
+        state.targetWeights = weights;
+        saveState();
+        renderAll();
+        document.getElementById('target-weights-panel')?.classList.add('hidden');
+        showToast('Pesos objetivo guardados.');
+      });
+
+      document.getElementById('btn-save-prices')?.addEventListener('click', () => {
+        let changed = false;
+        document.querySelectorAll('[data-live-price-ticker]').forEach(inp => {
+          const tk = inp.dataset.livePriceTicker;
+          const val = Number(inp.value);
+          if (val > 0) {
+            const h = state.holdings.find(x => x.ticker === tk);
+            if (h) { h.currentPrice = val; changed = true; }
+          }
+        });
+        if (changed) {
+          saveState();
+          renderAll();
+          showToast('Precios actualizados.');
+        }
+      });
+
+      function parseVeNumber(str) {
+        if (!str) return 0;
+        const cleaned = str.replace(/Bs\.?/gi, '').trim().replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
+        const val = parseFloat(cleaned);
+        return isNaN(val) ? 0 : val;
+      }
+
+      document.getElementById('btn-parse-paste')?.addEventListener('click', () => {
+        const raw = document.getElementById('paste-order-text')?.value || '';
+        if (!raw.trim()) {
+          showToast('Pega primero el texto del detalle de operación.', 'error');
+          return;
+        }
+        const upper = raw.toUpperCase();
+        if (/\bVENTA\b|\bSELL\b/.test(upper)) document.getElementById('trade-type').value = 'SELL';
+        else if (/\bCOMPRA\b|\bBUY\b/.test(upper)) document.getElementById('trade-type').value = 'BUY';
+        const tks = Object.keys(KNOWN_NAMES).sort((a, b) => b.length - a.length);
+        for (const t of tks) {
+          if (upper.includes(t)) {
+            document.getElementById('trade-ticker').value = t;
+            document.getElementById('trade-name').value = KNOWN_NAMES[t] || t;
+            break;
+          }
+        }
+        const pactoMatch = raw.match(/(\d{2})[\/-](\d{2})[\/-](20\d{2})/);
+        if (pactoMatch) document.getElementById('trade-date').value = `${pactoMatch[3]}-${pactoMatch[2]}-${pactoMatch[1]}`;
+        const qtyMatch = raw.match(/(?:Cantidad|T[ií]tulos|Acciones)\s*[:\-]?\s*([\d.,]+)/i);
+        if (qtyMatch) document.getElementById('trade-shares').value = parseVeNumber(qtyMatch[1]);
+        const priceMatch = raw.match(/(?:Precio|P\.U\.)\s*[:\-]?\s*(?:Bs\.?\s*)?([\d.,]+)/i);
+        if (priceMatch) document.getElementById('trade-price').value = parseVeNumber(priceMatch[1]);
+        if (typeof updateTradePreview === 'function') updateTradePreview();
+        showToast('Datos extraídos del comprobante.');
+      });
 
       document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
       populateBvcSelects();
