@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.W.0</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.X.0</span>
               </div>
             </div>
           </div>
@@ -2043,13 +2043,25 @@
         `;
       }
 
+      const FALLBACK_BVC_PRICES = {
+        'ABC.A': 2750.00, 'ARC.B': 1305.00, 'BNC': 232.10, 'BPV': 3050.00, 'BVCC': 915.01,
+        'BVL': 2000.00, 'CCP.B': 660.00, 'CCR': 8957.66, 'CGQ': 2521.00, 'CRM.A': 720.00,
+        'DOM': 1194.98, 'EFE': 118.50, 'ENV': 1148.99, 'FNC': 2125.00, 'FNV': 81.00,
+        'GMC.B': 8000.00, 'GZL': 1300.01, 'ICP.B': 115.30, 'IVC.A': 1599.99, 'IVC.B': 870.00,
+        'MPA': 170.00, 'MTC.B': 395.00, 'MVZ.A': 14299.00, 'MVZ.B': 9120.00, 'PCP.B': 200.02,
+        'PGR': 184.00, 'PIV.B': 51899.00, 'PTN': 1400.00, 'RST': 715.00, 'RST.B': 550.00,
+        'SVS': 1355.00, 'TDV.D': 1095.00, 'TPG': 11.90, 'VNA.B': 48.50
+      };
+
       function getLivePriceBs(ticker) {
+        const tk = (ticker || '').toUpperCase().trim();
         if (Array.isArray(state.marketPricesList)) {
-          const found = state.marketPricesList.find(x => x.ticker === ticker && Number(x.price_bs) > 0);
+          const found = state.marketPricesList.find(x => x.ticker === tk && Number(x.price_bs) > 0);
           if (found) return Number(found.price_bs);
         }
-        const h = state.holdings.find(x => x.ticker === ticker && Number(x.currentPrice) > 0);
-        return h ? Number(h.currentPrice) : 0;
+        const h = state.holdings.find(x => x.ticker === tk && Number(x.currentPrice) > 0);
+        if (h) return Number(h.currentPrice);
+        return FALLBACK_BVC_PRICES[tk] || 0;
       }
 
       function renderProjection() {
@@ -2188,6 +2200,8 @@
         const unitRaw = Number(document.getElementById('sim-unit-price')?.value || 0);
         const pBs = unitRaw > 0 ? unitRaw : getLivePriceBs(ticker);
         const parallel = Math.max(1, Number(state.macro.parallel || 1));
+        const simUnitEl = document.getElementById('sim-unit-price');
+        if (simUnitEl) simUnitEl.placeholder = pBs > 0 ? `Hoy: Bs. ${fmtNum(pBs, 2)}` : 'Precio Bs.';
         const prevEl = document.getElementById('sim-trade-preview');
         if (!prevEl) return;
         const grossBs = shares * pBs;
@@ -2224,6 +2238,10 @@
         const invUsdA = (sA * entryA) / parallel;
         const invUsdB = (sB * entryB) / parallel;
 
+        const pAEl = document.getElementById('vs-price-a');
+        const pBEl = document.getElementById('vs-price-b');
+        if (pAEl && mA.pBs > 0) pAEl.placeholder = `Hoy: Bs. ${fmtNum(mA.pBs, 2)}`;
+        if (pBEl && mB.pBs > 0) pBEl.placeholder = `Hoy: Bs. ${fmtNum(mB.pBs, 2)}`;
         const logoA = document.getElementById('vs-logo-a');
         const logoB = document.getElementById('vs-logo-b');
         if (logoA) logoA.innerHTML = getCompanyLogoHtml(tA);
@@ -2874,7 +2892,7 @@
           }
           recomputeHoldingsFromTrades();
           const hEdit = state.holdings.find(x => x.ticker === ticker);
-          if (hEdit) hEdit.currentPrice = price;
+          if (hEdit) hEdit.currentPrice = getLivePriceBs(ticker) || price;
           showToast(`Orden de ${ticker} actualizada.`);
           resetTradeFormMode();
         } else {
@@ -2886,7 +2904,7 @@
           state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name, shares, price, fee, totalBs, totalUsd });
           recomputeHoldingsFromTrades();
           const hNew = state.holdings.find(x => x.ticker === ticker);
-          if (hNew) hNew.currentPrice = price;
+          if (hNew) hNew.currentPrice = getLivePriceBs(ticker) || price;
           showToast(`${type === 'BUY' ? 'Compra' : 'Venta'} de ${shares} ${ticker} guardada.`);
           resetTradeFormMode();
         }
