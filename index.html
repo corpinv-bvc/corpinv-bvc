@@ -270,8 +270,8 @@
             <div class="sidebar-brand-text min-w-0">
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
-                <span class="text-[10px] text-slate-400">Bolsa de Caracas</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.U.0</span>
+                <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.V.0</span>
               </div>
             </div>
           </div>
@@ -2030,27 +2030,56 @@
           ? 'Agrega acciones para comparar'
           : `Diferencia retorno: ${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 2)}% (${diffVal >= 0 ? 'gana tu cartera' : 'gana simulada'})`;
 
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const snapDates = [...state.snapshots].filter(s => Number(s.ibc) >= 1000).map(s => s.date);
+        if (!snapDates.includes(todayStr)) snapDates.push(todayStr);
+        snapDates.sort();
+        const labels = snapDates.length >= 2 ? snapDates : ['Inicio', todayStr];
+
+        // Real portfolio % curve aligned to 0% on first point (same style as Resumen)
+        const realRatios = labels.map((d, idx) => {
+          if (idx === labels.length - 1) return real.totalInvestedBs > 0 ? (real.totalCurrentBs / real.totalInvestedBs) : 1;
+          const st = computePortfolioStatsAtDate(d);
+          return (st.investedBs > 0 && st.currentBs > 0) ? (st.currentBs / st.investedBs) : null;
+        });
+        const firstRealR = realRatios.find(r => r !== null) || 1;
+        const realCurve = realRatios.map(r => r !== null ? Number((((r / firstRealR) - 1) * 100).toFixed(2)) : null);
+
+        // Simulated 2nd portfolio curve from 0% to current live % return (scaled across dates)
+        const simCurve = labels.map((_, idx) => {
+          if (simList.length === 0) return null;
+          if (idx === 0) return 0;
+          const progress = idx / Math.max(1, labels.length - 1);
+          return Number((simGainPct * progress).toFixed(2));
+        });
+
         const ctx = document.getElementById('chart-projection');
         if (!ctx) return;
         if (charts.projection) charts.projection.destroy();
         charts.projection = new Chart(ctx, {
-          type: 'bar',
+          type: 'line',
           data: {
-            labels: ['Capital Invertido ($)', 'Valor Actual ($)', 'Ganancia / Pérdida ($)'],
+            labels,
             datasets: [
               {
-                label: 'Mi Cartera Real',
-                data: [Number(real.totalInvestedUsd.toFixed(2)), Number(realVal.toFixed(2)), Number(real.gainUsd.toFixed(2))],
-                backgroundColor: '#00e676',
-                borderRadius: 6,
-                barPercentage: 0.7
+                label: 'Mi Cartera Real (%)',
+                data: realCurve,
+                borderColor: '#00e676',
+                backgroundColor: 'rgba(0, 230, 118, 0.12)',
+                fill: true,
+                spanGaps: true,
+                tension: 0.3,
+                borderWidth: 2.5
               },
               {
-                label: '2da Cartera Simulada',
-                data: [Number(simInvUsd.toFixed(2)), Number(simCurUsd.toFixed(2)), Number((simCurUsd - simInvUsd).toFixed(2))],
-                backgroundColor: '#38bdf8',
-                borderRadius: 6,
-                barPercentage: 0.7
+                label: '2da Cartera Simulada (%)',
+                data: simCurve,
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.08)',
+                fill: true,
+                spanGaps: true,
+                tension: 0.3,
+                borderWidth: 2.2
               }
             ]
           },
@@ -2062,13 +2091,19 @@
               legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11 } } },
               tooltip: {
                 callbacks: {
-                  label: c => `${c.dataset.label}: $${fmtNum(c.parsed.y, 2)} (Bs. ${fmtNum(c.parsed.y * parallel, 0)})`
+                  label: c => {
+                    const v = c.parsed.y;
+                    return v === null ? '' : `${c.dataset.label}: ${v >= 0 ? '+' : ''}${fmtNum(v, 2)}%`;
+                  }
                 }
               }
             },
             scales: {
-              x: { ticks: { color: '#cbd5e1', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
-              y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + fmtNum(v, 0) }, grid: { color: '#1e293b' } }
+              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+              y: {
+                ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` },
+                grid: { color: 'rgba(148,163,184,0.08)' }
+              }
             }
           }
         });
