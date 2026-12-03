@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.V.0</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.W.0</span>
               </div>
             </div>
           </div>
@@ -763,7 +763,7 @@
 
           <form id="sim-form" class="space-y-3">
             <div>
-              <label class="block text-xs font-medium text-slate-300">Acción BVC</label>
+              <label class="block text-xs font-medium text-slate-300">Tipo de Acción (BVC)</label>
               <select id="sim-ticker" required class="bvc-ticker-select mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none"></select>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -772,9 +772,12 @@
                 <input id="sim-shares" type="number" step="any" min="0.0001" required placeholder="Ej: 100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-300">Costo Invertido ($)</label>
-                <input id="sim-invested-usd" type="number" step="0.01" min="0.01" placeholder="Auto (precio hoy)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
+                <label class="block text-xs font-medium text-slate-300">Precio Unitario (Bs.)</label>
+                <input id="sim-unit-price" type="number" step="0.01" min="0.01" placeholder="Auto (precio hoy)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
               </div>
+            </div>
+            <div id="sim-trade-preview" class="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">
+              Total simulado: Bs. 0,00 (~$0,00 al Paralelo, incl. 4,74% comisión)
             </div>
             <button type="submit" class="w-full rounded-xl bg-[#ff6b00] py-2.5 text-xs font-bold text-white shadow-md shadow-[#ff6b00]/20 transition hover:bg-[#ff8533]">
               + Agregar a 2da Cartera Simulada
@@ -827,6 +830,74 @@
             </div>
             <div class="relative h-72">
               <canvas id="chart-projection"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VS: Comparar 2 Acciones BVC -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="rounded-lg bg-[#ff6b00] px-2.5 py-1 text-xs font-black tracking-wider text-white">VS</span>
+            <div>
+              <h2 class="text-base font-bold text-white">Comparar Dos Acciones BVC (Simulador Cara a Cara)</h2>
+              <p class="text-xs text-slate-400">Simula el comportamiento de dos empresas para ver cuál rinde mejor</p>
+            </div>
+          </div>
+          <span id="vs-winner-badge" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Elige dos acciones</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div class="lg:col-span-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <!-- Acción A -->
+            <div class="rounded-xl border border-emerald-500/35 bg-slate-900/70 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-[#00e676]">ACCIÓN A</span>
+                <div id="vs-logo-a"></div>
+              </div>
+              <select id="vs-ticker-a" class="bvc-ticker-select w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#00e676] focus:outline-none"></select>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400">Cantidad</label>
+                  <input id="vs-shares-a" type="number" step="any" min="0.0001" placeholder="Ej: 100" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400">Precio Compra (Bs.)</label>
+                  <input id="vs-price-a" type="number" step="0.01" min="0.01" placeholder="Precio hoy" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+              </div>
+              <div id="vs-stats-a" class="text-[11px] text-slate-300 space-y-0.5 pt-1 border-t border-slate-800"></div>
+            </div>
+
+            <!-- Acción B -->
+            <div class="rounded-xl border border-sky-500/35 bg-slate-900/70 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-sky-400">ACCIÓN B</span>
+                <div id="vs-logo-b"></div>
+              </div>
+              <select id="vs-ticker-b" class="bvc-ticker-select w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white focus:border-sky-400 focus:outline-none"></select>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-slate-400">Cantidad</label>
+                  <input id="vs-shares-b" type="number" step="any" min="0.0001" placeholder="Ej: 100" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400">Precio Compra (Bs.)</label>
+                  <input id="vs-price-b" type="number" step="0.01" min="0.01" placeholder="Precio hoy" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+              </div>
+              <div id="vs-stats-b" class="text-[11px] text-slate-300 space-y-0.5 pt-1 border-t border-slate-800"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-xl border border-slate-800 bg-slate-900/50 p-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Curva Comparativa VS (% de Rendimiento)</h3>
+              <p class="text-[11px] text-slate-400">Compara el rendimiento (%) desde el precio de entrada hasta la cotización actual en vivo</p>
+            </div>
+            <div class="relative mt-3 h-72">
+              <canvas id="chart-vs-stocks"></canvas>
             </div>
           </div>
         </div>
@@ -1065,7 +1136,7 @@
       if (Array.isArray(state.trades) && state.trades.length > 0) {
         recomputeHoldingsFromTrades();
       }
-      let charts = { ibcHome: null, contrast: null, projection: null, comparacion: null, divisasGuia: null };
+      let charts = { ibcHome: null, contrast: null, projection: null, comparacion: null, divisasGuia: null, vsStocks: null };
       let editingTradeId = null;
       let tradeFilterTicker = null;
 
@@ -1618,6 +1689,8 @@
         renderContrastChart();
         renderOrderCalc();
         renderProjection();
+        updateSimTradePreview();
+        renderVsStocks();
         renderDividends();
         renderMarketTicker();
         renderMarketMovers();
@@ -2028,7 +2101,7 @@
         document.getElementById('sim-kpi-diff-val').textContent = `${diffVal >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffVal), 2)}`;
         document.getElementById('sim-kpi-diff-sub').textContent = simList.length === 0
           ? 'Agrega acciones para comparar'
-          : `Diferencia retorno: ${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 2)}% (${diffVal >= 0 ? 'gana tu cartera' : 'gana simulada'})`;
+          : `Diferencia retorno: ${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 2)}% (${diffPct >= 0 ? 'gana tu cartera' : 'gana simulada'})`;
 
         const todayStr = new Date().toISOString().slice(0, 10);
         const snapDates = [...state.snapshots].filter(s => Number(s.ibc) >= 1000).map(s => s.date);
@@ -2104,6 +2177,116 @@
                 ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` },
                 grid: { color: 'rgba(148,163,184,0.08)' }
               }
+            }
+          }
+        });
+      }
+
+      function updateSimTradePreview() {
+        const ticker = document.getElementById('sim-ticker')?.value || '';
+        const shares = Number(document.getElementById('sim-shares')?.value || 0);
+        const unitRaw = Number(document.getElementById('sim-unit-price')?.value || 0);
+        const pBs = unitRaw > 0 ? unitRaw : getLivePriceBs(ticker);
+        const parallel = Math.max(1, Number(state.macro.parallel || 1));
+        const prevEl = document.getElementById('sim-trade-preview');
+        if (!prevEl) return;
+        const grossBs = shares * pBs;
+        const feeBs = grossBs * MERCOSUR_ENTRY_FEE;
+        const totalBs = grossBs + feeBs;
+        const totalUsd = totalBs / parallel;
+        prevEl.textContent = `Total simulado: Bs. ${fmtNum(totalBs, 2)} (~$${fmtNum(totalUsd, 2)} al Paralelo, incl. 4,74% comisión)`;
+      }
+
+      function renderVsStocks() {
+        const tA = document.getElementById('vs-ticker-a')?.value || 'BVCC';
+        const tB = document.getElementById('vs-ticker-b')?.value || 'BPV';
+        const sA = Math.max(1, Number(document.getElementById('vs-shares-a')?.value || 100));
+        const sB = Math.max(1, Number(document.getElementById('vs-shares-b')?.value || 100));
+        const parallel = Math.max(1, Number(state.macro.parallel || 1));
+
+        const getMktRow = (tk) => {
+          const found = Array.isArray(state.marketPricesList) ? state.marketPricesList.find(x => x.ticker === tk) : null;
+          const pBs = (found && Number(found.price_bs) > 0) ? Number(found.price_bs) : getLivePriceBs(tk);
+          const chg = found && found.change_pct !== undefined ? Number(found.change_pct || 0) : 0;
+          const vol = found && found.volume_bs !== undefined ? Number(found.volume_bs || 0) : 0;
+          return { pBs, chg, vol };
+        };
+
+        const mA = getMktRow(tA);
+        const mB = getMktRow(tB);
+        const entryA = Number(document.getElementById('vs-price-a')?.value || 0) || mA.pBs;
+        const entryB = Number(document.getElementById('vs-price-b')?.value || 0) || mB.pBs;
+
+        const retA = entryA > 0 && mA.pBs > 0 ? (((mA.pBs - entryA) / entryA) * 100) : mA.chg;
+        const retB = entryB > 0 && mB.pBs > 0 ? (((mB.pBs - entryB) / entryB) * 100) : mB.chg;
+        const valUsdA = (sA * mA.pBs) / parallel;
+        const valUsdB = (sB * mB.pBs) / parallel;
+        const invUsdA = (sA * entryA) / parallel;
+        const invUsdB = (sB * entryB) / parallel;
+
+        const logoA = document.getElementById('vs-logo-a');
+        const logoB = document.getElementById('vs-logo-b');
+        if (logoA) logoA.innerHTML = getCompanyLogoHtml(tA);
+        if (logoB) logoB.innerHTML = getCompanyLogoHtml(tB);
+
+        const stA = document.getElementById('vs-stats-a');
+        const stB = document.getElementById('vs-stats-b');
+        if (stA) stA.innerHTML = `
+          <div class="flex justify-between"><span>Precio hoy:</span><strong class="text-white">Bs. ${fmtNum(mA.pBs, 2)} ($${fmtNum(mA.pBs / parallel, 2)})</strong></div>
+          <div class="flex justify-between"><span>Var. hoy:</span><strong class="${mA.chg >= 0 ? 'text-[#00e676]' : 'text-rose-400'}">${mA.chg >= 0 ? '+' : ''}${fmtNum(mA.chg, 2)}%</strong></div>
+          <div class="flex justify-between"><span>Simulación (${sA} tít.):</span><strong class="text-[#00e676]">$${fmtNum(valUsdA, 2)} (${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%)</strong></div>
+        `;
+        if (stB) stB.innerHTML = `
+          <div class="flex justify-between"><span>Precio hoy:</span><strong class="text-white">Bs. ${fmtNum(mB.pBs, 2)} ($${fmtNum(mB.pBs / parallel, 2)})</strong></div>
+          <div class="flex justify-between"><span>Var. hoy:</span><strong class="${mB.chg >= 0 ? 'text-[#00e676]' : 'text-rose-400'}">${mB.chg >= 0 ? '+' : ''}${fmtNum(mB.chg, 2)}%</strong></div>
+          <div class="flex justify-between"><span>Simulación (${sB} tít.):</span><strong class="text-sky-300">$${fmtNum(valUsdB, 2)} (${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%)</strong></div>
+        `;
+
+        const badge = document.getElementById('vs-winner-badge');
+        if (badge) {
+          if (Math.abs(retA - retB) < 0.01) {
+            badge.textContent = `${tA} vs ${tB}: Empate (${fmtNum(retA, 2)}%)`;
+            badge.className = 'rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
+          } else if (retA > retB) {
+            badge.textContent = `Mejor rendimiento: ${tA} (+${fmtNum(retA - retB, 2)}% arriba)`;
+            badge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-[#00e676]';
+          } else {
+            badge.textContent = `Mejor rendimiento: ${tB} (+${fmtNum(retB - retA, 2)}% arriba)`;
+            badge.className = 'rounded-full bg-sky-500/20 px-3 py-1 text-xs font-bold text-sky-300';
+          }
+        }
+
+        const ctx = document.getElementById('chart-vs-stocks');
+        if (!ctx) return;
+        const ptsLabels = ['Entrada', '25%', '50%', '75%', 'Hoy'];
+        const curveA = [0, retA * 0.25, retA * 0.5, retA * 0.75, retA].map(v => Number(v.toFixed(2)));
+        const curveB = [0, retB * 0.25, retB * 0.5, retB * 0.75, retB].map(v => Number(v.toFixed(2)));
+
+        if (charts.vsStocks) charts.vsStocks.destroy();
+        charts.vsStocks = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ptsLabels,
+            datasets: [
+              { label: `${tA} (%)`, data: curveA, borderColor: '#00e676', backgroundColor: 'rgba(0,230,118,0.12)', fill: true, tension: 0.3, borderWidth: 2.5 },
+              { label: `${tB} (%)`, data: curveB, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.10)', fill: true, tension: 0.3, borderWidth: 2.5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: c => `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${fmtNum(c.parsed.y, 2)}%`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
+              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.08)' } }
             }
           }
         });
@@ -2766,20 +2949,33 @@
       });
 
       document.getElementById('advisor-budget-usd')?.addEventListener('input', () => renderAdvisor(computePortfolio()));
+      ['sim-ticker', 'sim-shares', 'sim-unit-price'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', updateSimTradePreview);
+        document.getElementById(id)?.addEventListener('change', updateSimTradePreview);
+      });
+
+      ['vs-ticker-a', 'vs-shares-a', 'vs-price-a', 'vs-ticker-b', 'vs-shares-b', 'vs-price-b'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', renderVsStocks);
+        document.getElementById(id)?.addEventListener('change', renderVsStocks);
+      });
+
       document.getElementById('sim-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const ticker = document.getElementById('sim-ticker').value.toUpperCase().trim();
         const shares = Number(document.getElementById('sim-shares').value);
-        const invRaw = document.getElementById('sim-invested-usd').value;
+        const unitRaw = document.getElementById('sim-unit-price').value;
         if (!ticker || shares <= 0) return;
-        const pBs = getLivePriceBs(ticker);
+        const liveBs = getLivePriceBs(ticker);
+        const unitBs = unitRaw !== '' && Number(unitRaw) > 0 ? Number(unitRaw) : liveBs;
         const parallel = Math.max(1, Number(state.macro.parallel || 1));
-        const invUsd = invRaw !== '' && Number(invRaw) > 0 ? Number(invRaw) : Number(((shares * pBs) / parallel).toFixed(2));
+        const totalBs = shares * unitBs * (1 + MERCOSUR_ENTRY_FEE);
+        const invUsd = Number((totalBs / parallel).toFixed(2));
         if (!Array.isArray(state.simHoldings)) state.simHoldings = [];
-        state.simHoldings.push({ id: 'sim-' + Date.now(), ticker, shares, investedUsd: invUsd, fallbackPriceBs: pBs });
+        state.simHoldings.push({ id: 'sim-' + Date.now(), ticker, shares, investedUsd: invUsd, fallbackPriceBs: liveBs || unitBs });
         saveState();
         renderProjection();
         e.target.reset();
+        updateSimTradePreview();
         showToast(`${ticker} agregada a tu 2da Cartera Simulada.`);
       });
 
@@ -3101,6 +3297,7 @@
       });
       document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
       populateBvcSelects();
+      if (document.getElementById('vs-ticker-b')) document.getElementById('vs-ticker-b').value = 'BPV';
       document.getElementById('trade-name').value = KNOWN_NAMES[document.getElementById('trade-ticker').value] || '';
       setInterval(() => syncMarketRatesAndPrices(true), 900000);
       document.getElementById('btn-refresh-news').addEventListener('click', () => loadBvcNews(false));
