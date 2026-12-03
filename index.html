@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.0</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.1</span>
               </div>
             </div>
           </div>
@@ -1032,22 +1032,31 @@
         'BNC': 'Banco Nacional de Crédito',
         'BVL': 'Banco de Venezuela',
         'ABC.A': 'Bancaribe Clase A',
-        'DOM': 'Domínguez & Cía.',
-        'TDV.D': 'CANTV Clase D',
-        'ENV': 'Envases Venezolanos',
-        'MPA': 'Manpa',
-        'PTN': 'Protinal',
-        'IVC.B': 'Invaca Clase B',
-        'IVC.A': 'Invaca Clase A',
-        'CRM.A': 'Corimon Clase A',
-        'PGR': 'Proagro',
-        'FNC': 'Fábrica Nacional de Cementos',
-        'CGQ': 'Corporación Grupo Químico',
-        'EFE': 'Productos EFE',
-        'ICP.B': 'Inmuebles B. de Caracas B',
+        'ARC.B': 'Arca Inmuebles y Valores B',
+        'CCP.B': 'Clabe Capital Clase B',
         'CCR': 'Cerámica Carabobo',
+        'CGQ': 'Corporación Grupo Químico',
+        'CRM.A': 'Corimon Clase A',
+        'DOM': 'Domínguez & Cía.',
+        'EFE': 'Productos EFE',
+        'ENV': 'Envases Venezolanos',
+        'FNC': 'Fábrica Nacional de Cementos',
+        'FNV': 'Fábrica Nacional de Vidrios',
+        'GMC.B': 'Grupo Mantra Clase B',
         'GZL': 'Grupo Zuliano',
-        'SVS': 'Sivensa'
+        'ICP.B': 'Inmuebles B. de Caracas B',
+        'IVC.A': 'Invaca Clase A',
+        'IVC.B': 'Invaca Clase B',
+        'MPA': 'Manpa',
+        'MTC.B': 'Montesco Clase B',
+        'PCP.B': 'Fondo Petrolia Clase B',
+        'PGR': 'Proagro',
+        'PIV.B': 'Pivca Clase B',
+        'PTN': 'Protinal',
+        'SVS': 'Sivensa',
+        'TDV.D': 'CANTV Clase D',
+        'TPG': 'Telares de Palo Grande',
+        'VNA.B': 'Venealterna Clase B'
       };
 
       function populateBvcSelects() {
@@ -2670,7 +2679,8 @@
         }
 
         // Ticker si viene incluido
-        const tickerMatch = upper.match(/\b(BVCC|MVZ\.B|MVZ\.A|RST\.B|RST|BPV|BNC|BVL|DOM|TDV\.D|ENV|MPA|PTN|ABC\.A|IVC\.B|IVC\.A|CRM\.A|PGR|FNC|CGQ)\b/);
+        const allTks = Object.keys(KNOWN_NAMES).sort((a, b) => b.length - a.length).map(t => t.replace('.', '\\.')).join('|');
+        const tickerMatch = upper.match(new RegExp(`\\b(${allTks})\\b`));
         if (tickerMatch) {
           const t = tickerMatch[1];
           document.getElementById('trade-ticker').value = t;
