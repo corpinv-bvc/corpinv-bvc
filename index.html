@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.1</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.2</span>
               </div>
             </div>
           </div>
@@ -2099,19 +2099,20 @@
         snapDates.sort();
         const labels = snapDates.length >= 2 ? snapDates : ['Inicio', todayStr];
 
-        // Real portfolio % curve aligned to 0% on first point (same style as Resumen)
-        const realRatios = labels.map((d, idx) => {
-          if (idx === labels.length - 1) return real.totalInvestedBs > 0 ? (real.totalCurrentBs / real.totalInvestedBs) : 1;
+        // Real portfolio % curve using true total return (matches KPI card exactly)
+        const realCurve = labels.map((d, idx) => {
+          if (idx === labels.length - 1) return Number(realPct.toFixed(2));
           const st = computePortfolioStatsAtDate(d);
-          return (st.investedBs > 0 && st.currentBs > 0) ? (st.currentBs / st.investedBs) : null;
+          return (st.investedBs > 0 && st.currentBs > 0)
+            ? Number((((st.currentBs - st.investedBs) / st.investedBs) * 100).toFixed(2))
+            : null;
         });
-        const firstRealR = realRatios.find(r => r !== null) || 1;
-        const realCurve = realRatios.map(r => r !== null ? Number((((r / firstRealR) - 1) * 100).toFixed(2)) : null);
 
-        // Simulated 2nd portfolio curve from 0% to current live % return (scaled across dates)
+        // Simulated 2nd portfolio curve: starts at 0% on creation/first point and tracks live % return
         const simCurve = labels.map((_, idx) => {
           if (simList.length === 0) return null;
           if (idx === 0) return 0;
+          if (idx === labels.length - 1) return Number(simGainPct.toFixed(2));
           const progress = idx / Math.max(1, labels.length - 1);
           return Number((simGainPct * progress).toFixed(2));
         });
