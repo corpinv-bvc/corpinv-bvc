@@ -271,7 +271,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v3.X.0</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.0</span>
               </div>
             </div>
           </div>
@@ -297,10 +297,6 @@
           <button data-tab="dividendos" title="Dividendos y Splits" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="layers" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Dividendos y Splits</span>
-          </button>
-          <button data-tab="divisas" title="Conversor de Monedas" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-            <i data-lucide="coins" class="h-4 w-4 shrink-0"></i>
-            <span class="sidebar-label truncate">Conversor de Monedas</span>
           </button>
           <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
@@ -643,22 +639,30 @@
           </form>
 
           <!-- Flexible Opportunity Calculator -->
-          <div class="border-t border-slate-800 pt-4">
+          <div class="border-t border-slate-800 pt-4 space-y-2.5">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Calculadora de Oportunidad ($)</h3>
-              <span class="text-[11px] text-[#00e676]">Comisión 4,74%</span>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Calculadora de Compra (Bs.)</h3>
+              <span class="text-[11px] text-[#00e676]">Mercosur: 4,74% (editable)</span>
             </div>
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <button type="button" data-quick-usd="80" class="quick-usd-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">$80</button>
-              <button type="button" data-quick-usd="120" class="quick-usd-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">$120</button>
-              <button type="button" data-quick-usd="200" class="quick-usd-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">$200</button>
-              <button type="button" data-quick-usd="500" class="quick-usd-btn rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700">$500</button>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] text-slate-400">Acción a comprar (BVC)</label>
+                <select id="calc-ticker" class="bvc-ticker-select mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400">Monto a invertir (Bs.)</label>
+                <input id="calc-bs-amount" type="number" value="" min="1" step="100" placeholder="Ej: 50000" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400">Comisión Casa de Bolsa (%)</label>
+                <input id="calc-fee-pct" type="number" value="4.74" min="0" max="25" step="0.01" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:border-[#ff6b00] focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] text-slate-400">Precio Unitario (Bs. — opcional, por defecto usa precio BVC hoy)</label>
+                <input id="calc-limit-price" type="number" value="" min="0.01" step="0.01" placeholder="Auto (precio BVC hoy)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white focus:border-[#ff6b00] focus:outline-none" />
+              </div>
             </div>
-            <div class="mt-2 grid grid-cols-2 gap-2">
-              <input id="calc-usd" type="number" value="" min="1" step="1" placeholder="Monto $" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none" />
-              <input id="calc-limit-price" type="number" value="9350" min="0.01" step="0.01" placeholder="Precio límite Bs." class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none" />
-            </div>
-            <p id="calc-output" class="mt-2 text-xs text-slate-300"></p>
+            <div id="calc-output" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300"></div>
           </div>
 
           <!-- Conversor Multi-Moneda Instantáneo -->
@@ -955,59 +959,6 @@
         </div>
       </div>
     </section>
-    <!-- TAB DIVISAS E INFLACIÓN -->
-    <section id="tab-divisas" class="tab-panel mt-6 hidden space-y-6">
-      <div class="mx-auto max-w-2xl">
-        <!-- Flexible Currency Converter -->
-        <div class="glass-card rounded-2xl p-6 space-y-4">
-          <div>
-            <h2 class="text-base font-bold text-white">Conversor de Monedas (BCV vs. Paralelo)</h2>
-            <p class="text-xs text-slate-400">Elige la moneda origen y destino usando las tasas sincronizadas</p>
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-dconv="10" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-[#ff6b00] hover:text-white">10</button>
-            <button type="button" data-dconv="50" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-[#ff6b00] hover:text-white">50</button>
-            <button type="button" data-dconv="80" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-[#ff6b00] hover:text-white">80</button>
-            <button type="button" data-dconv="100" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-[#ff6b00] hover:text-white">100</button>
-            <button type="button" data-dconv="50000" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:border-[#ff6b00] hover:text-white">50.000</button>
-          </div>
-
-          <div class="space-y-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-300">Monto a convertir</label>
-              <input id="div-conv-amount" type="number" step="0.01" min="0" value="" placeholder="Ingresa el monto..." class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm font-extrabold text-white focus:border-[#ff6b00] focus:outline-none" />
-            </div>
-
-            <div class="flex items-end gap-2">
-              <div class="min-w-0 flex-1">
-                <label class="block text-[11px] font-semibold text-slate-400">De:</label>
-                <select id="div-conv-from" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none">
-                  <option value="USD_PAR" selected>$ Dólar Paralelo</option>
-                  <option value="USD_BCV">$ Dólar BCV</option>
-                  <option value="BS">Bolívares (Bs.)</option>
-                </select>
-              </div>
-              <button id="btn-swap-div-conv" type="button" title="Invertir monedas" class="relative z-10 shrink-0 rounded-lg border border-[#ff6b00]/50 bg-slate-800 p-2.5 text-[#ff8533] transition hover:bg-[#ff6b00] hover:text-white">
-                <i data-lucide="arrow-left-right" class="h-4 w-4 pointer-events-none"></i>
-              </button>
-              <div class="min-w-0 flex-1">
-                <label class="block text-[11px] font-semibold text-slate-400">A:</label>
-                <select id="div-conv-to" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none">
-                  <option value="BS" selected>Bolívares (Bs.)</option>
-                  <option value="USD_BCV">$ Dólar BCV</option>
-                  <option value="USD_PAR">$ Dólar Paralelo</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="div-conv-output" class="rounded-2xl border border-[#ff6b00]/35 bg-[#ff6b00]/10 p-4 space-y-2"></div>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
     <!-- TAB 5: NOTICIAS BVC & ALERTAS TELEGRAM -->
     <section id="tab-noticias" class="tab-panel mt-6 hidden space-y-6">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1694,7 +1645,6 @@
         renderDividends();
         renderMarketTicker();
         renderMarketMovers();
-        updateDivisasConverter();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -2033,13 +1983,32 @@
       }
 
       function renderOrderCalc() {
-        const usd = Math.max(0, Number(document.getElementById('calc-usd').value) || 0);
-        const price = Math.max(0.01, Number(document.getElementById('calc-limit-price').value) || 1);
-        const grossBs = usd * Number(state.macro.bcv);
-        const netBs = grossBs * (1 - MERCOSUR_ENTRY_FEE);
-        const shares = Math.floor(netBs / price);
-        document.getElementById('calc-output').innerHTML = `
-          Con <strong>$${fmtNum(usd, 0)}</strong> a tasa BCV (Bs. ${fmtNum(grossBs, 0)}), descontando ~4,74% de comisiones te quedan <strong>Bs. ${fmtNum(netBs, 0)}</strong> netos → alcanza para <strong>${shares} títulos</strong> a Bs. ${fmtNum(price, 2)}.
+        const ticker = document.getElementById('calc-ticker')?.value || 'BVCC';
+        const grossBs = Math.max(0, Number(document.getElementById('calc-bs-amount')?.value) || 0);
+        const feePct = Math.max(0, Number(document.getElementById('calc-fee-pct')?.value ?? 4.74));
+        const liveP = getLivePriceBs(ticker);
+        const limitEl = document.getElementById('calc-limit-price');
+        if (limitEl && liveP > 0) limitEl.placeholder = `Hoy BVC: Bs. ${fmtNum(liveP, 2)}`;
+        const price = Number(limitEl?.value || 0) > 0 ? Number(limitEl.value) : (liveP || 1);
+
+        const feeRatio = feePct / 100;
+        const feeBs = grossBs * feeRatio;
+        const netBs = Math.max(0, grossBs - feeBs);
+        const shares = price > 0 ? Math.floor(netBs / price) : 0;
+        const spentNetBs = shares * price;
+        const leftoverBs = Math.max(0, netBs - spentNetBs);
+        const parallel = Math.max(1, Number(state.macro.parallel || 1));
+
+        const outEl = document.getElementById('calc-output');
+        if (!outEl) return;
+        if (grossBs <= 0) {
+          outEl.innerHTML = `Precio actual de <strong>${ticker}</strong>: <strong>Bs. ${fmtNum(price, 2)}</strong> ($${fmtNum(price / parallel, 2)}). Ingresa un monto en Bs. para calcular cuántos títulos puedes comprar.`;
+          return;
+        }
+        outEl.innerHTML = `
+          <div>Con <strong>Bs. ${fmtNum(grossBs, 2)}</strong> (~$${fmtNum(grossBs / parallel, 2)} Paralelo) y comisión de <strong>${fmtNum(feePct, 2)}%</strong> (Bs. ${fmtNum(feeBs, 2)}):</div>
+          <div class="mt-1 text-sm font-extrabold text-[#00e676]">Alcanza para ${shares} títulos de ${ticker} <span class="text-xs font-normal text-slate-300">a Bs. ${fmtNum(price, 2)}</span></div>
+          <div class="mt-1 text-[11px] text-slate-400">Neto invertido: Bs. ${fmtNum(spentNetBs, 2)} · Vuelto libre: Bs. ${fmtNum(leftoverBs, 2)}</div>
         `;
       }
 
@@ -2399,45 +2368,6 @@
         renderRows(vEl, volume, 'vol');
       }
 
-      function updateDivisasConverter() {
-        const amtEl = document.getElementById('div-conv-amount');
-        const fromEl = document.getElementById('div-conv-from');
-        const toEl = document.getElementById('div-conv-to');
-        const outEl = document.getElementById('div-conv-output');
-        if (!amtEl || !fromEl || !toEl || !outEl) return;
-
-        const amt = Math.max(0, Number(amtEl.value || 0));
-        const from = fromEl.value;
-        const to = toEl.value;
-        const bcv = Math.max(1, Number(state.macro.bcv || 1));
-        const par = Math.max(1, Number(state.macro.parallel || 1));
-
-        // Convert source amount to Bolívares first
-        let bsVal = amt;
-        if (from === 'USD_BCV') bsVal = amt * bcv;
-        else if (from === 'USD_PAR') bsVal = amt * par;
-
-        // Convert Bolívares to target currency
-        let resVal = bsVal;
-        let unit = 'Bs.';
-        if (to === 'USD_BCV') { resVal = bsVal / bcv; unit = '$ BCV'; }
-        else if (to === 'USD_PAR') { resVal = bsVal / par; unit = '$ Paralelo'; }
-
-        const equivBcv = bsVal / bcv;
-        const equivPar = bsVal / par;
-        outEl.innerHTML = `
-          <div class="flex items-baseline justify-between">
-            <span class="text-xs font-semibold text-slate-300">Resultado (${unit})</span>
-            <span class="text-2xl font-extrabold text-white">${to === 'BS' ? 'Bs. ' : '$'}${fmtNum(resVal, 2)}</span>
-          </div>
-          <div class="border-t border-slate-700/60 pt-2 text-[11px] text-slate-300 space-y-1">
-            <div class="flex justify-between"><span>Equivalente en Bs.:</span><strong>Bs. ${fmtNum(bsVal, 2)}</strong></div>
-            <div class="flex justify-between"><span>Equivalente a BCV (${fmtNum(bcv, 2)}):</span><strong>$${fmtNum(equivBcv, 2)}</strong></div>
-            <div class="flex justify-between"><span>Equivalente a Paralelo (${fmtNum(par, 2)}):</span><strong class="text-[#ff8533]">$${fmtNum(equivPar, 2)}</strong></div>
-          </div>
-        `;
-      }
-
       function exportTradesToCsv() {
         if (!Array.isArray(state.trades) || state.trades.length === 0) {
           showToast('No hay operaciones registradas para exportar.', 'error');
@@ -2573,7 +2503,6 @@
         inversion: 'Inversión & Órdenes',
         proyeccion: 'Simular 2da Cartera',
         dividendos: 'Dividendos y Splits',
-        divisas: 'Conversor de Monedas',
         noticias: 'Noticias BVC'
       };
       const SECTION_DESCS = {
@@ -2581,7 +2510,6 @@
         inversion: 'Registra o pega órdenes de compra/venta, edita historial y exporta tu CSV.',
         proyeccion: 'Arma una 2da cartera virtual con precios reales de la BVC y compárala en vivo contra la tuya.',
         dividendos: 'Registra dividendos en Bs. o acciones y aplica splits o splits inversos.',
-        divisas: 'Convierte al instante entre Bolívares, $ BCV y $ Paralelo con las tasas en vivo.',
         noticias: 'Hechos de interés y comunicados oficiales publicados por la Bolsa de Valores de Caracas.'
       };
 
@@ -2957,13 +2885,9 @@
         }
       });
 
-      document.getElementById('calc-usd').addEventListener('input', renderOrderCalc);
-      document.getElementById('calc-limit-price').addEventListener('input', renderOrderCalc);
-      document.querySelectorAll('.quick-usd-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('calc-usd').value = btn.dataset.quickUsd;
-          renderOrderCalc();
-        });
+      ['calc-ticker', 'calc-bs-amount', 'calc-fee-pct', 'calc-limit-price'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', renderOrderCalc);
+        document.getElementById(id)?.addEventListener('change', renderOrderCalc);
       });
 
       document.getElementById('advisor-budget-usd')?.addEventListener('input', () => renderAdvisor(computePortfolio()));
@@ -3299,20 +3223,6 @@
         });
       }
 
-      document.getElementById('div-conv-amount')?.addEventListener('input', updateDivisasConverter);
-      document.getElementById('div-conv-from')?.addEventListener('change', updateDivisasConverter);
-      document.getElementById('div-conv-to')?.addEventListener('change', updateDivisasConverter);
-      document.getElementById('btn-swap-div-conv')?.addEventListener('click', () => {
-        const f = document.getElementById('div-conv-from');
-        const t = document.getElementById('div-conv-to');
-        if (f && t) { const tmp = f.value; f.value = t.value; t.value = tmp; updateDivisasConverter(); }
-      });
-      document.querySelectorAll('[data-dconv]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const inp = document.getElementById('div-conv-amount');
-          if (inp) { inp.value = btn.dataset.dconv; updateDivisasConverter(); }
-        });
-      });
       document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
       populateBvcSelects();
       if (document.getElementById('vs-ticker-b')) document.getElementById('vs-ticker-b').value = 'BPV';
