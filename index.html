@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.8</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.9</span>
               </div>
             </div>
           </div>
@@ -1212,7 +1212,7 @@
         </div>
 
         <!-- KPI Breadth & Volume Strip -->
-        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-center">
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Índice IBC</div>
             <div id="cierre-ibc" class="mt-1 text-base sm:text-lg font-extrabold text-white">0,00</div>
@@ -1228,6 +1228,10 @@
           <div class="rounded-xl border border-sky-500/25 bg-slate-900/70 p-3 text-center">
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Títulos Iguales</div>
             <div id="cierre-flat-count" class="mt-1 text-base sm:text-lg font-extrabold text-sky-300">0</div>
+          </div>
+          <div class="rounded-xl border border-amber-500/25 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Títulos Transados</div>
+            <div id="cierre-vol-shares" class="mt-1 text-base sm:text-lg font-extrabold text-white">0</div>
           </div>
           <div class="col-span-2 sm:col-span-2 lg:col-span-1 rounded-xl border border-amber-500/25 bg-slate-900/70 p-3 text-center">
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bolívares Negociados</div>
@@ -1268,6 +1272,7 @@
                 <th class="py-2 pr-2 text-right">Cierre Bs.</th>
                 <th class="py-2 pr-2 text-right">Var. %</th>
                 <th class="py-2 pr-2 text-right text-sky-300">SMA20</th>
+                <th class="py-2 pr-2 text-right">Títulos</th>
                 <th class="py-2 text-right">Monto Bs.</th>
               </tr>
             </thead>
@@ -2092,12 +2097,20 @@
               change_pct: 0,
               volume_bs: 0
             }));
-        return list.filter(r => r && r.ticker && Number(r.price_bs) > 0).map(r => ({
-          ticker: String(r.ticker).toUpperCase().trim(),
-          price_bs: Number(r.price_bs || 0),
-          change_pct: Number(r.change_pct || 0),
-          volume_bs: Number(r.volume_bs || 0)
-        }));
+        return list.filter(r => r && r.ticker && Number(r.price_bs) > 0).map(r => {
+          const pBs = Number(r.price_bs || 0);
+          const vBs = Number(r.volume_bs || 0);
+          const rawShares = Number(r.volume_shares || r.shares_traded || 0);
+          const vShares = rawShares > 0 ? rawShares : (pBs > 0 && vBs > 0 ? Math.round(vBs / pBs) : 0);
+          return {
+            ticker: String(r.ticker).toUpperCase().trim(),
+            price_bs: pBs,
+            change_pct: Number(r.change_pct || 0),
+            volume_bs: vBs,
+            volume_shares: vShares,
+            shares_exact: rawShares > 0
+          };
+        });
       }
 
       function renderMarketTicker() {
@@ -3847,6 +3860,7 @@
         const downRows = rows.filter(r => r.change_pct < -0.004);
         const flatRows = rows.filter(r => Math.abs(r.change_pct) <= 0.004);
         const totalVolBs = rows.reduce((acc, r) => acc + Number(r.volume_bs || 0), 0);
+        const totalShares = rows.reduce((acc, r) => acc + Number(r.volume_shares || 0), 0);
 
         const ibcEl = document.getElementById('cierre-ibc');
         const upEl = document.getElementById('cierre-up-count');
@@ -3859,6 +3873,8 @@
         if (upEl) upEl.textContent = String(upRows.length);
         if (downEl) downEl.textContent = String(downRows.length);
         if (flatEl) flatEl.textContent = String(flatRows.length);
+        const volShEl = document.getElementById('cierre-vol-shares');
+        if (volShEl) volShEl.textContent = fmtNum(totalShares, 0);
         if (volBsEl) volBsEl.textContent = `Bs. ${fmtNum(totalVolBs, 2)}`;
         if (volUsdEl) volUsdEl.textContent = `BCV: $${fmtNum(totalVolBs / bcv, 2)} · Par: $${fmtNum(totalVolBs / parallel, 2)}`;
 
@@ -3915,6 +3931,7 @@
                 <span class="font-bold">Bs. ${fmtNum(sma, 2)}</span>
                 <span class="text-[9px] text-slate-400">(SMA${n})</span>
               </td>
+              <td class="py-2 pr-2 text-right font-semibold text-slate-300 whitespace-nowrap">${r.volume_shares > 0 ? (r.shares_exact ? '' : '~') + fmtNum(r.volume_shares, 0) : '0'}</td>
               <td class="py-2 text-right font-semibold text-slate-200 whitespace-nowrap">Bs. ${fmtNum(r.volume_bs, 2)}</td>
             </tr>`;
         }).join('');
