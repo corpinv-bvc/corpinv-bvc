@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.9</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.10</span>
               </div>
             </div>
           </div>
@@ -1504,11 +1504,11 @@
         const cfg = getSbConfig();
         if (cfg.url && cfg.key) {
           try {
-            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs`, {
+            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares`, {
               headers: { 'apikey': cfg.key }
             });
             if (!res.ok) {
-              res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc`, {
+              res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs`, {
                 headers: { 'apikey': cfg.key }
               });
             }
