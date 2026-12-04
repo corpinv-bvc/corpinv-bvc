@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.1</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.2</span>
               </div>
             </div>
           </div>
@@ -291,9 +291,9 @@
             <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Inversión &amp; Órdenes</span>
           </button>
-          <button data-tab="proyeccion" title="Simular 2da Cartera" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+          <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
-            <span class="sidebar-label truncate">Simular 2da Cartera</span>
+            <span class="sidebar-label truncate">Simular Mercado</span>
           </button>
           <button data-tab="dividendos" title="Dividendos y Splits" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="layers" class="h-4 w-4 shrink-0"></i>
@@ -816,92 +816,91 @@
       </div>
     </section>
 
-    <!-- TAB 3: SIMULAR 2DA CARTERA Y COMPARAR EN TIEMPO REAL -->
+    <!-- TAB 3: SIMULAR MERCADO SOBRE TU CARTERA + VS -->
     <section id="tab-proyeccion" class="tab-panel mt-6 hidden space-y-6">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <!-- Left: Form to build 2nd Virtual Portfolio -->
+        <!-- Left: Movable Market Slider & Breakdown -->
         <div class="glass-card rounded-2xl p-5 lg:col-span-5 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-white">Simular 2da Cartera (Tiempo Real)</h2>
-              <p class="text-xs text-slate-400">Arma una cartera hipotética usando los precios en vivo de la BVC</p>
+              <h2 class="text-base font-bold text-white">Simulador de Mercado (±%)</h2>
+              <p class="text-xs text-slate-400">Mueve la barra para ver qué pasa con tu cartera real si la BVC sube o baja</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-sim-copy-real" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-[#00e676] hover:bg-emerald-500/25">
-                Copiar Real
-              </button>
-              <button id="btn-sim-clear" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-rose-500/50 hover:text-rose-300">
-                Vaciar
-              </button>
+            <button id="btn-mkt-sim-reset" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-[#ff6b00] hover:text-white">
+              0% Hoy
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">Variación del Mercado BVC</span>
+              <span id="mkt-sim-pct-badge" class="rounded-full bg-slate-800 px-3 py-0.5 text-xs font-extrabold text-white">0% (Hoy)</span>
+            </div>
+            <input id="mkt-sim-slider" type="range" min="-50" max="100" step="1" value="0" class="w-full accent-[#ff6b00] cursor-pointer" />
+            <div class="flex justify-between text-[10px] font-semibold text-slate-500">
+              <span>-50%</span><span>-25%</span><span>0%</span><span>+50%</span><span>+100%</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-mkt-preset="-30" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-30%</button>
+              <button type="button" data-mkt-preset="-15" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-15%</button>
+              <button type="button" data-mkt-preset="-5" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-5%</button>
+              <button type="button" data-mkt-preset="0" class="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-slate-700">0%</button>
+              <button type="button" data-mkt-preset="10" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#00e676] hover:bg-emerald-500/20">+10%</button>
+              <button type="button" data-mkt-preset="25" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#00e676] hover:bg-emerald-500/20">+25%</button>
+              <button type="button" data-mkt-preset="50" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#00e676] hover:bg-emerald-500/20">+50%</button>
             </div>
           </div>
 
-          <form id="sim-form" class="space-y-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-300">Tipo de Acción (BVC)</label>
-              <select id="sim-ticker" required class="bvc-ticker-select mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none"></select>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-400">Variación Dólar Paralelo (opcional)</span>
+              <span id="mkt-sim-fx-badge" class="font-bold text-amber-300">0%</span>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-300">Cantidad de Títulos</label>
-                <input id="sim-shares" type="number" step="any" min="0.0001" required placeholder="Ej: 100" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-300">Precio Unitario (Bs.)</label>
-                <input id="sim-unit-price" type="number" step="0.01" min="0.01" placeholder="Auto (precio hoy)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#ff6b00] focus:outline-none" />
-              </div>
-            </div>
-            <div id="sim-trade-preview" class="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">
-              Total simulado: Bs. 0,00 (~$0,00 al Paralelo, incl. 4,74% comisión)
-            </div>
-            <button type="submit" class="w-full rounded-xl bg-[#ff6b00] py-2.5 text-xs font-bold text-white shadow-md shadow-[#ff6b00]/20 transition hover:bg-[#ff8533]">
-              + Agregar a 2da Cartera Simulada
-            </button>
-          </form>
+            <input id="mkt-sim-fx-slider" type="range" min="-20" max="80" step="1" value="0" class="w-full accent-amber-400 cursor-pointer" />
+          </div>
 
           <div class="border-t border-slate-800 pt-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Posiciones en 2da Cartera</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Tu Cartera en este Escenario</h3>
             <div class="mt-2 max-h-56 overflow-y-auto">
               <table class="w-full text-left text-xs">
                 <thead>
                   <tr class="border-b border-slate-800 text-slate-400">
                     <th class="py-1.5">Ticker</th>
-                    <th class="py-1.5 text-right">Títulos</th>
-                    <th class="py-1.5 text-right">Invertido</th>
-                    <th class="py-1.5 text-right">Valor Hoy</th>
-                    <th class="py-1.5 text-right"></th>
+                    <th class="py-1.5 text-right">Precio Sim.</th>
+                    <th class="py-1.5 text-right">Valor ($)</th>
+                    <th class="py-1.5 text-right">Retorno</th>
                   </tr>
                 </thead>
-                <tbody id="sim-holdings-tbody" class="divide-y divide-slate-800/60"></tbody>
+                <tbody id="mkt-sim-tbody" class="divide-y divide-slate-800/60"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- Right: Live Comparison KPIs & Chart -->
+        <!-- Right: Live Scenario KPIs & Chart -->
         <div class="lg:col-span-7 space-y-4">
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="glass-card rounded-2xl p-4 border-emerald-500/35">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#00e676]">Tu Cartera Real</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#00e676]">Tu Cartera Hoy</span>
               <p id="sim-kpi-real-val" class="mt-1.5 text-xl font-extrabold text-white">$0,00</p>
               <p id="sim-kpi-real-ret" class="mt-1 text-xs font-bold text-[#00e676]">+0,00%</p>
             </div>
             <div class="glass-card rounded-2xl p-4 border-sky-500/35">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">2da Cartera Simulada</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Cartera Simulada</span>
               <p id="sim-kpi-sim-val" class="mt-1.5 text-xl font-extrabold text-sky-300">$0,00</p>
               <p id="sim-kpi-sim-ret" class="mt-1 text-xs font-bold text-sky-300">+0,00%</p>
             </div>
             <div class="glass-card rounded-2xl p-4 border-[#ff6b00]/40">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ff8533]">Diferencia en Vivo</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#ff8533]">Impacto Escenario</span>
               <p id="sim-kpi-diff-val" class="mt-1.5 text-xl font-extrabold text-[#ff8533]">$0,00</p>
-              <p id="sim-kpi-diff-sub" class="mt-1 text-[11px] text-slate-300">Agrega acciones para comparar</p>
+              <p id="sim-kpi-diff-sub" class="mt-1 text-[11px] text-slate-300">Mueve la barra para simular</p>
             </div>
           </div>
 
           <div class="glass-card rounded-2xl p-5 space-y-2">
             <div>
-              <h3 class="text-sm font-bold text-white">Comparativa en Tiempo Real: Mi Cartera vs. 2da Cartera</h3>
-              <p class="text-xs text-slate-400">Compara capital invertido, valor actual ($) y rendimiento (%) con los precios vivos de la BVC</p>
+              <h3 class="text-sm font-bold text-white">Proyección sobre Tu Cartera Real (%)</h3>
+              <p class="text-xs text-slate-400">Evolución real de tu cartera hasta hoy y cómo se movería según la variación que elijas</p>
             </div>
             <div class="relative h-72">
               <canvas id="chart-projection"></canvas>
@@ -1888,7 +1887,6 @@
         renderContrastChart();
         renderOrderCalc();
         renderProjection();
-        updateSimTradePreview();
         renderVsStocks();
         renderDividends();
         renderBvcEvents();
@@ -2407,114 +2405,106 @@
 
       function renderProjection() {
         const real = computePortfolio();
+        const mktPct = Number(document.getElementById('mkt-sim-slider')?.value || 0);
+        const fxPct = Number(document.getElementById('mkt-sim-fx-slider')?.value || 0);
         const parallel = Math.max(1, Number(state.macro.parallel || 1));
-        const simList = Array.isArray(state.simHoldings) ? state.simHoldings : [];
+        const simParallel = Math.max(1, parallel * (1 + fxPct / 100));
+        const factorMkt = 1 + (mktPct / 100);
 
-        let simInvUsd = 0;
-        let simCurUsd = 0;
-        const tbody = document.getElementById('sim-holdings-tbody');
+        const mktBadge = document.getElementById('mkt-sim-pct-badge');
+        if (mktBadge) {
+          if (mktPct === 0) {
+            mktBadge.textContent = '0% (Mercado Hoy)';
+            mktBadge.className = 'rounded-full bg-slate-800 px-3 py-0.5 text-xs font-extrabold text-white';
+          } else if (mktPct > 0) {
+            mktBadge.textContent = `+${mktPct}% (Alcista)`;
+            mktBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-extrabold text-[#00e676]';
+          } else {
+            mktBadge.textContent = `${mktPct}% (Bajista)`;
+            mktBadge.className = 'rounded-full bg-rose-500/20 px-3 py-0.5 text-xs font-extrabold text-rose-400';
+          }
+        }
+        const fxBadge = document.getElementById('mkt-sim-fx-badge');
+        if (fxBadge) fxBadge.textContent = `${fxPct >= 0 ? '+' : ''}${fxPct}% (Bs. ${fmtNum(simParallel, 2)}/$)`;
+
+        let simTotalUsd = 0;
+        const tbody = document.getElementById('mkt-sim-tbody');
         if (tbody) {
-          if (simList.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">Agrega acciones arriba para simular tu 2da cartera.</td></tr>';
+          if (!real.rows || real.rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-500">Agrega acciones en Inversión para simular el mercado.</td></tr>';
           } else {
             tbody.innerHTML = '';
-            simList.forEach(item => {
-              const pBs = getLivePriceBs(item.ticker) || Number(item.fallbackPriceBs || 0);
-              const curUsd = (Number(item.shares) * pBs) / parallel;
-              const invUsd = Number(item.investedUsd || curUsd);
-              simInvUsd += invUsd;
-              simCurUsd += curUsd;
+            real.rows.forEach(r => {
+              const simPriceBs = Number(r.currentPrice || 0) * factorMkt;
+              const simRowUsd = (Number(r.shares || 0) * simPriceBs) / simParallel;
+              const invUsd = Number(r.investedUsd || 0);
+              const simRowRet = invUsd > 0 ? (((simRowUsd - invUsd) / invUsd) * 100) : 0;
+              simTotalUsd += simRowUsd;
               const tr = document.createElement('tr');
               tr.innerHTML = `
-                <td class="py-2 font-bold text-white">${item.ticker}</td>
-                <td class="py-2 text-right text-slate-300">${item.shares}</td>
-                <td class="py-2 text-right text-slate-400">$${fmtNum(invUsd, 2)}</td>
-                <td class="py-2 text-right font-bold text-sky-300">$${fmtNum(curUsd, 2)}</td>
-                <td class="py-2 text-right"><button type="button" data-del-sim="${item.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></td>
+                <td class="py-2 font-bold text-white">${r.ticker} <span class="text-[10px] font-normal text-slate-400">(${r.shares})</span></td>
+                <td class="py-2 text-right text-slate-300">Bs. ${fmtNum(simPriceBs, 2)}</td>
+                <td class="py-2 text-right font-bold text-sky-300">$${fmtNum(simRowUsd, 2)}</td>
+                <td class="py-2 text-right font-bold ${simRowRet >= 0 ? 'text-[#00e676]' : 'text-rose-400'}">${simRowRet >= 0 ? '+' : ''}${fmtNum(simRowRet, 2)}%</td>
               `;
               tbody.appendChild(tr);
             });
           }
         }
 
-        const simGainPct = simInvUsd > 0 ? ((simCurUsd - simInvUsd) / simInvUsd) * 100 : 0;
         const realVal = real.totalUsdParallel;
         const realPct = real.gainPct;
-        const diffVal = realVal - simCurUsd;
-        const diffPct = realPct - simGainPct;
+        const simPct = real.totalInvestedUsd > 0 ? (((simTotalUsd - real.totalInvestedUsd) / real.totalInvestedUsd) * 100) : 0;
+        const diffVal = simTotalUsd - realVal;
+        const diffPct = simPct - realPct;
 
-        document.getElementById('sim-kpi-real-val').textContent = `$${fmtNum(realVal, 2)}`;
-        document.getElementById('sim-kpi-real-ret').textContent = `${realPct >= 0 ? '+' : ''}${fmtNum(realPct, 2)}% (Inv: $${fmtNum(real.totalInvestedUsd, 2)})`;
-        document.getElementById('sim-kpi-real-ret').className = `mt-1 text-xs font-bold ${realPct >= 0 ? 'text-[#00e676]' : 'text-rose-400'}`;
+        const rValEl = document.getElementById('sim-kpi-real-val');
+        const rRetEl = document.getElementById('sim-kpi-real-ret');
+        const sValEl = document.getElementById('sim-kpi-sim-val');
+        const sRetEl = document.getElementById('sim-kpi-sim-ret');
+        const dValEl = document.getElementById('sim-kpi-diff-val');
+        const dSubEl = document.getElementById('sim-kpi-diff-sub');
 
-        document.getElementById('sim-kpi-sim-val').textContent = `$${fmtNum(simCurUsd, 2)}`;
-        document.getElementById('sim-kpi-sim-ret').textContent = `${simGainPct >= 0 ? '+' : ''}${fmtNum(simGainPct, 2)}% (Inv: $${fmtNum(simInvUsd, 2)})`;
-        document.getElementById('sim-kpi-sim-ret').className = `mt-1 text-xs font-bold ${simGainPct >= 0 ? 'text-sky-300' : 'text-rose-400'}`;
+        if (rValEl) rValEl.textContent = `$${fmtNum(realVal, 2)}`;
+        if (rRetEl) {
+          rRetEl.textContent = `${realPct >= 0 ? '+' : ''}${fmtNum(realPct, 2)}% (Inv: $${fmtNum(real.totalInvestedUsd, 2)})`;
+          rRetEl.className = `mt-1 text-xs font-bold ${realPct >= 0 ? 'text-[#00e676]' : 'text-rose-400'}`;
+        }
+        if (sValEl) sValEl.textContent = `$${fmtNum(simTotalUsd, 2)}`;
+        if (sRetEl) {
+          sRetEl.textContent = `${simPct >= 0 ? '+' : ''}${fmtNum(simPct, 2)}% retorno total`;
+          sRetEl.className = `mt-1 text-xs font-bold ${simPct >= 0 ? 'text-sky-300' : 'text-rose-400'}`;
+        }
+        if (dValEl) {
+          dValEl.textContent = `${diffVal >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffVal), 2)}`;
+          dValEl.className = `mt-1.5 text-xl font-extrabold ${diffVal >= 0 ? 'text-[#00e676]' : 'text-rose-400'}`;
+        }
+        if (dSubEl) {
+          dSubEl.textContent = mktPct === 0 && fxPct === 0
+            ? 'Escenario base (hoy)'
+            : `Variación vs hoy: ${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 2)}%`;
+        }
 
-        document.getElementById('sim-kpi-diff-val').textContent = `${diffVal >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffVal), 2)}`;
-        document.getElementById('sim-kpi-diff-sub').textContent = simList.length === 0
-          ? 'Agrega acciones para comparar'
-          : `Diferencia retorno: ${diffPct >= 0 ? '+' : ''}${fmtNum(diffPct, 2)}% (${diffPct >= 0 ? 'gana tu cartera' : 'gana simulada'})`;
-
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const snapDates = [...state.snapshots].filter(s => Number(s.ibc) >= 1000).map(s => s.date);
         if (!snapDates.includes(todayStr)) snapDates.push(todayStr);
         snapDates.sort();
-        const labels = snapDates.length >= 2 ? snapDates : ['Inicio', todayStr];
+        const baseLabels = snapDates.length >= 2 ? snapDates : ['Inicio', todayStr];
+        const labels = [...baseLabels, `Simulación (${mktPct >= 0 ? '+' : ''}${mktPct}%)`];
 
-        // Real portfolio % curve using true total return (matches KPI card exactly)
-        const realCurve = labels.map((d, idx) => {
-          if (idx === labels.length - 1) return Number(realPct.toFixed(2));
+        const realCurve = baseLabels.map((d, idx) => {
+          if (idx === baseLabels.length - 1) return Number(realPct.toFixed(2));
           const st = computePortfolioStatsAtDate(d);
           return (st.investedBs > 0 && st.currentBs > 0)
             ? Number((((st.currentBs - st.investedBs) / st.investedBs) * 100).toFixed(2))
             : null;
         });
+        realCurve.push(null);
 
-        // Record real daily simulated portfolio % whenever holdings exist
-        if (simList.length > 0) {
-          if (!Array.isArray(state.simHistory)) state.simHistory = [];
-          const existingIdx = state.simHistory.findIndex(x => x.date === todayStr);
-          const recPct = Number(simGainPct.toFixed(2));
-          const recVal = Number(simCurUsd.toFixed(2));
-          if (existingIdx >= 0) {
-            if (state.simHistory[existingIdx].pct !== recPct || state.simHistory[existingIdx].valUsd !== recVal) {
-              state.simHistory[existingIdx] = { date: todayStr, pct: recPct, valUsd: recVal };
-              saveState();
-            }
-          } else {
-            state.simHistory.push({ date: todayStr, pct: recPct, valUsd: recVal });
-            state.simHistory.sort((a, b) => a.date.localeCompare(b.date));
-            saveState();
-          }
-        }
-
-        const simHistMap = {};
-        (Array.isArray(state.simHistory) ? state.simHistory : []).forEach(x => { simHistMap[x.date] = Number(x.pct); });
-        const firstSimDate = (Array.isArray(state.simHistory) && state.simHistory.length > 0) ? state.simHistory[0].date : todayStr;
-        const firstSimPct = simHistMap[firstSimDate] !== undefined ? simHistMap[firstSimDate] : simGainPct;
-
-        // Build IBC lookup for real market wave modulation on historical dates before simulation start
-        const ibcAtDate = {};
-        state.snapshots.filter(s => Number(s.ibc) >= 1000).forEach(s => { ibcAtDate[s.date] = Number(s.ibc); });
-        if (Number(state.macro.ibc || 0) >= 1000) ibcAtDate[todayStr] = Number(state.macro.ibc);
-        const ibc0 = ibcAtDate[labels[0]] || Number(state.macro.ibc || 9000);
-        const ibcAnchor = ibcAtDate[firstSimDate] || Number(state.macro.ibc || ibc0);
-        const ibcRelEnd = ibc0 > 0 ? ((ibcAnchor - ibc0) / ibc0) : 0;
-        const anchorIdx = Math.max(1, labels.indexOf(firstSimDate) >= 0 ? labels.indexOf(firstSimDate) : labels.length - 1);
-
-        // Simulated 2nd portfolio curve: real daily snapshots from creation onward + real IBC market wave before creation
-        const simCurve = labels.map((d, idx) => {
-          if (simList.length === 0) return null;
-          if (idx === labels.length - 1) return Number(simGainPct.toFixed(2));
-          if (simHistMap[d] !== undefined) return Number(simHistMap[d].toFixed(2));
-          if (idx === 0) return 0;
-          if (d >= firstSimDate) return Number(simGainPct.toFixed(2));
-          const progress = idx / anchorIdx;
-          const ibcCur = ibcAtDate[d] || ibc0;
-          const ibcRel = ibc0 > 0 ? ((ibcCur - ibc0) / ibc0) : 0;
-          const ibcWavePct = (ibcRel - progress * ibcRelEnd) * 100;
-          return Number(((firstSimPct * progress) + ibcWavePct).toFixed(2));
+        const simCurve = labels.map((_, idx) => {
+          if (idx < baseLabels.length - 1) return null;
+          if (idx === baseLabels.length - 1) return Number(realPct.toFixed(2));
+          return Number(simPct.toFixed(2));
         });
 
         const ctx = document.getElementById('chart-projection');
@@ -2525,69 +2515,21 @@
           data: {
             labels,
             datasets: [
-              {
-                label: 'Mi Cartera Real (%)',
-                data: realCurve,
-                borderColor: '#00e676',
-                backgroundColor: 'rgba(0, 230, 118, 0.12)',
-                fill: true,
-                spanGaps: true,
-                tension: 0.3,
-                borderWidth: 2.5
-              },
-              {
-                label: '2da Cartera Simulada (%)',
-                data: simCurve,
-                borderColor: '#38bdf8',
-                backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                fill: true,
-                spanGaps: true,
-                tension: 0.3,
-                borderWidth: 2.2
-              }
+              { label: 'Mi Cartera Real (%)', data: realCurve, borderColor: '#00e676', backgroundColor: 'rgba(0,230,118,0.12)', fill: true, tension: 0.3, borderWidth: 2.5, spanGaps: true },
+              { label: 'Escenario Simulado (%)', data: simCurve, borderColor: mktPct >= 0 ? '#38bdf8' : '#fb7185', backgroundColor: mktPct >= 0 ? 'rgba(56,189,248,0.12)' : 'rgba(251,113,133,0.12)', borderDash: [6, 4], fill: true, tension: 0.2, borderWidth: 3, pointRadius: 5 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11 } } },
-              tooltip: {
-                callbacks: {
-                  label: c => {
-                    const v = c.parsed.y;
-                    return v === null ? '' : `${c.dataset.label}: ${v >= 0 ? '+' : ''}${fmtNum(v, 2)}%`;
-                  }
-                }
-              }
-            },
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
-              y: {
-                ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` },
-                grid: { color: 'rgba(148,163,184,0.08)' }
-              }
+              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.08)' } }
             }
           }
         });
-      }
-
-      function updateSimTradePreview() {
-        const ticker = document.getElementById('sim-ticker')?.value || '';
-        const shares = Number(document.getElementById('sim-shares')?.value || 0);
-        const unitRaw = Number(document.getElementById('sim-unit-price')?.value || 0);
-        const pBs = unitRaw > 0 ? unitRaw : getLivePriceBs(ticker);
-        const parallel = Math.max(1, Number(state.macro.parallel || 1));
-        const simUnitEl = document.getElementById('sim-unit-price');
-        if (simUnitEl) simUnitEl.placeholder = pBs > 0 ? `Hoy: Bs. ${fmtNum(pBs, 2)}` : 'Precio Bs.';
-        const prevEl = document.getElementById('sim-trade-preview');
-        if (!prevEl) return;
-        const grossBs = shares * pBs;
-        const feeBs = grossBs * MERCOSUR_ENTRY_FEE;
-        const totalBs = grossBs + feeBs;
-        const totalUsd = totalBs / parallel;
-        prevEl.textContent = `Total simulado: Bs. ${fmtNum(totalBs, 2)} (~$${fmtNum(totalUsd, 2)} al Paralelo, incl. 4,74% comisión)`;
       }
 
       function getVsMktRow(tk) {
@@ -2824,67 +2766,21 @@
         showToast('VS reiniciado. Ya puedes elegir dos acciones nuevas.');
       });
 
-      document.getElementById('btn-sim-copy-real')?.addEventListener('click', () => {
-        if (!Array.isArray(state.holdings) || state.holdings.length === 0) {
-          showToast('No tienes acciones en tu cartera real todavía.', 'error');
-          return;
-        }
-        const parallel = Math.max(1, Number(state.macro.parallel || 1));
-        state.simHoldings = state.holdings.map((h, i) => {
-          const liveBs = getLivePriceBs(h.ticker) || Number(h.currentPrice || 0);
-          const totalBs = Number(h.shares) * liveBs * (1 + MERCOSUR_ENTRY_FEE);
-          return {
-            id: `sim-copy-${Date.now()}-${i}`,
-            ticker: h.ticker,
-            shares: Number(h.shares),
-            investedUsd: Number((totalBs / parallel).toFixed(2)),
-            fallbackPriceBs: liveBs
-          };
+      document.getElementById('mkt-sim-slider')?.addEventListener('input', renderProjection);
+      document.getElementById('mkt-sim-fx-slider')?.addEventListener('input', renderProjection);
+      document.getElementById('btn-mkt-sim-reset')?.addEventListener('click', () => {
+        const s1 = document.getElementById('mkt-sim-slider');
+        const s2 = document.getElementById('mkt-sim-fx-slider');
+        if (s1) s1.value = '0';
+        if (s2) s2.value = '0';
+        renderProjection();
+      });
+      document.querySelectorAll('[data-mkt-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s1 = document.getElementById('mkt-sim-slider');
+          if (s1) s1.value = btn.dataset.mktPreset;
+          renderProjection();
         });
-        state.simHistory = [];
-        saveState();
-        renderProjection();
-        showToast('Cartera real copiada al simulador.');
-      });
-
-      document.getElementById('sim-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        const ticker = document.getElementById('sim-ticker').value.toUpperCase().trim();
-        const shares = Number(document.getElementById('sim-shares').value);
-        const unitRaw = document.getElementById('sim-unit-price').value;
-        if (!ticker || shares <= 0) return;
-        const liveBs = getLivePriceBs(ticker);
-        const unitBs = unitRaw !== '' && Number(unitRaw) > 0 ? Number(unitRaw) : liveBs;
-        const parallel = Math.max(1, Number(state.macro.parallel || 1));
-        const totalBs = shares * unitBs * (1 + MERCOSUR_ENTRY_FEE);
-        const invUsd = Number((totalBs / parallel).toFixed(2));
-        if (!Array.isArray(state.simHoldings)) state.simHoldings = [];
-        state.simHoldings.push({ id: 'sim-' + Date.now(), ticker, shares, investedUsd: invUsd, fallbackPriceBs: liveBs || unitBs });
-        saveState();
-        renderProjection();
-        const keepTicker = ticker;
-        e.target.reset();
-        const simTkEl = document.getElementById('sim-ticker');
-        if (simTkEl) simTkEl.value = keepTicker;
-        updateSimTradePreview();
-        showToast(`${ticker} agregada a tu 2da Cartera Simulada.`);
-      });
-
-      document.getElementById('sim-holdings-tbody')?.addEventListener('click', e => {
-        const delBtn = e.target.closest('[data-del-sim]');
-        if (!delBtn) return;
-        const sid = delBtn.dataset.delSim;
-        state.simHoldings = (state.simHoldings || []).filter(x => x.id !== sid);
-        saveState();
-        renderProjection();
-      });
-
-      document.getElementById('btn-sim-clear')?.addEventListener('click', () => {
-        state.simHoldings = [];
-        state.simHistory = [];
-        saveState();
-        renderProjection();
-        showToast('2da Cartera Simulada vaciada.');
       });
 
       document.getElementById('dividend-form').addEventListener('submit', e => {
