@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.9</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.1</span>
               </div>
             </div>
           </div>
@@ -310,6 +310,7 @@
           <div class="flex items-center justify-between gap-1">
             <span class="text-[11px] font-extrabold text-white">📅 Calendario</span>
             <div class="flex items-center gap-1">
+              <button id="btn-cal-sync" type="button" title="Sincronizar notas con la nube" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-slate-700">🔄</button>
               <button id="btn-cal-notify" type="button" title="Activar avisos en el teléfono" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300 hover:bg-slate-700">🔔</button>
               <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
               <button id="cal-next-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">›</button>
@@ -1445,7 +1446,10 @@
             sbToken = sess.access_token;
             sbRefreshToken = sess.refresh_token || null;
             updateAuthUI();
-            pullFromCloud();
+            (async () => {
+              if (sbRefreshToken) await refreshSbSession();
+              await pullFromCloud(true);
+            })();
           }
         } catch (e) {}
       }
@@ -1572,7 +1576,7 @@
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && sbUser && sbToken) {
+        if (document.visibilityState === 'visible' && sbUser && sbToken && !isUserActivelyEditing()) {
           pullFromCloud(true);
         }
       });
@@ -3337,7 +3341,17 @@
             : dayNotes.map(n => `<div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"><span class="truncate">${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></div>`).join('');
         }
         const hint = document.getElementById('cal-sync-hint');
-        if (hint) hint.classList.toggle('hidden', Boolean(sbUser && sbToken));
+        if (hint) {
+          if (!sbUser || !sbToken) {
+            hint.textContent = 'Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.';
+            hint.classList.remove('hidden');
+          } else if (!sbRefreshToken) {
+            hint.textContent = 'Sesión antigua: cierra sesión en "dallarpedro" y vuelve a entrar para sincronizar.';
+            hint.classList.remove('hidden');
+          } else {
+            hint.classList.add('hidden');
+          }
+        }
         renderTodayCalendarBanner();
       }
 
@@ -3392,6 +3406,16 @@
         saveState();
         renderSidebarCalendar();
       });
+      document.getElementById('btn-cal-sync')?.addEventListener('click', async () => {
+        if (!sbUser || !sbToken) {
+          showToast('Inicia sesión en "Entrar" primero para sincronizar.', 'error');
+          return;
+        }
+        await pushToCloud(true);
+        await pullFromCloud(false);
+        renderSidebarCalendar();
+      });
+
       document.getElementById('btn-cal-notify')?.addEventListener('click', async () => {
         if (typeof Notification === 'undefined') {
           showToast('Tu navegador no soporta notificaciones nativas; las verás en la portada.', 'error');
@@ -3643,7 +3667,34 @@
       populateBvcSelects();
       if (document.getElementById('vs-ticker-b')) document.getElementById('vs-ticker-b').value = 'BPV';
       document.getElementById('trade-name').value = KNOWN_NAMES[document.getElementById('trade-ticker').value] || '';
-      setInterval(() => syncMarketRatesAndPrices(true), 900000);
+      function isUserActivelyEditing() {
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) {
+          if (!ae.readOnly && !ae.disabled) return true;
+        }
+        const draftIds = ['trade-shares', 'trade-price', 'sim-shares', 'sim-unit-price', 'cal-note-input', 'div-amount', 'split-ratio', 'bvc-event-note', 'paste-order-text'];
+        if (draftIds.some(id => {
+          const el = document.getElementById(id);
+          return el && String(el.value || '').trim() !== '';
+        })) return true;
+        const weightsPanel = document.getElementById('target-weights-panel');
+        if (weightsPanel && !weightsPanel.classList.contains('hidden')) return true;
+        const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal'];
+        if (openModals.some(id => {
+          const m = document.getElementById(id);
+          return m && !m.classList.contains('hidden');
+        })) return true;
+        return false;
+      }
+
+      async function runBackgroundSync() {
+        if (isUserActivelyEditing()) return;
+        if (sbRefreshToken) await refreshSbSession();
+        if (sbUser && sbToken && !isUserActivelyEditing()) await pullFromCloud(true);
+        if (!isUserActivelyEditing()) syncMarketRatesAndPrices(true);
+      }
+
+      setInterval(runBackgroundSync, 180000);
       document.getElementById('btn-refresh-news').addEventListener('click', () => loadBvcNews(false));
       loadBvcNews(true);
       initSupabase();
