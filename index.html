@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.6</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.8</span>
               </div>
             </div>
           </div>
@@ -411,42 +411,42 @@
       </div>
 
       <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-    <!-- Top KPI Strip -->
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Capital Invertido (Costo Neto)</span>
-          <i data-lucide="wallet" class="h-4 w-4 text-slate-400"></i>
+    <!-- Top KPI Strip (compact 2x2 on mobile, full 4-col on PC) -->
+    <section class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+      <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido</span>
+          <i data-lucide="wallet" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-slate-400"></i>
         </div>
-        <p id="kpi-invested-usd" class="mt-2 text-2xl font-extrabold tracking-tight text-white">$0,00</p>
-        <p id="kpi-invested-bs" class="mt-1 text-xs text-slate-400">Bs. 0,00 invertidos (incl. comisiones)</p>
+        <p id="kpi-invested-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
+        <p id="kpi-invested-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 invertidos</p>
       </div>
 
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Valor Actual Real ($ Paralelo)</span>
-          <i data-lucide="dollar-sign" class="h-4 w-4 text-amber-400"></i>
+      <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Valor Actual ($ Par.)</span>
+          <i data-lucide="dollar-sign" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-amber-400"></i>
         </div>
-        <p id="kpi-current-usd" class="mt-2 text-2xl font-extrabold tracking-tight text-amber-300">$0,00</p>
-        <p id="kpi-current-bs" class="mt-1 text-xs text-slate-400">Bs. 0,00 · Tasa BCV: $0,00</p>
+        <p id="kpi-current-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-amber-300">$0,00</p>
+        <p id="kpi-current-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 · BCV: $0,00</p>
       </div>
 
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-400">Ganancia / Pérdida Neta ($)</span>
-          <i data-lucide="trending-up" class="h-4 w-4 text-[#00e676]"></i>
+      <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Ganancia / Pérdida ($)</span>
+          <i data-lucide="trending-up" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#00e676]"></i>
         </div>
-        <p id="kpi-gain-usd" class="mt-2 text-2xl font-extrabold tracking-tight text-[#00e676]">+$0,00</p>
-        <p id="kpi-gain-pct" class="mt-1 text-xs font-semibold text-slate-400">0,00% de retorno real en $</p>
+        <p id="kpi-gain-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-[#00e676]">+$0,00</p>
+        <p id="kpi-gain-pct" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs font-semibold text-slate-400 leading-tight">0,00% retorno real</p>
       </div>
 
-      <div class="glass-card rounded-2xl p-4 border-sky-500/30">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-sky-300">Activos &amp; Modalidad</span>
-          <i data-lucide="pie-chart" class="h-4 w-4 text-sky-400"></i>
+      <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border-sky-500/30">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[10px] sm:text-xs font-medium text-sky-300 leading-tight">Activos &amp; Modalidad</span>
+          <i data-lucide="pie-chart" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-sky-400"></i>
         </div>
-        <p id="kpi-count" class="mt-2 text-2xl font-extrabold tracking-tight text-white">0 empresas</p>
-        <p id="kpi-balance-tip" class="mt-1 text-xs text-sky-300">Agrega tu primera acción en Inversión</p>
+        <p id="kpi-count" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">0 empresas</p>
+        <p id="kpi-balance-tip" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-sky-300 leading-tight">Agrega tu primera acción</p>
       </div>
     </section>
 
@@ -1291,6 +1291,7 @@
       let sbClient = true;
       let sbUser = null;
       let sbToken = null;
+      let sbRefreshToken = null;
       const SB_SESSION_KEY = 'corpinv_bvc_sb_session';
 
       function setAuthInlineMsg(text, type) {
@@ -1439,6 +1440,7 @@
           if (sess && sess.user && sess.access_token) {
             sbUser = sess.user;
             sbToken = sess.access_token;
+            sbRefreshToken = sess.refresh_token || null;
             updateAuthUI();
             pullFromCloud();
           }
@@ -1467,38 +1469,78 @@
         }
       }
 
+      let sbAuthWarned = false;
+      async function refreshSbSession() {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbRefreshToken) return false;
+        try {
+          const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+            method: 'POST',
+            headers: { 'apikey': cfg.key, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: sbRefreshToken })
+          });
+          if (!res.ok) return false;
+          const data = await res.json();
+          if (data && data.access_token) {
+            sbToken = data.access_token;
+            sbRefreshToken = data.refresh_token || sbRefreshToken;
+            sbUser = data.user || sbUser;
+            sbAuthWarned = false;
+            try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
       async function pushToCloud(force) {
         const cfg = getSbConfig();
         if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
-        if (!force && (!state.holdings || state.holdings.length === 0) && (!state.trades || state.trades.length === 0)) return;
+        const hasNotes = state.calendarNotes && Object.keys(state.calendarNotes).length > 0;
+        if (!force && !hasNotes && (!state.holdings || state.holdings.length === 0) && (!state.trades || state.trades.length === 0)) return;
+        const doPost = () => fetch(`${cfg.url}/rest/v1/portfolios?on_conflict=user_id`, {
+          method: 'POST',
+          headers: {
+            'apikey': cfg.key,
+            'Authorization': `Bearer ${sbToken}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            user_id: sbUser.id,
+            data: state,
+            updated_at: new Date().toISOString()
+          })
+        });
         try {
-          await fetch(`${cfg.url}/rest/v1/portfolios?on_conflict=user_id`, {
-            method: 'POST',
-            headers: {
-              'apikey': cfg.key,
-              'Authorization': `Bearer ${sbToken}`,
-              'Content-Type': 'application/json',
-              'Prefer': 'resolution=merge-duplicates'
-            },
-            body: JSON.stringify({
-              user_id: sbUser.id,
-              data: state,
-              updated_at: new Date().toISOString()
-            })
-          });
+          let res = await doPost();
+          if (res.status === 401) {
+            const refreshed = await refreshSbSession();
+            if (refreshed) res = await doPost();
+            else if (!sbAuthWarned) {
+              sbAuthWarned = true;
+              showToast('Tu sesión en la nube expiró. Haz clic en tu usuario y vuelve a iniciar sesión para sincronizar.', 'error');
+            }
+          }
         } catch (e) {}
       }
 
-      async function pullFromCloud() {
+      async function pullFromCloud(silent) {
         const cfg = getSbConfig();
         if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+        const doGet = () => fetch(`${cfg.url}/rest/v1/portfolios?user_id=eq.${encodeURIComponent(sbUser.id)}&select=data`, {
+          headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${sbToken}` }
+        });
         try {
-          const res = await fetch(`${cfg.url}/rest/v1/portfolios?user_id=eq.${encodeURIComponent(sbUser.id)}&select=data`, {
-            headers: {
-              'apikey': cfg.key,
-              'Authorization': `Bearer ${sbToken}`
+          let res = await doGet();
+          if (res.status === 401) {
+            const refreshed = await refreshSbSession();
+            if (refreshed) res = await doGet();
+            else if (!sbAuthWarned) {
+              sbAuthWarned = true;
+              showToast('Tu sesión en la nube expiró. Vuelve a iniciar sesión para sincronizar entre dispositivos.', 'error');
             }
-          });
+          }
           if (res.ok) {
             const rows = await res.json();
             if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
@@ -1508,11 +1550,17 @@
               }
               localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
               renderAll();
-              showToast('Cartera cargada desde la nube.');
+              if (!silent) showToast('Cartera cargada desde la nube.');
             }
           }
         } catch (e) {}
       }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && sbUser && sbToken) {
+          pullFromCloud(true);
+        }
+      });
 
       function saveState() {
         try {
@@ -1804,7 +1852,7 @@
 
         const gainEl = document.getElementById('kpi-gain-usd');
         gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
-        gainEl.className = `mt-2 text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#00e676]' : 'text-rose-400'}`;
+        gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#00e676]' : 'text-rose-400'}`;
         document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% de retorno real en $`;
 
         document.getElementById('kpi-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
@@ -3008,7 +3056,8 @@
           }
           sbUser = data.user;
           sbToken = data.access_token;
-          try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken })); } catch (e) {}
+          sbRefreshToken = data.refresh_token || null;
+          try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
           setAuthInlineMsg('', '');
           updateAuthUI();
           await pullFromCloud();
@@ -3046,7 +3095,8 @@
           if (data.access_token && data.user) {
             sbUser = data.user;
             sbToken = data.access_token;
-            try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken })); } catch (e) {}
+            sbRefreshToken = data.refresh_token || null;
+            try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
             setAuthInlineMsg('', '');
             updateAuthUI();
             await pushToCloud();
