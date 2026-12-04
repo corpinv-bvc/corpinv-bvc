@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.8</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.0.9</span>
               </div>
             </div>
           </div>
@@ -321,6 +321,9 @@
           </div>
           <div id="cal-days-grid" class="grid grid-cols-7 gap-0.5 text-center text-[10px]"></div>
 
+          <div id="cal-sync-hint" class="hidden rounded bg-amber-500/15 px-2 py-1 text-[9px] font-semibold text-amber-300">
+            Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
+          </div>
           <div id="cal-day-editor" class="hidden border-t border-slate-800 pt-2 space-y-1.5">
             <div class="flex items-center justify-between">
               <span id="cal-selected-date-lbl" class="text-[10px] font-bold text-sky-300"></span>
@@ -1544,7 +1547,19 @@
           if (res.ok) {
             const rows = await res.json();
             if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
+              const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? state.calendarNotes : {};
               state = rows[0].data;
+              if (!state.calendarNotes || typeof state.calendarNotes !== 'object') state.calendarNotes = {};
+              let mergedLocal = false;
+              Object.keys(localCalNotes).forEach(dKey => {
+                if (!Array.isArray(state.calendarNotes[dKey]) || state.calendarNotes[dKey].length === 0) {
+                  if (Array.isArray(localCalNotes[dKey]) && localCalNotes[dKey].length > 0) {
+                    state.calendarNotes[dKey] = localCalNotes[dKey];
+                    mergedLocal = true;
+                  }
+                }
+              });
+              if (mergedLocal) pushToCloud(true);
               if (Array.isArray(state.trades) && state.trades.length > 0) {
                 recomputeHoldingsFromTrades();
               }
@@ -3241,10 +3256,14 @@
       });
 
 
+      function getLocalTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
       // === Sidebar Interactive Event Calendar & Today Alerts ===
       const CAL_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
       let calViewDate = new Date();
-      let calSelectedDate = new Date().toISOString().slice(0, 10);
+      let calSelectedDate = getLocalTodayStr();
       let calNotifiedToday = false;
 
       function getCalendarNotesMap() {
@@ -3255,7 +3274,7 @@
       function renderTodayCalendarBanner() {
         const banner = document.getElementById('today-calendar-alerts-banner');
         const notesMap = getCalendarNotesMap();
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const todayNotes = Array.isArray(notesMap[todayStr]) ? notesMap[todayStr] : [];
         if (banner) {
           if (todayNotes.length === 0) {
@@ -3288,7 +3307,7 @@
         const firstDay = new Date(year, month, 1).getDay();
         const offset = (firstDay + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const notesMap = getCalendarNotesMap();
 
         let cellsHtml = '';
@@ -3317,6 +3336,8 @@
             ? '<p class="text-slate-500">Sin notas para este día.</p>'
             : dayNotes.map(n => `<div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"><span class="truncate">${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></div>`).join('');
         }
+        const hint = document.getElementById('cal-sync-hint');
+        if (hint) hint.classList.toggle('hidden', Boolean(sbUser && sbToken));
         renderTodayCalendarBanner();
       }
 
@@ -3364,7 +3385,7 @@
       document.getElementById('today-calendar-alerts-banner')?.addEventListener('click', e => {
         const btn = e.target.closest('[data-cal-done-today]');
         if (!btn) return;
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const notesMap = getCalendarNotesMap();
         notesMap[todayStr] = (notesMap[todayStr] || []).filter(n => n.id !== btn.dataset.calDoneToday);
         if (notesMap[todayStr].length === 0) delete notesMap[todayStr];
