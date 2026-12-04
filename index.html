@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.7</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.8</span>
               </div>
             </div>
           </div>
@@ -302,6 +302,10 @@
           <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Noticias BVC</span>
+          </button>
+          <button data-tab="cierre" title="Cierre BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+            <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Cierre BVC</span>
           </button>
         </nav>
 
@@ -1195,7 +1199,84 @@
         </div>
       </div>
     </section>
-      </main>
+    
+    <!-- TAB 6: CIERRE DEL DÍA BVC -->
+    <section id="tab-cierre" class="tab-panel mt-6 hidden space-y-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">Cierre del Día — Bolsa de Valores de Caracas</h2>
+            <p id="cierre-subtitle" class="text-xs text-slate-400">Resumen de mercado · Valores en bolívares</p>
+          </div>
+          <input id="cierre-search" type="text" placeholder="Buscar símbolo o empresa..." class="w-full sm:w-64 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-[#ff6b00] focus:outline-none" />
+        </div>
+
+        <!-- KPI Breadth & Volume Strip -->
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Índice IBC</div>
+            <div id="cierre-ibc" class="mt-1 text-base sm:text-lg font-extrabold text-white">0,00</div>
+          </div>
+          <div class="rounded-xl border border-emerald-500/25 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Títulos al Alza</div>
+            <div id="cierre-up-count" class="mt-1 text-base sm:text-lg font-extrabold text-[#00e676]">0</div>
+          </div>
+          <div class="rounded-xl border border-rose-500/25 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Títulos a la Baja</div>
+            <div id="cierre-down-count" class="mt-1 text-base sm:text-lg font-extrabold text-rose-400">0</div>
+          </div>
+          <div class="rounded-xl border border-sky-500/25 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Títulos Iguales</div>
+            <div id="cierre-flat-count" class="mt-1 text-base sm:text-lg font-extrabold text-sky-300">0</div>
+          </div>
+          <div class="col-span-2 sm:col-span-2 lg:col-span-1 rounded-xl border border-amber-500/25 bg-slate-900/70 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bolívares Negociados</div>
+            <div id="cierre-vol-bs" class="mt-1 text-sm sm:text-base font-extrabold text-amber-300">Bs. 0,00</div>
+            <div id="cierre-vol-usd" class="text-[10px] text-slate-400">BCV: $0,00</div>
+          </div>
+        </div>
+
+        <!-- Top 3 Cards -->
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div class="rounded-xl border border-emerald-500/25 bg-slate-900/60 p-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#00e676]">Top 3 · Mayores Alzas</h3>
+            <div id="cierre-top-up" class="mt-2.5 space-y-2 text-xs"></div>
+          </div>
+          <div class="rounded-xl border border-rose-500/25 bg-slate-900/60 p-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Top 3 · Mayores Bajas</h3>
+            <div id="cierre-top-down" class="mt-2.5 space-y-2 text-xs"></div>
+          </div>
+          <div class="rounded-xl border border-sky-500/25 bg-slate-900/60 p-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Top 3 · Más Transados (Bs.)</h3>
+            <div id="cierre-top-vol" class="mt-2.5 space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Market Table with SMA20 column -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">Resumen por Título (Mercado BVC)</h3>
+          <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[640px] text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <th class="py-2 pr-2">Símbolo</th>
+                <th class="py-2 pr-2">Título</th>
+                <th class="py-2 pr-2 text-right">Cierre Bs.</th>
+                <th class="py-2 pr-2 text-right">Var. %</th>
+                <th class="py-2 pr-2 text-right text-sky-300">SMA20</th>
+                <th class="py-2 text-right">Monto Bs.</th>
+              </tr>
+            </thead>
+            <tbody id="cierre-tbody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
     </div>
   </div>
 
@@ -1707,6 +1788,7 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
         if (tabName === 'resumen') { renderIbcHomeChart(); renderContrastChart(); }
         if (tabName === 'proyeccion') renderProjection();
+        if (tabName === 'cierre') renderCierreBvc();
       }
 
       function openModeModal(canClose) {
@@ -1973,6 +2055,7 @@
         renderSidebarCalendar();
         renderMarketTicker();
         renderMarketMovers();
+        renderCierreBvc();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -3737,6 +3820,107 @@
           showToast('Permiso de notificaciones denegado en el navegador.', 'error');
         }
       });
+
+
+      function getTickerSmaInfo(ticker, currentPrice) {
+        const hist = (state.priceHistory && Array.isArray(state.priceHistory[ticker])) ? state.priceHistory[ticker] : [];
+        const win = hist.slice(-20);
+        const n = win.length || 1;
+        const sma = win.length > 0
+          ? (win.reduce((a, b) => a + Number(b.p || 0), 0) / win.length)
+          : Number(currentPrice || 0);
+        return { n, sma };
+      }
+
+      function renderCierreBvc() {
+        const tbody = document.getElementById('cierre-tbody');
+        if (!tbody) return;
+        const rows = getNormalizedMarketRows();
+        const bcv = Math.max(1, Number(state.macro.bcv || 1));
+        const parallel = Math.max(1, Number(state.macro.parallel || 1));
+        const todayStr = getLocalTodayStr();
+
+        const sub = document.getElementById('cierre-subtitle');
+        if (sub) sub.textContent = `Jornada del ${todayStr} · Tasa BCV ${fmtNum(bcv, 4)} · Paralelo ${fmtNum(parallel, 2)} · Valores en bolívares`;
+
+        const upRows = rows.filter(r => r.change_pct > 0.004);
+        const downRows = rows.filter(r => r.change_pct < -0.004);
+        const flatRows = rows.filter(r => Math.abs(r.change_pct) <= 0.004);
+        const totalVolBs = rows.reduce((acc, r) => acc + Number(r.volume_bs || 0), 0);
+
+        const ibcEl = document.getElementById('cierre-ibc');
+        const upEl = document.getElementById('cierre-up-count');
+        const downEl = document.getElementById('cierre-down-count');
+        const flatEl = document.getElementById('cierre-flat-count');
+        const volBsEl = document.getElementById('cierre-vol-bs');
+        const volUsdEl = document.getElementById('cierre-vol-usd');
+
+        if (ibcEl) ibcEl.textContent = fmtNum(Number(state.macro.ibc || 0), 2);
+        if (upEl) upEl.textContent = String(upRows.length);
+        if (downEl) downEl.textContent = String(downRows.length);
+        if (flatEl) flatEl.textContent = String(flatRows.length);
+        if (volBsEl) volBsEl.textContent = `Bs. ${fmtNum(totalVolBs, 2)}`;
+        if (volUsdEl) volUsdEl.textContent = `BCV: $${fmtNum(totalVolBs / bcv, 2)} · Par: $${fmtNum(totalVolBs / parallel, 2)}`;
+
+        const renderTop3 = (elId, items, isVol) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          if (items.length === 0) {
+            el.innerHTML = '<p class="text-slate-500">Sin movimientos registrados.</p>';
+            return;
+          }
+          el.innerHTML = items.map((r, i) => {
+            const name = KNOWN_NAMES[r.ticker] || r.ticker;
+            const chgCls = r.change_pct > 0 ? 'text-[#00e676]' : (r.change_pct < 0 ? 'text-rose-400' : 'text-slate-400');
+            const right = isVol
+              ? `<span class="font-bold text-white">Bs. ${fmtNum(r.volume_bs, 2)}</span>`
+              : `<span class="font-bold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%</span>`;
+            return `
+              <div class="rounded-lg bg-slate-950/60 px-2.5 py-1.5">
+                <div class="truncate text-[10px] text-slate-400">${name}</div>
+                <div class="mt-0.5 flex items-center justify-between gap-2">
+                  <span><strong class="text-white">${i + 1}. ${r.ticker}</strong> <span class="text-slate-400">Bs. ${fmtNum(r.price_bs, 2)}</span></span>
+                  ${right}
+                </div>
+              </div>`;
+          }).join('');
+        };
+
+        renderTop3('cierre-top-up', [...upRows].sort((a, b) => b.change_pct - a.change_pct).slice(0, 3), false);
+        renderTop3('cierre-top-down', [...downRows].sort((a, b) => a.change_pct - b.change_pct).slice(0, 3), false);
+        renderTop3('cierre-top-vol', [...rows].filter(r => r.volume_bs > 0).sort((a, b) => b.volume_bs - a.volume_bs).slice(0, 3), true);
+
+        const q = String(document.getElementById('cierre-search')?.value || '').trim().toUpperCase();
+        const sorted = [...rows]
+          .filter(r => !q || r.ticker.includes(q) || String(KNOWN_NAMES[r.ticker] || '').toUpperCase().includes(q))
+          .sort((a, b) => (b.volume_bs - a.volume_bs) || (b.price_bs - a.price_bs));
+
+        const cntEl = document.getElementById('cierre-total-rows');
+        if (cntEl) cntEl.textContent = `${sorted.length} títulos`;
+
+        tbody.innerHTML = sorted.map(r => {
+          const name = KNOWN_NAMES[r.ticker] || r.ticker;
+          const chg = r.change_pct;
+          const chgCls = chg > 0 ? 'text-[#00e676]' : (chg < 0 ? 'text-rose-400' : 'text-sky-300');
+          const { n, sma } = getTickerSmaInfo(r.ticker, r.price_bs);
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2 pr-2 font-extrabold text-white whitespace-nowrap">
+                <div class="flex items-center gap-2">${getCompanyLogoHtml(r.ticker)}<span>${r.ticker}</span></div>
+              </td>
+              <td class="py-2 pr-2 text-slate-300 max-w-[200px] truncate">${name}</td>
+              <td class="py-2 pr-2 text-right font-bold text-white whitespace-nowrap">Bs. ${fmtNum(r.price_bs, 2)}</td>
+              <td class="py-2 pr-2 text-right font-bold ${chgCls} whitespace-nowrap">${chg > 0 ? '+' : ''}${fmtNum(chg, 2)}%</td>
+              <td class="py-2 pr-2 text-right text-sky-300 whitespace-nowrap">
+                <span class="font-bold">Bs. ${fmtNum(sma, 2)}</span>
+                <span class="text-[9px] text-slate-400">(SMA${n})</span>
+              </td>
+              <td class="py-2 text-right font-semibold text-slate-200 whitespace-nowrap">Bs. ${fmtNum(r.volume_bs, 2)}</td>
+            </tr>`;
+        }).join('');
+      }
+
+      document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
 
       function exportTradesToCsv() {
         const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
