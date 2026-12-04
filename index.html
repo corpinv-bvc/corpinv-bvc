@@ -272,7 +272,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#ff6b00]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.6</span>
+                <span class="rounded bg-[#ff6b00]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff8533]">v1.1.7</span>
               </div>
             </div>
           </div>
@@ -3114,6 +3114,20 @@
         document.getElementById(id)?.addEventListener('input', updateSimTradePreview);
         document.getElementById(id)?.addEventListener('change', updateSimTradePreview);
       });
+
+      [
+        ['vs-ticker-a', 'vs-price-a', renderVsStocks],
+        ['vs-ticker-b', 'vs-price-b', renderVsStocks],
+        ['vs2-ticker-a', 'vs2-price-a', renderVs2Stocks],
+        ['vs2-ticker-b', 'vs2-price-b', renderVs2Stocks]
+      ].forEach(([tkId, prId, fn]) => {
+        document.getElementById(tkId)?.addEventListener('change', () => {
+          const pEl = document.getElementById(prId);
+          if (pEl && !pEl.disabled) pEl.value = '';
+          fn();
+        });
+      });
+
       ['vs-ticker-a', 'vs-ticker-b', 'vs-shares-a', 'vs-shares-b', 'vs-price-a', 'vs-price-b'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', renderVsStocks);
         document.getElementById(id)?.addEventListener('change', renderVsStocks);
