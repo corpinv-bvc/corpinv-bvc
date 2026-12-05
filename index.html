@@ -45,7 +45,7 @@
     }
     html, body {
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -271,8 +271,8 @@
         height: auto !important;
         overflow: visible !important;
       }
-      body > div,
-      body > div > div,
+      #app-shell,
+      #app-main-col,
       main,
       #tab-resumen {
         display: block !important;
@@ -282,7 +282,8 @@
         height: auto !important;
         min-height: 0 !important;
       }
-      #app-sidebar, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
+      #auth-modal, #sync-modal, #mode-modal, #confirm-modal, #toast-container,
+      #app-sidebar, #sidebar-backdrop, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
       #btn-mobile-menu, #btn-auth-mobile, #btn-export-summary-pdf,
       #btn-go-invest, #advisor-budget-usd,
       .tab-panel:not(#tab-resumen) {
@@ -492,7 +493,7 @@
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/70 backdrop-blur-sm lg:hidden"></div>
 
-  <div class="flex min-h-screen">
+  <div id="app-shell" class="flex min-h-screen">
     <!-- Collapsible Mercosur-Style Left Sidebar -->
     <aside id="app-sidebar" class="merco-sidebar fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col justify-between transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
       <div class="flex-1 overflow-y-auto flex flex-col gap-2 p-3.5">
@@ -504,7 +505,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.9</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.10</span>
               </div>
             </div>
           </div>
@@ -630,7 +631,7 @@
     </aside>
 
     <!-- Main Content Column -->
-    <div class="flex min-w-0 w-full flex-1 flex-col overflow-x-hidden">
+    <div id="app-main-col" class="flex min-w-0 w-full flex-1 flex-col overflow-x-clip">
       <!-- Top Macro Bar -->
       <header class="sticky top-0 z-20 border-b border-slate-800/80 bg-[#0F172A]/95 backdrop-blur-md">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -693,7 +694,7 @@
     <section class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
       <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido</span>
+          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido ($ Par.)</span>
           <i data-lucide="wallet" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-slate-400"></i>
         </div>
         <p id="kpi-invested-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
@@ -711,7 +712,7 @@
 
       <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Ganancia / Pérdida ($)</span>
+          <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Ganancia / Pérdida ($ Par.)</span>
           <i data-lucide="trending-up" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#10B981]"></i>
         </div>
         <p id="kpi-gain-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-[#10B981]">+$0,00</p>
@@ -720,7 +721,7 @@
 
       <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border-sky-500/30">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[10px] sm:text-xs font-medium text-sky-300 leading-tight">Activos &amp; Modalidad</span>
+          <span class="text-[10px] sm:text-xs font-medium text-sky-300 leading-tight">Activos &amp; Estrategia</span>
           <i data-lucide="pie-chart" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-sky-400"></i>
         </div>
         <p id="kpi-count" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">0 empresas</p>
@@ -2387,15 +2388,16 @@
         document.getElementById('badge-gap').textContent = `Brecha: ${fmtNum(data.gapPct, 1)}%`;
 
         document.getElementById('kpi-invested-usd').textContent = `$${fmtNum(data.totalInvestedUsd, 2)}`;
-        document.getElementById('kpi-invested-bs').textContent = `Bs. ${fmtNum(data.totalInvestedBs, 2)} · BCV: $${fmtNum(data.totalInvestedUsdBcv, 2)}`;
+        document.getElementById('kpi-invested-bs').textContent = `A BCV: $${fmtNum(data.totalInvestedUsdBcv, 2)} · Bs. ${fmtNum(data.totalInvestedBs, 2)}`;
 
         document.getElementById('kpi-current-usd').textContent = `$${fmtNum(data.totalUsdParallel, 2)}`;
-        document.getElementById('kpi-current-bs').textContent = `Bs. ${fmtNum(data.totalCurrentBs, 2)} · BCV: $${fmtNum(data.totalUsdBcv, 2)}`;
+        document.getElementById('kpi-current-bs').textContent = `A BCV: $${fmtNum(data.totalUsdBcv, 2)} · Bs. ${fmtNum(data.totalCurrentBs, 2)}`;
 
         const gainEl = document.getElementById('kpi-gain-usd');
         gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
         gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
-        document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% · BCV: ${data.gainUsdBcv >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsdBcv), 2)}`;
+        const gainPctBcv = data.totalInvestedUsdBcv > 0 ? (data.gainUsdBcv / data.totalInvestedUsdBcv) * 100 : 0;
+        document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% Par. · A BCV: ${data.gainUsdBcv >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsdBcv), 2)} (${gainPctBcv >= 0 ? '+' : ''}${fmtNum(gainPctBcv, 2)}%)`;
 
         document.getElementById('kpi-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
         document.getElementById('kpi-balance-tip').textContent = state.mode === 'FREE' ? 'Estrategia: Inversión Libre' : (state.mode === 'DCA' ? (state.dcaAmount ? `Estrategia: DCA $${state.dcaAmount}/período` : 'Estrategia: DCA') : 'Elige una modalidad');
