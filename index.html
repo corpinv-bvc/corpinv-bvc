@@ -146,7 +146,15 @@
     .bvc-ticker-wrap:hover .bvc-ticker-track {
       animation-play-state: paused;
     }
-    .sidebar-collapsed .sidebar-calendar-box, .sidebar-collapsed .sidebar-portfolio-box { display: none; }
+    @media (min-width: 1024px) {
+      #app-sidebar.sidebar-collapsed { width: 4.5rem !important; }
+      #app-sidebar.sidebar-collapsed .sidebar-brand-text,
+      #app-sidebar.sidebar-collapsed .sidebar-label,
+      #app-sidebar.sidebar-collapsed .sidebar-calendar-box,
+      #app-sidebar.sidebar-collapsed .sidebar-portfolio-box { display: none !important; }
+      #app-sidebar.sidebar-collapsed .sidebar-brand-wrap { justify-content: center; flex-direction: column; gap: 0.5rem; }
+      #app-sidebar.sidebar-collapsed .sidebar-nav-btn { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+    }
 
     /* === Light Terminal Theme (Modo Claro) === */
     body.theme-light {
@@ -496,11 +504,11 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.8</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.9</span>
               </div>
             </div>
           </div>
-          <button id="btn-toggle-sidebar" type="button" title="Contraer o expandir menú" class="hidden rounded-lg border border-slate-700/80 bg-slate-900/80 p-1.5 text-slate-300 transition hover:border-[#2563EB]/60 hover:text-[#60A5FA] lg:inline-flex">
+          <button id="btn-toggle-sidebar" type="button" title="Contraer o cerrar menú" class="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/80 p-1.5 text-slate-300 transition hover:border-[#2563EB]/60 hover:text-[#60A5FA]">
             <i id="icon-sidebar-toggle" data-lucide="panel-left-close" class="h-4 w-4"></i>
           </button>
         </div>
@@ -4904,6 +4912,10 @@
       document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
 
       document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+        if (window.innerWidth < 1024) {
+          closeMobileSidebar();
+          return;
+        }
         const sb = document.getElementById('app-sidebar');
         const icon = document.getElementById('icon-sidebar-toggle');
         if (!sb) return;
