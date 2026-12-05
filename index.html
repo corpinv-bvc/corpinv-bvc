@@ -505,7 +505,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.10</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.11</span>
               </div>
             </div>
           </div>
@@ -955,6 +955,12 @@
                 <label class="block text-xs font-medium text-slate-300">Precio por Título (Bs.)</label>
                 <input id="trade-price" type="number" min="0.01" step="0.01" required placeholder="Ej. 9350" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
               </div>
+            </div>
+
+            <div id="trade-bid-ask-bar" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px]">
+              <span class="font-semibold text-slate-400">Puntas BVC:</span>
+              <button id="btn-use-bid" type="button" class="rounded bg-emerald-500/15 px-2 py-0.5 font-bold text-[#10B981] hover:bg-emerald-500/25 disabled:opacity-40">Bid: —</button>
+              <button id="btn-use-ask" type="button" class="rounded bg-rose-500/15 px-2 py-0.5 font-bold text-rose-400 hover:bg-rose-500/25 disabled:opacity-40">Ask: —</button>
             </div>
 
             <div>
@@ -1577,6 +1583,8 @@
                 <th class="py-2 pr-2">Símbolo</th>
                 <th class="py-2 pr-2">Título</th>
                 <th class="py-2 pr-2 text-right">Cierre Bs.</th>
+                <th class="py-2 pr-2 text-right text-[#10B981]">Bid (Compra)</th>
+                <th class="py-2 pr-2 text-right text-rose-400">Ask (Venta)</th>
                 <th class="py-2 pr-2 text-right">Var. %</th>
                 <th class="py-2 pr-2 text-right text-sky-300">SMA20</th>
                 <th class="py-2 pr-2 text-right">Títulos</th>
@@ -1840,11 +1848,11 @@
         const cfg = getSbConfig();
         if (cfg.url && cfg.key) {
           try {
-            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares`, {
+            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol`, {
               headers: { 'apikey': cfg.key }
             });
             if (!res.ok) {
-              res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs`, {
+              res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares`, {
                 headers: { 'apikey': cfg.key }
               });
             }
@@ -2422,6 +2430,7 @@
         renderMarketTicker();
         renderMarketMovers();
         renderCierreBvc();
+        if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -2449,6 +2458,41 @@
 
       // Sync Modal helpers
 
+      function getTickerBidAsk(ticker) {
+        const tk = String(ticker || '').toUpperCase().trim();
+        const row = (state.marketPricesList || []).find(r => String(r.ticker || '').toUpperCase().trim() === tk);
+        return {
+          bidPrice: Number(row?.bid_price || 0),
+          bidVol: Number(row?.bid_vol || 0),
+          askPrice: Number(row?.ask_price || 0),
+          askVol: Number(row?.ask_vol || 0)
+        };
+      }
+
+      function renderTradeBidAskBar() {
+        const bar = document.getElementById('trade-bid-ask-bar');
+        if (!bar) return;
+        const tk = document.getElementById('trade-ticker')?.value;
+        const { bidPrice, bidVol, askPrice, askVol } = getTickerBidAsk(tk);
+        if (bidPrice <= 0 && askPrice <= 0) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        const bBtn = document.getElementById('btn-use-bid');
+        const aBtn = document.getElementById('btn-use-ask');
+        if (bBtn) {
+          bBtn.disabled = bidPrice <= 0;
+          bBtn.dataset.price = bidPrice > 0 ? String(bidPrice) : '';
+          bBtn.textContent = bidPrice > 0 ? `Bid (Compra): Bs. ${fmtNum(bidPrice, 2)}${bidVol > 0 ? ' (' + fmtNum(bidVol, 0) + ')' : ''}` : 'Bid: —';
+        }
+        if (aBtn) {
+          aBtn.disabled = askPrice <= 0;
+          aBtn.dataset.price = askPrice > 0 ? String(askPrice) : '';
+          aBtn.textContent = askPrice > 0 ? `Ask (Venta): Bs. ${fmtNum(askPrice, 2)}${askVol > 0 ? ' (' + fmtNum(askVol, 0) + ')' : ''}` : 'Ask: —';
+        }
+      }
+
       function getNormalizedMarketRows() {
         const list = Array.isArray(state.marketPricesList) && state.marketPricesList.length > 0
           ? state.marketPricesList
@@ -2469,7 +2513,11 @@
             change_pct: Number(r.change_pct || 0),
             volume_bs: vBs,
             volume_shares: vShares,
-            shares_exact: rawShares > 0
+            shares_exact: rawShares > 0,
+            bid_price: Number(r.bid_price || 0),
+            bid_vol: Number(r.bid_vol || 0),
+            ask_price: Number(r.ask_price || 0),
+            ask_vol: Number(r.ask_vol || 0)
           };
         });
       }
@@ -4441,6 +4489,8 @@
               </td>
               <td class="py-2 pr-2 text-slate-300 max-w-[200px] truncate">${name}</td>
               <td class="py-2 pr-2 text-right font-bold text-white whitespace-nowrap">Bs. ${fmtNum(r.price_bs, 2)}</td>
+              <td class="py-2 pr-2 text-right font-semibold text-[#10B981] whitespace-nowrap">${r.bid_price > 0 ? `Bs. ${fmtNum(r.bid_price, 2)}${r.bid_vol > 0 ? ` <span class="text-[9px] text-slate-400">(${fmtNum(r.bid_vol, 0)})</span>` : ''}` : '<span class="text-slate-500">—</span>'}</td>
+              <td class="py-2 pr-2 text-right font-semibold text-rose-400 whitespace-nowrap">${r.ask_price > 0 ? `Bs. ${fmtNum(r.ask_price, 2)}${r.ask_vol > 0 ? ` <span class="text-[9px] text-slate-400">(${fmtNum(r.ask_vol, 0)})</span>` : ''}` : '<span class="text-slate-500">—</span>'}</td>
               <td class="py-2 pr-2 text-right font-bold ${chgCls} whitespace-nowrap">${chg > 0 ? '+' : ''}${fmtNum(chg, 2)}%</td>
               <td class="py-2 pr-2 text-right text-sky-300 whitespace-nowrap">
                 <span class="font-bold">Bs. ${fmtNum(sma, 2)}</span>
@@ -4683,6 +4733,17 @@
         const tk = document.getElementById('trade-ticker')?.value;
         const nameEl = document.getElementById('trade-name');
         if (nameEl && tk) nameEl.value = KNOWN_NAMES[tk] || tk;
+        renderTradeBidAskBar();
+      });
+      ['btn-use-bid', 'btn-use-ask'].forEach(btnId => {
+        document.getElementById(btnId)?.addEventListener('click', e => {
+          const p = Number(e.currentTarget?.dataset?.price || 0);
+          const inp = document.getElementById('trade-price');
+          if (p > 0 && inp) {
+            inp.value = p.toFixed(2);
+            updateTradePreview();
+          }
+        });
       });
 
       document.getElementById('btn-cancel-edit')?.addEventListener('click', () => {
