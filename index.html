@@ -429,7 +429,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.3</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.4</span>
               </div>
             </div>
           </div>
@@ -2196,7 +2196,7 @@
         if (data.rows.length === 0) {
           badge.textContent = 'Esperando primera compra';
           badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300';
-          msg.textContent = `Modalidad ${state.mode === 'FREE' ? 'Inversión Libre' : 'DCA ($' + (state.dcaAmount || 80) + ')'}: añade tu primera empresa en Inversión para activar el análisis de balanceo.`;
+          msg.textContent = `Modalidad ${state.mode === 'FREE' ? 'Inversión Libre' : (state.dcaAmount ? 'DCA ($' + state.dcaAmount + ')' : 'DCA')}: añade tu primera empresa en Inversión para activar el análisis de balanceo.`;
           return;
         }
 
@@ -2267,7 +2267,7 @@
         document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% de retorno real en $`;
 
         document.getElementById('kpi-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
-        document.getElementById('kpi-balance-tip').textContent = state.mode === 'FREE' ? 'Estrategia: Inversión Libre' : `Estrategia: DCA $${state.dcaAmount || 80}/período`;
+        document.getElementById('kpi-balance-tip').textContent = state.mode === 'FREE' ? 'Estrategia: Inversión Libre' : (state.mode === 'DCA' ? (state.dcaAmount ? `Estrategia: DCA $${state.dcaAmount}/período` : 'Estrategia: DCA') : 'Elige una modalidad');
 
         document.getElementById('badge-assets-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'Activo' : 'Activos'}`;
 
@@ -4441,7 +4441,12 @@
       document.getElementById('btn-mode-badge')?.addEventListener('click', () => openModeModal(true));
       document.getElementById('btn-close-mode')?.addEventListener('click', closeModeModal);
       document.getElementById('btn-select-dca')?.addEventListener('click', () => {
-        const amt = Math.max(10, Number(document.getElementById('input-dca-amount')?.value) || 80);
+        const rawAmt = Number(document.getElementById('input-dca-amount')?.value || 0);
+        if (rawAmt <= 0) {
+          showToast('Ingresa tu monto periódico DCA ($).', 'error');
+          return;
+        }
+        const amt = Math.max(1, rawAmt);
         state.mode = 'DCA';
         state.dcaAmount = amt;
         const advIn = document.getElementById('advisor-budget-usd');
