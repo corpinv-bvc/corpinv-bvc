@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CORPINV.BVC · Gestor Personal de Inversiones</title>
+  <title>CORPINV.BVC · Terminal de Análisis BVC</title>
   <meta name="theme-color" content="#0F172A" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -142,7 +142,7 @@
     .bvc-ticker-wrap:hover .bvc-ticker-track {
       animation-play-state: paused;
     }
-    .sidebar-collapsed .sidebar-calendar-box { display: none; }
+    .sidebar-collapsed .sidebar-calendar-box, .sidebar-collapsed .sidebar-portfolio-box { display: none; }
 
     /* === Light Terminal Theme (Modo Claro) === */
     body.theme-light {
@@ -421,14 +421,19 @@
             <div class="sidebar-brand-text min-w-0">
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#2563EB]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
-                <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.5</span>
+                <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.7</span>
               </div>
             </div>
           </div>
           <button id="btn-toggle-sidebar" type="button" title="Contraer o expandir menú" class="hidden rounded-lg border border-slate-700/80 bg-slate-900/80 p-1.5 text-slate-300 transition hover:border-[#2563EB]/60 hover:text-[#60A5FA] lg:inline-flex">
             <i id="icon-sidebar-toggle" data-lucide="panel-left-close" class="h-4 w-4"></i>
           </button>
+        </div>
+
+        <div class="sidebar-portfolio-box mt-3 mb-3 rounded border border-slate-700/70 bg-slate-900/60 px-2.5 py-1.5">
+          <label for="portfolio-name-input" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Cartera Principal</label>
+          <input id="portfolio-name-input" type="text" maxlength="40" placeholder="Ej: Mi Cartera BVC" class="mt-0.5 w-full bg-transparent text-xs font-bold text-white placeholder-slate-500 focus:outline-none" />
         </div>
 
         <!-- Navigation Menu -->
@@ -495,10 +500,12 @@
 
       <!-- Bottom Utility Controls -->
       <div class="border-t border-slate-800/80 p-3.5 space-y-2">
-        <button id="btn-theme-toggle" type="button" title="Cambiar entre modo oscuro y claro" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-left text-[11px] font-semibold text-slate-200 hover:bg-slate-700/70">
-          <span id="icon-theme-toggle" class="shrink-0 text-xs">☀️</span>
-          <span id="lbl-theme-toggle" class="sidebar-label truncate">Modo Claro</span>
-        </button>
+        <div class="sidebar-nav-btn flex w-full items-center justify-between px-1 py-1">
+          <span id="lbl-theme-toggle" class="sidebar-label text-[11px] font-semibold text-slate-400">Tema</span>
+          <button id="btn-theme-toggle" type="button" role="switch" aria-checked="false" title="Cambiar entre modo oscuro y claro" class="relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border border-slate-600 bg-slate-800 transition-colors">
+            <span id="switch-theme-knob" class="inline-flex h-4 w-4 translate-x-0.5 items-center justify-center rounded-full bg-[#2563EB] text-[9px] text-white transition-transform">🌙</span>
+          </button>
+        </div>
 
         <button id="btn-mode-badge" type="button" title="Cambiar modalidad" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-left text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/20">
           <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 shrink-0"></i>
@@ -1429,6 +1436,17 @@
         </div>
       </div>
 
+      <!-- Mapa de Calor del Mercado BVC (sin sectores: logo, símbolo y % variación) -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Mapa de Calor del Mercado BVC</h3>
+            <p class="text-[11px] text-slate-400">Verde según alza · Rojo según caída · Gris si cerró sin variación</p>
+          </div>
+        </div>
+        <div id="cierre-heatmap-grid" class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7"></div>
+      </div>
+
       <!-- Full Market Table with SMA20 column -->
       <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2196,6 +2214,10 @@
       }
 
       function renderAll() {
+        const pNameEl = document.getElementById('portfolio-name-input');
+        if (pNameEl && document.activeElement !== pNameEl) {
+          pNameEl.value = state.portfolioName || '';
+        }
         if (Number(state.macro.ibc) < 1000) state.macro.ibc = 9667.93;
         const data = computePortfolio();
         const bcv = Number(state.macro.bcv);
@@ -2207,7 +2229,7 @@
           if (modeLbl) modeLbl.textContent = 'Modo: Inversión Libre';
           modeBtn.className = 'sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-left text-[11px] font-bold text-sky-300 hover:bg-sky-500/20';
         } else {
-          if (modeLbl) modeLbl.textContent = `Modo: DCA ($${state.dcaAmount || 80})`;
+          if (modeLbl) modeLbl.textContent = (state.mode === 'DCA' && state.dcaAmount) ? `Modo: DCA ($${state.dcaAmount})` : (state.mode === 'DCA' ? 'Modo: DCA' : 'Elegir Modalidad');
           modeBtn.className = 'sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-left text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/20';
         }
 
@@ -4182,6 +4204,37 @@
         renderTop3('cierre-top-down', [...downRows].sort((a, b) => a.change_pct - b.change_pct).slice(0, 3), false);
         renderTop3('cierre-top-vol', [...rows].filter(r => r.volume_bs > 0).sort((a, b) => b.volume_bs - a.volume_bs).slice(0, 3), true);
 
+        const hmGrid = document.getElementById('cierre-heatmap-grid');
+        if (hmGrid) {
+          const hmSorted = [...rows].sort((a, b) => b.change_pct - a.change_pct);
+          const light = isLightTheme();
+          hmGrid.innerHTML = hmSorted.map(r => {
+            const chg = r.change_pct;
+            const mag = Math.min(1, Math.abs(chg) / 10);
+            const alpha = (0.16 + mag * 0.68).toFixed(2);
+            let bg, border, txtCls;
+            if (chg > 0.004) {
+              bg = `rgba(16, 185, 129, ${alpha})`;
+              border = 'rgba(16, 185, 129, 0.55)';
+              txtCls = light && mag < 0.35 ? 'text-[#059669]' : 'text-white';
+            } else if (chg < -0.004) {
+              bg = `rgba(239, 68, 68, ${alpha})`;
+              border = 'rgba(239, 68, 68, 0.55)';
+              txtCls = light && mag < 0.35 ? 'text-[#DC2626]' : 'text-white';
+            } else {
+              bg = light ? '#E2E8F0' : 'rgba(100, 116, 139, 0.22)';
+              border = light ? '#CBD5E1' : 'rgba(148, 163, 184, 0.30)';
+              txtCls = light ? 'text-slate-700' : 'text-slate-300';
+            }
+            return `
+              <div style="background:${bg};border:1px solid ${border};" class="flex flex-col items-center justify-center rounded px-2 py-2.5 text-center">
+                ${getCompanyLogoHtml(r.ticker)}
+                <div class="mt-1.5 text-[11px] font-bold ${txtCls}">${r.ticker}</div>
+                <div class="font-mono-num text-[11px] font-bold ${txtCls}">${chg > 0 ? '+' : ''}${fmtNum(chg, 2)}%</div>
+              </div>`;
+          }).join('');
+        }
+
         const q = String(document.getElementById('cierre-search')?.value || '').trim().toUpperCase();
         const sorted = [...rows]
           .filter(r => !q || r.ticker.includes(q) || String(KNOWN_NAMES[r.ticker] || '').toUpperCase().includes(q))
@@ -4229,10 +4282,15 @@
           document.documentElement.classList.toggle('dark', !light);
         }
         const lbl = document.getElementById('lbl-theme-toggle');
-        const ico = document.getElementById('icon-theme-toggle');
+        const knob = document.getElementById('switch-theme-knob');
+        const sw = document.getElementById('btn-theme-toggle');
         const topBtn = document.getElementById('btn-theme-top');
-        if (lbl) lbl.textContent = light ? 'Modo Oscuro' : 'Modo Claro';
-        if (ico) ico.textContent = light ? '🌙' : '☀️';
+        if (lbl) lbl.textContent = light ? 'Modo Claro' : 'Modo Oscuro';
+        if (knob) {
+          knob.textContent = light ? '☀️' : '🌙';
+          knob.style.transform = light ? 'translateX(20px)' : 'translateX(2px)';
+        }
+        if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
         if (topBtn) topBtn.textContent = light ? '🌙' : '☀️';
         try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
       }
@@ -4246,6 +4304,16 @@
         const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
         applyTheme(savedTheme);
       } catch (e) {}
+
+
+      const pNameInp = document.getElementById('portfolio-name-input');
+      if (pNameInp) {
+        pNameInp.addEventListener('change', () => {
+          state.portfolioName = pNameInp.value.trim();
+          saveState();
+          if (state.portfolioName) showToast(`Cartera nombrada: ${state.portfolioName}`);
+        });
+      }
 
       function exportTradesToCsv() {
         const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
