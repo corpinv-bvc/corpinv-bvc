@@ -429,7 +429,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.5</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.6</span>
               </div>
             </div>
           </div>
@@ -1626,7 +1626,8 @@
               shares: 0,
               currentPrice: prevPrices[ticker] || t.price,
               investedBs: 0,
-              investedUsd: 0
+              investedUsd: 0,
+              investedUsdBcv: 0
             };
           }
           const h = map[ticker];
@@ -1634,6 +1635,8 @@
             h.shares += Number(t.shares);
             h.investedBs += Number(t.totalBs);
             h.investedUsd += Number(t.totalUsd);
+            const bcvFallback = Math.max(0.01, Number(state.macro?.bcv || 1));
+            h.investedUsdBcv += Number(t.totalUsdBcv || (t.rateBcv ? Number(t.totalBs) / Number(t.rateBcv) : Number(t.totalBs) / bcvFallback));
             if (!prevPrices[ticker]) h.currentPrice = Number(t.price);
           } else if (t.type === 'STOCK_DIV') {
             h.shares += Number(t.shares);
@@ -1648,6 +1651,7 @@
             h.shares = Math.max(0, h.shares - Number(t.shares));
             h.investedBs = Math.max(0, h.investedBs * (1 - sellRatio));
             h.investedUsd = Math.max(0, h.investedUsd * (1 - sellRatio));
+            h.investedUsdBcv = Math.max(0, h.investedUsdBcv * (1 - sellRatio));
           }
         });
         state.holdings = Object.values(map).filter(h => h.shares > 0);
@@ -2078,14 +2082,17 @@
         let totalCurrentBs = 0;
         let totalInvestedBs = 0;
         let totalInvestedUsd = 0;
+        let totalInvestedUsdBcv = 0;
 
         const rows = state.holdings.map(h => {
           const valBs = Number(h.shares) * Number(h.currentPrice);
           const invBs = Number(h.investedBs || 0);
           const invUsd = Number(h.investedUsd || (invBs / parallel));
+          const invUsdBcv = Number(h.investedUsdBcv || (invBs / bcv));
           totalCurrentBs += valBs;
           totalInvestedBs += invBs;
           totalInvestedUsd += invUsd;
+          totalInvestedUsdBcv += invUsdBcv;
           const valUsdParallel = valBs / parallel;
           const returnPct = invUsd > 0 ? ((valUsdParallel - invUsd) / invUsd) * 100 : 0;
           return {
@@ -2107,15 +2114,18 @@
         const totalUsdParallel = totalCurrentBs / parallel;
         const gainUsd = totalUsdParallel - totalInvestedUsd;
         const gainPct = totalInvestedUsd > 0 ? (gainUsd / totalInvestedUsd) * 100 : 0;
+        const gainUsdBcv = totalUsdBcv - totalInvestedUsdBcv;
 
         return {
           rows,
           totalCurrentBs,
           totalInvestedBs,
           totalInvestedUsd,
+          totalInvestedUsdBcv,
           totalUsdBcv,
           totalUsdParallel,
           gainUsd,
+          gainUsdBcv,
           gainPct,
           gapPct: ((parallel - bcv) / bcv) * 100
         };
@@ -2290,7 +2300,7 @@
         document.getElementById('badge-gap').textContent = `Brecha: ${fmtNum(data.gapPct, 1)}%`;
 
         document.getElementById('kpi-invested-usd').textContent = `$${fmtNum(data.totalInvestedUsd, 2)}`;
-        document.getElementById('kpi-invested-bs').textContent = `Bs. ${fmtNum(data.totalInvestedBs, 2)} invertidos (incl. comisiones)`;
+        document.getElementById('kpi-invested-bs').textContent = `Bs. ${fmtNum(data.totalInvestedBs, 2)} · BCV: $${fmtNum(data.totalInvestedUsdBcv, 2)}`;
 
         document.getElementById('kpi-current-usd').textContent = `$${fmtNum(data.totalUsdParallel, 2)}`;
         document.getElementById('kpi-current-bs').textContent = `Bs. ${fmtNum(data.totalCurrentBs, 2)} · BCV: $${fmtNum(data.totalUsdBcv, 2)}`;
@@ -2298,7 +2308,7 @@
         const gainEl = document.getElementById('kpi-gain-usd');
         gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
         gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
-        document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% de retorno real en $`;
+        document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% · BCV: ${data.gainUsdBcv >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsdBcv), 2)}`;
 
         document.getElementById('kpi-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
         document.getElementById('kpi-balance-tip').textContent = state.mode === 'FREE' ? 'Estrategia: Inversión Libre' : (state.mode === 'DCA' ? (state.dcaAmount ? `Estrategia: DCA $${state.dcaAmount}/período` : 'Estrategia: DCA') : 'Elige una modalidad');
@@ -4397,6 +4407,7 @@
 
       // === Historical USD Rate Lookup (<= 3 years auto, > 3 years manual) ===
       let cachedHistParalelo = null;
+      let cachedHistBcv = null;
       function isOlderThan3Years(dateStr) {
         if (!dateStr) return false;
         const d = new Date(dateStr + 'T00:00:00');
@@ -4451,6 +4462,47 @@
             const d = await rOf.json();
             const v = Number(d.promedio || d.venta || d.compra || 0);
             if (v > 0) return v;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function fetchHistoricalBcvRate(dateStr) {
+        if (!dateStr) return null;
+        const todayStr = getLocalTodayStr();
+        if (dateStr >= todayStr) return Number(state.macro.bcv || 0) || null;
+        if (isOlderThan3Years(dateStr)) return null;
+
+        const [yyyy, mm, dd] = dateStr.split('-');
+        try {
+          const r = await fetch(`https://ve.dolarapi.com/v1/historicos/dolares/oficial/${yyyy}/${mm}/${dd}`);
+          if (r.ok) {
+            const d = await r.json();
+            const v = Number(d.promedio || d.venta || d.compra || 0);
+            if (v > 0) return v;
+          }
+        } catch (e) {}
+
+        try {
+          if (!Array.isArray(cachedHistBcv)) {
+            const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/oficial');
+            if (rAll.ok) {
+              const arr = await rAll.json();
+              if (Array.isArray(arr)) {
+                cachedHistBcv = arr
+                  .filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+                  .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+              }
+            }
+          }
+          if (Array.isArray(cachedHistBcv) && cachedHistBcv.length > 0) {
+            let best = null;
+            for (const row of cachedHistBcv) {
+              const f = String(row.fecha).slice(0, 10);
+              if (f <= dateStr) best = row;
+              else break;
+            }
+            if (best) return Number(best.promedio || best.venta || best.compra || 0);
           }
         } catch (e) {}
         return null;
@@ -4573,12 +4625,14 @@
         const fee = feeRaw !== '' ? Number(feeRaw) : Number((shares * price * feeRate).toFixed(2));
         const totalBs = type === 'BUY' ? (shares * price + fee) : Math.max(0, shares * price - fee);
         const totalUsd = Number((totalBs / Math.max(0.01, rateParallel)).toFixed(2));
+        const rateBcv = (!isOlderThan3Years(date) ? (await fetchHistoricalBcvRate(date)) : null) || Number(state.macro.bcv || 1);
+        const totalUsdBcv = Number((totalBs / Math.max(0.01, rateBcv)).toFixed(2));
         const name = nameInput || KNOWN_NAMES[ticker] || ticker;
 
         if (editingTradeId) {
           const idx = state.trades.findIndex(x => x.id === editingTradeId);
           if (idx !== -1) {
-            state.trades[idx] = { id: editingTradeId, date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel };
+            state.trades[idx] = { id: editingTradeId, date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv };
           }
           recomputeHoldingsFromTrades();
           const hEdit = state.holdings.find(x => x.ticker === ticker);
@@ -4591,7 +4645,7 @@
             showToast(`No tienes suficientes títulos de ${ticker} para vender.`, 'error');
             return;
           }
-          state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel });
+          state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv });
           recomputeHoldingsFromTrades();
           const hNew = state.holdings.find(x => x.ticker === ticker);
           if (hNew) hNew.currentPrice = getLivePriceBs(ticker) || price;
@@ -4616,12 +4670,22 @@
             if (!t.rateParallel) manualNeeded++;
             continue;
           }
-          const histRate = await fetchHistoricalParallelRate(t.date);
+          const [histRate, histBcv] = await Promise.all([
+            fetchHistoricalParallelRate(t.date),
+            fetchHistoricalBcvRate(t.date)
+          ]);
+          let touched = false;
           if (histRate && histRate > 0) {
             t.rateParallel = Number(histRate.toFixed(2));
             t.totalUsd = Number((Number(t.totalBs || 0) / histRate).toFixed(2));
-            updatedCount++;
+            touched = true;
           }
+          if (histBcv && histBcv > 0) {
+            t.rateBcv = Number(histBcv.toFixed(2));
+            t.totalUsdBcv = Number((Number(t.totalBs || 0) / histBcv).toFixed(2));
+            touched = true;
+          }
+          if (touched) updatedCount++;
         }
         recomputeHoldingsFromTrades();
         saveState();
