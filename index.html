@@ -143,6 +143,88 @@
       animation-play-state: paused;
     }
     .sidebar-collapsed .sidebar-calendar-box { display: none; }
+
+    /* === Light Terminal Theme (Modo Claro) === */
+    body.theme-light {
+      background: #F1F5F9 !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .merco-sidebar,
+    body.theme-light header {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-light .glass-card {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-light .bvc-ticker-wrap {
+      background: #E2E8F0 !important;
+      border-color: #CBD5E1 !important;
+      color: #1E293B !important;
+    }
+    body.theme-light .tab-btn {
+      color: #475569 !important;
+    }
+    body.theme-light .tab-btn:hover {
+      background-color: rgba(37, 99, 235, 0.08) !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .tab-btn.active {
+      background: #2563EB !important;
+      color: #FFFFFF !important;
+    }
+    body.theme-light .text-white,
+    body.theme-light .text-slate-100,
+    body.theme-light .text-slate-200 {
+      color: #0F172A !important;
+    }
+    body.theme-light .tab-btn.active .sidebar-label,
+    body.theme-light .tab-btn.active svg {
+      color: #FFFFFF !important;
+    }
+    body.theme-light .text-slate-300 {
+      color: #334155 !important;
+    }
+    body.theme-light .text-slate-400,
+    body.theme-light .text-slate-500 {
+      color: #475569 !important;
+    }
+    body.theme-light .bg-slate-900,
+    body.theme-light .bg-slate-900\/70,
+    body.theme-light .bg-slate-900\/60,
+    body.theme-light .bg-slate-900\/55,
+    body.theme-light .bg-slate-900\/50,
+    body.theme-light .bg-slate-900\/80,
+    body.theme-light .bg-slate-950,
+    body.theme-light .bg-slate-950\/70,
+    body.theme-light .bg-slate-950\/80,
+    body.theme-light .bg-slate-950\/60,
+    body.theme-light .bg-slate-800,
+    body.theme-light .bg-slate-800\/90 {
+      background-color: #F8FAFC !important;
+    }
+    body.theme-light input,
+    body.theme-light select,
+    body.theme-light textarea {
+      background-color: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .border-slate-800,
+    body.theme-light .border-slate-800\/80,
+    body.theme-light .border-slate-800\/90,
+    body.theme-light .border-slate-700,
+    body.theme-light .divide-slate-700\/70 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-light .text-amber-300 { color: #B45309 !important; }
+    body.theme-light .text-sky-300,
+    body.theme-light .text-sky-400 { color: #1D4ED8 !important; }
+    body.theme-light .text-\[\#60A5FA\] { color: #2563EB !important; }
+    body.theme-light .text-\[\#10B981\] { color: #059669 !important; }
+    body.theme-light .text-rose-400,
+    body.theme-light .text-rose-300 { color: #DC2626 !important; }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -321,7 +403,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#2563EB]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.2</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.3</span>
               </div>
             </div>
           </div>
@@ -394,6 +476,11 @@
 
       <!-- Bottom Utility Controls -->
       <div class="border-t border-slate-800/80 p-3.5 space-y-2">
+        <button id="btn-theme-toggle" type="button" title="Cambiar entre modo oscuro y claro" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-left text-[11px] font-semibold text-slate-200 hover:bg-slate-700/70">
+          <span id="icon-theme-toggle" class="shrink-0 text-xs">☀️</span>
+          <span id="lbl-theme-toggle" class="sidebar-label truncate">Modo Claro</span>
+        </button>
+
         <button id="btn-mode-badge" type="button" title="Cambiar modalidad" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-left text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/20">
           <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 shrink-0"></i>
           <span class="sidebar-label truncate">Modo: DCA</span>
@@ -450,7 +537,8 @@
               <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">IBC</span>
               <input id="input-ibc" type="number" step="0.01" min="1" readonly disabled title="Actualizado automáticamente cada 15 minutos" class="w-16 cursor-default bg-transparent text-right text-xs font-bold text-sky-300 opacity-95 focus:outline-none sm:w-20" />
             </div>
-            <span id="badge-gap" class="rounded-full bg-[#2563EB]/15 px-2.5 py-1 text-xs font-semibold text-[#60A5FA] ring-1 ring-[#2563EB]/30">Brecha: 19,8%</span>
+            <button id="btn-theme-top" type="button" title="Cambiar tema (Oscuro / Claro)" class="rounded-lg border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700">☀️</button>
+          <span id="badge-gap" class="rounded-full bg-[#2563EB]/15 px-2.5 py-1 text-xs font-semibold text-[#60A5FA] ring-1 ring-[#2563EB]/30">Brecha: 19,8%</span>
                         <button id="btn-auth-mobile" type="button" title="Iniciar sesión o registrarse" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-[#10B981] hover:bg-emerald-500/25 flex items-center gap-1 lg:hidden">
               <i data-lucide="cloud" class="h-3.5 w-3.5"></i> <span id="lbl-auth-btn-mobile">Entrar</span>
             </button>
@@ -2526,7 +2614,7 @@
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+              legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } },
               tooltip: {
                 callbacks: {
                   label: ctx => {
@@ -2537,10 +2625,10 @@
               }
             },
             scales: {
-              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
+              x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
               y: {
                 ticks: {
-                  color: '#94a3b8',
+                  color: isLightTheme() ? '#475569' : '#94A3B8',
                   font: { size: 10 },
                   callback: v => `${v >= 0 ? '+' : ''}${v}%`
                 },
@@ -2577,8 +2665,8 @@
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              x: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } },
-              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + v }, grid: { color: 'rgba(51,65,85,0.3)' } }
+              x: { ticks: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } }, grid: { display: false } },
+              y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => '$' + v }, grid: { color: 'rgba(51,65,85,0.3)' } }
             },
             plugins: { legend: { display: false } }
           }
@@ -2759,10 +2847,10 @@
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
-              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+              x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
+              y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
             }
           }
         });
@@ -2925,10 +3013,10 @@
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+            plugins: { legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
             scales: {
-              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
-              y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+              x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
+              y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
             }
           }
         });
@@ -3122,10 +3210,10 @@
               responsive: true,
               maintainAspectRatio: false,
               interaction: { mode: 'index', intersect: false },
-              plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+              plugins: { legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
               scales: {
-                x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
-                y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+                x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
+                y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
               }
             }
           });
@@ -3987,6 +4075,38 @@
       }
 
       document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
+
+
+      const THEME_KEY = 'corpinv_bvc_theme_v1';
+      function isLightTheme() {
+        return document.body?.classList?.contains('theme-light');
+      }
+      function applyTheme(theme) {
+        const light = theme === 'light';
+        if (document.body && document.body.classList) {
+          document.body.classList.toggle('theme-light', light);
+        }
+        if (document.documentElement && document.documentElement.classList) {
+          document.documentElement.classList.toggle('dark', !light);
+        }
+        const lbl = document.getElementById('lbl-theme-toggle');
+        const ico = document.getElementById('icon-theme-toggle');
+        const topBtn = document.getElementById('btn-theme-top');
+        if (lbl) lbl.textContent = light ? 'Modo Oscuro' : 'Modo Claro';
+        if (ico) ico.textContent = light ? '🌙' : '☀️';
+        if (topBtn) topBtn.textContent = light ? '🌙' : '☀️';
+        try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
+      }
+      function toggleTheme() {
+        applyTheme(isLightTheme() ? 'dark' : 'light');
+        if (typeof renderAll === 'function') renderAll();
+      }
+      document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
+      document.getElementById('btn-theme-top')?.addEventListener('click', toggleTheme);
+      try {
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+        applyTheme(savedTheme);
+      } catch (e) {}
 
       function exportTradesToCsv() {
         const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
