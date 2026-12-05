@@ -225,6 +225,25 @@
     body.theme-light .text-\[\#10B981\] { color: #059669 !important; }
     body.theme-light .text-rose-400,
     body.theme-light .text-rose-300 { color: #DC2626 !important; }
+    body.theme-light .bg-\[\#1E293B\],
+    body.theme-light .bg-\[\#0F172A\],
+    body.theme-light .bg-\[\#0B1120\] {
+      background-color: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-light input.bg-transparent {
+      background-color: transparent !important;
+      border-color: transparent !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .cal-day-sel {
+      background-color: #DBEAFE !important;
+      color: #1E3A8A !important;
+    }
+    body.theme-light .bg-\[\#2563EB\],
+    body.theme-light .bg-\[\#10B981\] {
+      color: #FFFFFF !important;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -403,7 +422,7 @@
               <h1 class="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">CORPINV<span class="text-[#2563EB]">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Gestor de Inversiones BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.3</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.2.5</span>
               </div>
             </div>
           </div>
@@ -693,6 +712,22 @@
               <canvas id="chart-contrast"></canvas>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Balance por Sectores (Gráfica + Desglose) -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Balance por Sectores</h2>
+            <p class="text-xs text-slate-400">Distribución porcentual y en dólares de tu portafolio por sector económico</p>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12 items-center">
+          <div class="md:col-span-5 relative h-52">
+            <canvas id="chart-sectors"></canvas>
+          </div>
+          <div id="sector-breakdown-list" class="md:col-span-7 space-y-2 text-xs"></div>
         </div>
       </div>
 
@@ -1480,7 +1515,7 @@
 
       const DEFAULT_STATE = {
         mode: null, // 'DCA' | 'FREE'
-        dcaAmount: 80,
+        dcaAmount: null,
         macro: {
           bcv: 924.3534,
           parallel: 1106.98,
@@ -1925,9 +1960,25 @@
         return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
       }
 
+      const TAB_HEADERS = {
+        resumen: ['Resumen & Asesor', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'],
+        inversion: ['Inversión & Órdenes', 'Registro de compras/ventas, comisiones Mercosur, conversor e inflación a 6 meses.'],
+        proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
+        dividendos: ['Dividendos y Splits', 'Dividendos en efectivo o acciones, splits y calendario de eventos BVC.'],
+        noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
+        cierre: ['Cierre BVC', 'Resumen oficial de la jornada, títulos transados, montos en Bs. y SMA20.']
+      };
+
       function switchTab(tabName) {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
+        const hInfo = TAB_HEADERS[tabName];
+        if (hInfo) {
+          const tEl = document.getElementById('header-section-title');
+          const dEl = document.getElementById('header-section-desc');
+          if (tEl) tEl.textContent = hInfo[0];
+          if (dEl) dEl.textContent = hInfo[1];
+        }
         if (tabName === 'resumen') { renderIbcHomeChart(); renderContrastChart(); }
         if (tabName === 'proyeccion') renderProjection();
         if (tabName === 'cierre') renderCierreBvc();
@@ -1936,7 +1987,7 @@
       function openModeModal(canClose) {
         const modal = document.getElementById('mode-modal');
         document.getElementById('btn-close-mode').classList.toggle('hidden', !canClose);
-        document.getElementById('input-dca-amount').value = state.dcaAmount || '';
+        document.getElementById('input-dca-amount').value = (state.mode === 'DCA' && state.dcaAmount) ? state.dcaAmount : '';
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         if (window.lucide) lucide.createIcons();
@@ -2183,6 +2234,7 @@
 
         renderAdvisor(data);
         renderPoliList(data);
+        renderSectorChart(data);
         renderHeatmap(data);
         renderHoldingsTable(data);
         renderTradesTable();
@@ -2302,6 +2354,93 @@
         renderList('movers-losers', losers, 'chg');
         renderList('movers-flat', flat, 'chg');
         renderList('movers-volume', vol, 'vol');
+      }
+
+
+      const TICKER_SECTORS = {
+        BPV: 'Banca y Finanzas', BNC: 'Banca y Finanzas', BVL: 'Banca y Finanzas',
+        'ABC.A': 'Banca y Finanzas', 'MVZ.A': 'Banca y Finanzas', 'MVZ.B': 'Banca y Finanzas',
+        BVCC: 'Mercado de Valores', 'CCP.B': 'Mercado de Valores', 'ICP.B': 'Mercado de Valores',
+        'IVC.A': 'Inmobiliario y Valores', 'IVC.B': 'Inmobiliario y Valores', 'ARC.B': 'Inmobiliario y Valores',
+        'GMC.B': 'Inmobiliario y Valores', 'MTC.B': 'Inmobiliario y Valores', 'PIV.B': 'Inmobiliario y Valores',
+        'VNA.B': 'Inmobiliario y Valores',
+        RST: 'Alimentos y Bebidas', 'RST.B': 'Alimentos y Bebidas', EFE: 'Alimentos y Bebidas',
+        PGR: 'Alimentos y Bebidas', PTN: 'Alimentos y Bebidas',
+        CCR: 'Industria y Manufactura', CGQ: 'Industria y Manufactura', 'CRM.A': 'Industria y Manufactura',
+        DOM: 'Industria y Manufactura', ENV: 'Industria y Manufactura', FNC: 'Industria y Manufactura',
+        FNV: 'Industria y Manufactura', MPA: 'Industria y Manufactura', SVS: 'Industria y Manufactura',
+        TPG: 'Industria y Manufactura',
+        'TDV.D': 'Telecom y Energía', 'PCP.B': 'Telecom y Energía', GZL: 'Industria y Manufactura'
+      };
+
+      const SECTOR_COLORS = {
+        'Banca y Finanzas': '#2563EB',
+        'Alimentos y Bebidas': '#10B981',
+        'Mercado de Valores': '#64748B',
+        'Industria y Manufactura': '#0EA5E9',
+        'Telecom y Energía': '#D97706',
+        'Inmobiliario y Valores': '#8B5CF6'
+      };
+
+      function renderSectorChart(data) {
+        const listEl = document.getElementById('sector-breakdown-list');
+        const ctx = document.getElementById('chart-sectors');
+        if (!listEl || !ctx) return;
+        if (!data || !data.rows || data.rows.length === 0) {
+          listEl.innerHTML = '<p class="text-slate-400">Agrega acciones para ver el balance por sectores.</p>';
+          if (charts.sectors) { charts.sectors.destroy(); charts.sectors = null; }
+          return;
+        }
+        const tot = Math.max(0.01, Number(data.totalUsdParallel || 0));
+        const map = {};
+        data.rows.forEach(r => {
+          const sec = TICKER_SECTORS[r.ticker] || 'Otros';
+          map[sec] = (map[sec] || 0) + Number(r.valUsdParallel || 0);
+        });
+        const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        const labels = entries.map(e => e[0]);
+        const vals = entries.map(e => Number(e[1].toFixed(2)));
+        const colors = labels.map(l => SECTOR_COLORS[l] || '#94A3B8');
+
+        listEl.innerHTML = entries.map(([sec, usd], i) => {
+          const pct = (usd / tot) * 100;
+          const col = colors[i];
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 font-semibold text-slate-200">
+                  <span class="inline-block h-2.5 w-2.5 rounded-sm" style="background:${col}"></span>
+                  ${sec}
+                </span>
+                <span class="font-mono-num font-bold text-white">${fmtNum(pct, 1)}% <span class="text-slate-400 font-normal">($${fmtNum(usd, 2)})</span></span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded bg-slate-800/80">
+                <div class="h-full rounded" style="width:${Math.min(100, pct)}%;background:${col}"></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        if (charts.sectors) charts.sectors.destroy();
+        charts.sectors = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{ data: vals, backgroundColor: colors, borderWidth: 1, borderColor: isLightTheme() ? '#FFFFFF' : '#0F172A' }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => ` ${c.label}: $${fmtNum(c.parsed, 2)} (${fmtNum((c.parsed / tot) * 100, 1)}%)`
+                }
+              }
+            }
+          }
+        });
       }
 
       function renderHeatmap(data) {
@@ -3864,7 +4003,7 @@
           const isToday = dStr === todayStr;
           const isSel = dStr === calSelectedDate;
           const cls = isSel
-            ? 'bg-slate-700 text-white font-bold ring-1 ring-[#2563EB]'
+            ? 'cal-day-sel bg-slate-700 text-white font-bold ring-1 ring-[#2563EB]'
             : (isToday ? 'ring-1 ring-slate-500 text-slate-100 font-bold hover:bg-slate-800' : 'text-slate-300 hover:bg-slate-800');
           const dot = hasNotes ? '<span class="block mx-auto mt-0.5 h-1 w-1 rounded-full bg-[#10B981]"></span>' : '<span class="block h-1.5"></span>';
           cellsHtml += `<button type="button" data-cal-day="${dStr}" class="rounded py-0.5 leading-none transition ${cls}">${d}${dot}</button>`;
