@@ -505,7 +505,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.4.0</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.4.2</span>
               </div>
             </div>
           </div>
@@ -813,8 +813,8 @@
           <div class="glass-card rounded-2xl p-5">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 class="text-base font-bold text-white">Mi Inversión vs. IBC (2 Líneas)</h2>
-                <p class="text-xs text-slate-400">Crecimiento porcentual (%): tu rendimiento vs. Índice Bursátil Caracas</p>
+                <h2 class="text-base font-bold text-white">Mi Inversión vs. IBC e Inflación (3 Líneas)</h2>
+                <p class="text-xs text-slate-400">Crecimiento porcentual (%): tu rendimiento vs. IBC e inflación acumulada</p>
               </div>
               <span id="alpha-badge-home" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Esperando datos</span>
             </div>
@@ -1431,29 +1431,6 @@
             </button>
           </form>
           <p id="split-preview" class="text-[11px] text-slate-400">Proporción 2:1 → Recibes 2 acciones nuevas por cada 1 acción anterior.</p>
-        </div>
-      
-        <!-- El Francotirador: Calendario de Eventos BVC -->
-        <div class="glass-card rounded-2xl p-5 lg:col-span-12 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-white">El Francotirador · Calendario de Eventos BVC</h2>
-              <p class="text-xs text-slate-400">Registra Asambleas, Fechas Límites (FLTB), Fechas de Pago (FERB) y Suscripciones</p>
-            </div>
-          </div>
-          <form id="bvc-event-form" class="grid grid-cols-1 gap-3 sm:grid-cols-5">
-            <select id="bvc-event-type" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none">
-              <option value="Asamblea">Asamblea</option>
-              <option value="FLTB">Fecha Límite (FLTB)</option>
-              <option value="FERB">Fecha de Pago (FERB)</option>
-              <option value="Suscripción">Suscripción</option>
-            </select>
-            <select id="bvc-event-ticker" class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none"></select>
-            <input id="bvc-event-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none" />
-            <input id="bvc-event-note" type="text" placeholder="Nota (Ej: Dividendo Bs. 15)" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none" />
-            <button type="submit" class="rounded-xl bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#60A5FA]">+ Agendar Evento</button>
-          </form>
-          <div id="bvc-events-list" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-xs"></div>
         </div>
 </div>
     </section>
@@ -2141,7 +2118,7 @@
         resumen: ['Resumen & Asesor', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'],
         inversion: ['Inversión & Órdenes', 'Registro de compras/ventas, comisiones Mercosur, conversor e inflación a 6 meses.'],
         proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
-        dividendos: ['Dividendos y Splits', 'Dividendos en efectivo o acciones, splits y calendario de eventos BVC.'],
+        dividendos: ['Dividendos y Splits', 'Registro de dividendos en efectivo o acciones y eventos corporativos (splits).'],
         noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
         cierre: ['Cierre BVC', 'Resumen oficial de la jornada, títulos transados, montos en Bs. y SMA20.']
       };
@@ -2430,7 +2407,6 @@
         renderVsStocks();
         renderVs2Stocks();
         renderDividends();
-        renderBvcEvents();
         renderSidebarCalendar();
         renderMarketTicker();
         renderMarketMovers();
@@ -2933,14 +2909,27 @@
           ? Number((((r / firstRatio) - 1) * 100).toFixed(2))
           : null);
 
+        const monthlyInfRate = Math.max(0, Number(document.getElementById('inf-monthly-pct')?.value || 5)) / 100;
+        const firstPortIdx = portPct.findIndex(x => x !== null);
+        const baseInfDate = chartSnaps[firstPortIdx >= 0 ? firstPortIdx : 0].date;
+        const baseInfMs = new Date(baseInfDate + 'T00:00:00').getTime();
+        const infPct = chartSnaps.map((s, idx) => {
+          if (firstPortIdx >= 0 && idx < firstPortIdx) return 0;
+          const curMs = new Date(s.date + 'T00:00:00').getTime();
+          const days = Math.max(0, (curMs - baseInfMs) / 86400000);
+          return Number(((Math.pow(1 + monthlyInfRate, days / 30) - 1) * 100).toFixed(2));
+        });
+
         const validPort = portPct.filter(x => x !== null);
         const badge = document.getElementById('alpha-badge-home');
         if (validPort.length >= 1) {
           const lastP = validPort[validPort.length - 1];
           const lastI = ibcPct[ibcPct.length - 1];
-          const diff = lastP - lastI;
-          badge.textContent = `Diferencial vs. IBC: ${diff >= 0 ? '+' : ''}${fmtNum(diff, 2)}%`;
-          badge.className = `rounded-full px-3 py-1 text-xs font-bold ${diff >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`;
+          const lastInf = infPct[infPct.length - 1] || 0;
+          const diffIbc = lastP - lastI;
+          const diffInf = lastP - lastInf;
+          badge.textContent = `vs. IBC: ${diffIbc >= 0 ? '+' : ''}${fmtNum(diffIbc, 2)}% · vs. Inf: ${diffInf >= 0 ? '+' : ''}${fmtNum(diffInf, 2)}%`;
+          badge.className = `rounded-full px-3 py-1 text-xs font-bold ${diffInf >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`;
         } else {
           badge.textContent = 'Agrega inversiones para comparar';
           badge.className = 'rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
@@ -2970,6 +2959,17 @@
                 spanGaps: true,
                 tension: 0.3,
                 borderWidth: 2.2
+              },
+              {
+                label: `Inflación Acum. (${fmtNum(monthlyInfRate * 100, 1)}%/mes)`,
+                data: infPct,
+                borderColor: '#F59E0B',
+                backgroundColor: 'transparent',
+                borderDash: [5, 4],
+                spanGaps: true,
+                tension: 0.3,
+                pointRadius: 2,
+                borderWidth: 2
               }
             ]
           },
@@ -4149,60 +4149,6 @@
         renderAdvisor(computePortfolio());
         showToast(`Sumados $${fmtNum(divUsd, 2)} en dividendos al presupuesto del Asesor (Total: $${fmtNum(nextBudget, 2)}).`);
       });
-
-      function renderBvcEvents() {
-        const listEl = document.getElementById('bvc-events-list');
-        if (!listEl) return;
-        const evs = Array.isArray(state.bvcEvents) ? [...state.bvcEvents] : [];
-        evs.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-        if (evs.length === 0) {
-          listEl.innerHTML = '<p class="col-span-full text-slate-500">Sin eventos agendados aún. Agrega Asambleas, FLTB, FERB o Suscripciones arriba.</p>';
-          return;
-        }
-        const today = new Date().toISOString().slice(0, 10);
-        listEl.innerHTML = evs.map(ev => {
-          const diffDays = Math.round((new Date(ev.date + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
-          const badge = diffDays === 0 ? '<span class="text-[#10B981] font-bold">HOY</span>'
-            : (diffDays > 0 ? `<span class="text-sky-300 font-bold">En ${diffDays}d</span>` : `<span class="text-slate-500">Hace ${Math.abs(diffDays)}d</span>`);
-          return `
-            <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#60A5FA]">${ev.type}</span>
-                  <strong class="text-white">${ev.ticker}</strong>
-                  ${badge}
-                </div>
-                <div class="text-[11px] text-slate-400 truncate">${ev.date}${ev.note ? ' · ' + ev.note : ''}</div>
-              </div>
-              <button type="button" data-del-ev="${ev.id}" class="ml-2 text-rose-400 hover:text-rose-300 font-bold">×</button>
-            </div>`;
-        }).join('');
-      }
-
-      document.getElementById('bvc-event-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        const type = document.getElementById('bvc-event-type')?.value || 'Asamblea';
-        const ticker = document.getElementById('bvc-event-ticker')?.value || 'BVCC';
-        const date = document.getElementById('bvc-event-date')?.value;
-        const note = document.getElementById('bvc-event-note')?.value.trim() || '';
-        if (!date) return;
-        if (!Array.isArray(state.bvcEvents)) state.bvcEvents = [];
-        state.bvcEvents.push({ id: 'ev-' + Date.now(), type, ticker, date, note });
-        saveState();
-        renderBvcEvents();
-        e.target.reset();
-        showToast(`${type} de ${ticker} agendada para ${date}.`);
-      });
-
-      document.getElementById('bvc-events-list')?.addEventListener('click', e => {
-        const btn = e.target.closest('[data-del-ev]');
-        if (!btn) return;
-        state.bvcEvents = (state.bvcEvents || []).filter(x => x.id !== btn.dataset.delEv);
-        saveState();
-        renderBvcEvents();
-      });
-
-
       function getLocalTodayStr() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -5182,7 +5128,7 @@
         if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) {
           if (!ae.readOnly && !ae.disabled) return true;
         }
-        const draftIds = ['trade-shares', 'trade-price', 'sim-shares', 'sim-unit-price', 'cal-note-input', 'div-amount', 'split-ratio', 'bvc-event-note', 'paste-order-text'];
+        const draftIds = ['trade-shares', 'trade-price', 'sim-shares', 'sim-unit-price', 'cal-note-input', 'div-amount', 'split-ratio', 'paste-order-text'];
         if (draftIds.some(id => {
           const el = document.getElementById(id);
           return el && String(el.value || '').trim() !== '';
