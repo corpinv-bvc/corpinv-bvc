@@ -413,7 +413,7 @@
   <div class="flex min-h-screen">
     <!-- Collapsible Mercosur-Style Left Sidebar -->
     <aside id="app-sidebar" class="merco-sidebar fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col justify-between transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
-      <div class="flex flex-col gap-4 p-3.5">
+      <div class="flex flex-col gap-2 p-3.5">
         <!-- Brand & Collapse Toggle -->
         <div class="sidebar-brand-wrap flex items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
           <div class="flex items-center gap-2.5 overflow-hidden">
@@ -422,7 +422,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.0</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.1</span>
               </div>
             </div>
           </div>
@@ -431,13 +431,24 @@
           </button>
         </div>
 
-        <form id="portfolio-name-form" class="sidebar-portfolio-box mt-1.5 mb-2 rounded border border-slate-700/70 bg-slate-900/60 px-2 py-1">
-          <label for="portfolio-name-input" class="block text-[9px] font-bold uppercase tracking-wider text-slate-400">Cartera Principal</label>
-          <div class="mt-0.5 flex items-center gap-1">
-            <input id="portfolio-name-input" type="text" maxlength="40" placeholder="Ej: Mi Cartera BVC" class="min-w-0 flex-1 bg-transparent text-xs font-bold text-white placeholder-slate-500 focus:outline-none" />
-            <button id="btn-save-portfolio-name" type="submit" title="Guardar nombre" class="rounded bg-[#2563EB] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-blue-500">Guardar</button>
+        <div class="sidebar-portfolio-box px-1 pb-1">
+          <div id="portfolio-name-display" class="hidden flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-slate-500">Cartera Principal</div>
+              <div id="portfolio-name-text" class="truncate text-xs font-bold text-white"></div>
+            </div>
+            <button id="btn-edit-portfolio-name" type="button" title="Editar nombre" class="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-800/60 hover:text-white">
+              <i data-lucide="pencil" class="h-3 w-3"></i>
+            </button>
           </div>
-        </form>
+          <form id="portfolio-name-form" class="space-y-0.5">
+            <label for="portfolio-name-input" class="block text-[9px] font-semibold uppercase tracking-wider text-slate-500">Cartera Principal</label>
+            <div class="flex items-center gap-1.5">
+              <input id="portfolio-name-input" type="text" maxlength="40" placeholder="Nombre de tu cartera..." class="min-w-0 flex-1 border-b border-slate-700/80 bg-transparent py-0.5 text-xs font-bold text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none" />
+              <button id="btn-save-portfolio-name" type="submit" class="rounded bg-[#2563EB] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-blue-500">Guardar</button>
+            </div>
+          </form>
+        </div>
 
         <!-- Navigation Menu -->
         <nav class="flex flex-col gap-1.5">
@@ -2217,10 +2228,7 @@
       }
 
       function renderAll() {
-        const pNameEl = document.getElementById('portfolio-name-input');
-        if (pNameEl && document.activeElement !== pNameEl) {
-          pNameEl.value = state.portfolioName || '';
-        }
+        renderPortfolioNameBox();
         if (Number(state.macro.ibc) < 1000) state.macro.ibc = 9667.93;
         const data = computePortfolio();
         const bcv = Number(state.macro.bcv);
@@ -4309,18 +4317,42 @@
       } catch (e) {}
 
 
+      let isEditingPortfolioName = false;
+      function renderPortfolioNameBox() {
+        const disp = document.getElementById('portfolio-name-display');
+        const txt = document.getElementById('portfolio-name-text');
+        const form = document.getElementById('portfolio-name-form');
+        const inp = document.getElementById('portfolio-name-input');
+        const name = String(state.portfolioName || '').trim();
+        if (name && !isEditingPortfolioName) {
+          if (txt) txt.textContent = name;
+          if (disp) disp.classList.remove('hidden');
+          if (form) form.classList.add('hidden');
+        } else {
+          if (disp) disp.classList.add('hidden');
+          if (form) form.classList.remove('hidden');
+          if (inp && document.activeElement !== inp) inp.value = name;
+        }
+      }
       const savePortfolioName = () => {
         const inp = document.getElementById('portfolio-name-input');
         if (!inp) return;
         state.portfolioName = inp.value.trim();
+        isEditingPortfolioName = false;
         saveState();
+        renderPortfolioNameBox();
         showToast(state.portfolioName ? `Nombre guardado: ${state.portfolioName}` : 'Nombre de cartera limpiado.');
       };
       document.getElementById('portfolio-name-form')?.addEventListener('submit', e => {
         e.preventDefault();
         savePortfolioName();
       });
-      document.getElementById('portfolio-name-input')?.addEventListener('change', savePortfolioName);
+      document.getElementById('btn-edit-portfolio-name')?.addEventListener('click', () => {
+        isEditingPortfolioName = true;
+        renderPortfolioNameBox();
+        const inp = document.getElementById('portfolio-name-input');
+        if (inp && inp.focus) inp.focus();
+      });
 
       function exportTradesToCsv() {
         const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
