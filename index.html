@@ -253,21 +253,32 @@
     }
 
     @media print {
-      @page { margin: 12mm; size: A4 portrait; }
+      @page { margin: 10mm; size: A4 portrait; }
       html, body {
         background: #ffffff !important;
         color: #0f172a !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      body > div,
+      body > div > div,
+      main,
+      #tab-resumen {
+        display: block !important;
+        overflow: visible !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
       }
       #app-sidebar, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
       #btn-mobile-menu, #btn-auth-mobile, #btn-export-summary-pdf,
-      #btn-go-invest, #advisor-budget-usd, label[for="advisor-budget-usd"],
+      #btn-go-invest, #advisor-budget-usd,
       .tab-panel:not(#tab-resumen) {
         display: none !important;
-      }
-      #tab-resumen {
-        display: block !important;
       }
       header {
         position: static !important;
@@ -275,8 +286,20 @@
         border-color: #cbd5e1 !important;
       }
       main {
-        padding: 8px 0 !important;
-        max-width: 100% !important;
+        padding: 6px 0 !important;
+      }
+      main > section.grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+      }
+      #tab-resumen .grid {
+        display: block !important;
+      }
+      #tab-resumen .grid > * {
+        margin-bottom: 12px !important;
+        width: 100% !important;
       }
       .glass-card {
         background: #ffffff !important;
@@ -284,6 +307,12 @@
         box-shadow: none !important;
         break-inside: avoid;
         page-break-inside: avoid;
+        overflow: visible !important;
+      }
+      canvas {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: auto !important;
       }
       #print-summary-header {
         display: flex !important;
@@ -467,7 +496,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.7</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.8</span>
               </div>
             </div>
           </div>
@@ -3812,23 +3841,29 @@
           const pName = (state.portfolioName || '').trim() || 'Cartera Principal';
           metaEl.textContent = `${pName} · Fecha: ${getLocalTodayStr()}`;
         }
-        const wasDark = document.documentElement.classList.contains('dark');
-        if (wasDark) {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.classList.add('light');
+        const wasLight = typeof isLightTheme === 'function' ? isLightTheme() : false;
+        const prevAnim = (typeof Chart !== 'undefined' && Chart.defaults) ? Chart.defaults.animation : undefined;
+        if (typeof Chart !== 'undefined' && Chart.defaults) Chart.defaults.animation = false;
+        if (!wasLight && typeof applyTheme === 'function') {
+          applyTheme('light');
+        } else {
           renderAll();
         }
-        const restoreTheme = () => {
-          if (wasDark) {
-            document.documentElement.classList.remove('light');
-            document.documentElement.classList.add('dark');
-            renderAll();
+        Object.values(charts || {}).forEach(c => {
+          try { if (c && c.resize) c.resize(); if (c && c.update) c.update('none'); } catch (e) {}
+        });
+        const restoreAfterPrint = () => {
+          if (typeof Chart !== 'undefined' && Chart.defaults && prevAnim !== undefined) {
+            Chart.defaults.animation = prevAnim;
+          }
+          if (!wasLight && typeof applyTheme === 'function') {
+            applyTheme('dark');
           }
         };
-        window.addEventListener('afterprint', restoreTheme, { once: true });
+        window.addEventListener('afterprint', restoreAfterPrint, { once: true });
         setTimeout(() => {
           window.print();
-        }, 180);
+        }, 250);
       });
 
 
