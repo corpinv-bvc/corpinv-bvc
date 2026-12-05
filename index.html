@@ -429,7 +429,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.4</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.3.5</span>
               </div>
             </div>
           </div>
@@ -874,6 +874,14 @@
               <input id="trade-fee" type="number" min="0" step="0.01" placeholder="Auto 4,74% compra / 5,74% venta" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
             </div>
 
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <label class="block text-xs font-medium text-slate-300">Tasa Paralelo del día (Bs./$)</label>
+                <span id="trade-rate-hint" class="text-[10px] font-semibold text-sky-300">Auto según fecha</span>
+              </div>
+              <input id="trade-rate-parallel" type="number" min="0.01" step="0.01" placeholder="Auto histórica (<= 3 años) o manual" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 focus:border-[#2563EB] focus:outline-none" />
+            </div>
+
             <div id="trade-preview" class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300">
               Ingresa títulos y precio para ver el cálculo en Bs. y $.
             </div>
@@ -992,7 +1000,8 @@
               </div>
               <div class="flex items-center gap-2">
                 <button id="btn-clear-trade-filter" type="button" class="hidden text-[11px] font-semibold text-sky-300 hover:underline">Ver todas</button>
-                <span id="total-commissions-badge" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300">Comisiones: Bs. 0,00</span>
+                <button id="btn-recalc-historical-rates" type="button" title="Busca la tasa histórica de cada orden (<= 3 años) y corrige tu Capital Invertido real" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20">↺ Tasas Históricas</button>
+            <span id="total-commissions-badge" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300">Comisiones: Bs. 0,00</span>
             <button id="btn-export-trades-csv" type="button" class="inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/40 bg-[#2563EB]/15 px-2.5 py-1 text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/25">
                   <i data-lucide="download" class="h-3 w-3"></i> Exportar CSV
                 </button>
@@ -1644,12 +1653,37 @@
         state.holdings = Object.values(map).filter(h => h.shares > 0);
       }
 
+      function updateTradePreview() {
+        const prev = document.getElementById('trade-preview');
+        if (!prev) return;
+        const type = document.getElementById('trade-type')?.value || 'BUY';
+        const shares = Number(document.getElementById('trade-shares')?.value || 0);
+        const price = Number(document.getElementById('trade-price')?.value || 0);
+        if (shares <= 0 || price <= 0) {
+          prev.textContent = 'Ingresa títulos y precio para ver el cálculo en Bs. y $.';
+          return;
+        }
+        const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE;
+        const feeRaw = document.getElementById('trade-fee')?.value;
+        const baseBs = shares * price;
+        const fee = (feeRaw !== undefined && feeRaw !== '') ? Number(feeRaw) : Number((baseBs * feeRate).toFixed(2));
+        const totalBs = type === 'BUY' ? (baseBs + fee) : Math.max(0, baseBs - fee);
+        const rateInp = Number(document.getElementById('trade-rate-parallel')?.value || 0);
+        const rate = rateInp > 0 ? rateInp : Math.max(0.01, Number(state.macro.parallel || 1));
+        const totalUsd = totalBs / rate;
+        prev.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><span>Total ${type === 'BUY' ? 'compra' : 'venta'}: <strong class="text-white">Bs. ${fmtNum(totalBs, 2)}</strong> <span class="text-slate-400">(comisión Bs. ${fmtNum(fee, 2)})</span></span><span class="font-bold text-[#10B981]">≈ $${fmtNum(totalUsd, 2)} <span class="text-[10px] font-normal text-slate-400">(@ Bs. ${fmtNum(rate, 2)}/$)</span></span></div>`;
+      }
+
       function resetTradeFormMode() {
         editingTradeId = null;
         document.getElementById('btn-submit-trade').textContent = 'Guardar Operación en Cartera';
         document.getElementById('btn-cancel-edit').classList.add('hidden');
         document.getElementById('trade-form').reset();
-        document.getElementById('trade-date').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('trade-date').value = getLocalTodayStr();
+        const rateInp = document.getElementById('trade-rate-parallel');
+        if (rateInp) { rateInp.value = state.macro.parallel ? Number(state.macro.parallel).toFixed(2) : ''; rateInp.required = false; }
+        const hintEl = document.getElementById('trade-rate-hint');
+        if (hintEl) { hintEl.textContent = 'Tasa de hoy en vivo'; hintEl.className = 'text-[10px] font-semibold text-sky-300'; }
         updateTradePreview();
       }
 
@@ -4359,6 +4393,284 @@
         const inp = document.getElementById('portfolio-name-input');
         if (inp && inp.focus) inp.focus();
       });
+
+
+      // === Historical USD Rate Lookup (<= 3 years auto, > 3 years manual) ===
+      let cachedHistParalelo = null;
+      function isOlderThan3Years(dateStr) {
+        if (!dateStr) return false;
+        const d = new Date(dateStr + 'T00:00:00');
+        const cutoff = new Date();
+        cutoff.setFullYear(cutoff.getFullYear() - 3);
+        return d < cutoff;
+      }
+
+      async function fetchHistoricalParallelRate(dateStr) {
+        if (!dateStr) return null;
+        const todayStr = getLocalTodayStr();
+        if (dateStr >= todayStr) return Number(state.macro.parallel || 0) || null;
+        if (isOlderThan3Years(dateStr)) return null;
+
+        const [yyyy, mm, dd] = dateStr.split('-');
+        try {
+          const r = await fetch(`https://ve.dolarapi.com/v1/historicos/dolares/paralelo/${yyyy}/${mm}/${dd}`);
+          if (r.ok) {
+            const d = await r.json();
+            const v = Number(d.promedio || d.venta || d.compra || 0);
+            if (v > 0) return v;
+          }
+        } catch (e) {}
+
+        try {
+          if (!Array.isArray(cachedHistParalelo)) {
+            const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+            if (rAll.ok) {
+              const arr = await rAll.json();
+              if (Array.isArray(arr)) {
+                cachedHistParalelo = arr
+                  .filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+                  .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+              }
+            }
+          }
+          if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) {
+            let best = null;
+            for (const row of cachedHistParalelo) {
+              const f = String(row.fecha).slice(0, 10);
+              if (f <= dateStr) best = row;
+              else break;
+            }
+            if (best) return Number(best.promedio || best.venta || best.compra || 0);
+          }
+        } catch (e) {}
+
+        // Fallback to official BCV historical rate for that date if paralelo is unavailable
+        try {
+          const rOf = await fetch(`https://ve.dolarapi.com/v1/historicos/dolares/oficial/${yyyy}/${mm}/${dd}`);
+          if (rOf.ok) {
+            const d = await rOf.json();
+            const v = Number(d.promedio || d.venta || d.compra || 0);
+            if (v > 0) return v;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function handleTradeDateRateLookup(preserveExisting) {
+        const dateEl = document.getElementById('trade-date');
+        const rateEl = document.getElementById('trade-rate-parallel');
+        const hintEl = document.getElementById('trade-rate-hint');
+        if (!dateEl || !rateEl || !hintEl) return;
+        const dateStr = dateEl.value;
+        if (!dateStr) return;
+
+        if (isOlderThan3Years(dateStr)) {
+          if (!preserveExisting) rateEl.value = '';
+          rateEl.required = true;
+          hintEl.textContent = 'Más de 3 años: ingresa la tasa Bs./$ manual';
+          hintEl.className = 'text-[10px] font-bold text-amber-300';
+          updateTradePreview();
+          return;
+        }
+
+        rateEl.required = false;
+        const todayStr = getLocalTodayStr();
+        if (dateStr >= todayStr) {
+          if (!preserveExisting || !rateEl.value) rateEl.value = Number(state.macro.parallel || 0).toFixed(2);
+          hintEl.textContent = 'Tasa de hoy en vivo';
+          hintEl.className = 'text-[10px] font-semibold text-sky-300';
+          updateTradePreview();
+          return;
+        }
+
+        hintEl.textContent = 'Buscando tasa histórica...';
+        hintEl.className = 'text-[10px] font-semibold text-slate-400';
+        const histRate = await fetchHistoricalParallelRate(dateStr);
+        if (histRate && histRate > 0) {
+          if (!preserveExisting || !rateEl.value) rateEl.value = Number(histRate).toFixed(2);
+          hintEl.textContent = `Tasa histórica (${dateStr}): Bs. ${fmtNum(histRate, 2)}/$`;
+          hintEl.className = 'text-[10px] font-bold text-[#10B981]';
+        } else {
+          hintEl.textContent = 'Sin dato histórico: ingresa la tasa manual';
+          hintEl.className = 'text-[10px] font-bold text-amber-300';
+        }
+        updateTradePreview();
+      }
+
+      document.getElementById('trade-date')?.addEventListener('change', () => handleTradeDateRateLookup(false));
+      ['trade-type', 'trade-ticker', 'trade-shares', 'trade-price', 'trade-fee', 'trade-rate-parallel'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', updateTradePreview);
+        document.getElementById(id)?.addEventListener('change', updateTradePreview);
+      });
+      document.getElementById('trade-ticker')?.addEventListener('change', () => {
+        const tk = document.getElementById('trade-ticker')?.value;
+        const nameEl = document.getElementById('trade-name');
+        if (nameEl && tk) nameEl.value = KNOWN_NAMES[tk] || tk;
+      });
+
+      document.getElementById('btn-cancel-edit')?.addEventListener('click', () => {
+        resetTradeFormMode();
+        showToast('Edición cancelada.');
+      });
+
+      document.getElementById('trades-tbody')?.addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-trade]');
+        if (editBtn) {
+          const t = state.trades.find(x => x.id === editBtn.dataset.editTrade);
+          if (!t) return;
+          editingTradeId = t.id;
+          document.getElementById('trade-type').value = t.type;
+          document.getElementById('trade-date').value = t.date;
+          document.getElementById('trade-ticker').value = t.ticker;
+          document.getElementById('trade-name').value = t.name || KNOWN_NAMES[t.ticker] || t.ticker;
+          document.getElementById('trade-shares').value = t.shares;
+          document.getElementById('trade-price').value = t.price;
+          document.getElementById('trade-fee').value = t.fee;
+          const rEl = document.getElementById('trade-rate-parallel');
+          if (rEl) rEl.value = t.rateParallel ? Number(t.rateParallel).toFixed(2) : '';
+          document.getElementById('btn-submit-trade').textContent = 'Guardar Cambios de la Orden';
+          document.getElementById('btn-cancel-edit').classList.remove('hidden');
+          handleTradeDateRateLookup(Boolean(t.rateParallel));
+          document.getElementById('trade-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast(`Editando orden de ${t.ticker}.`);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-trade]');
+        if (delBtn) {
+          const id = delBtn.dataset.delTrade;
+          showConfirm('Eliminar orden', '¿Deseas eliminar esta operación? Tu cartera y pesos se recalcularán automáticamente.', () => {
+            state.trades = state.trades.filter(x => x.id !== id);
+            if (editingTradeId === id) resetTradeFormMode();
+            recomputeHoldingsFromTrades();
+            saveState();
+            renderAll();
+            showToast('Orden eliminada y cartera recalculada.');
+          });
+        }
+      });
+
+      document.getElementById('trade-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const type = document.getElementById('trade-type').value;
+        const date = document.getElementById('trade-date').value || getLocalTodayStr();
+        const ticker = document.getElementById('trade-ticker').value.toUpperCase().trim();
+        const nameInput = document.getElementById('trade-name').value.trim();
+        const shares = Number(document.getElementById('trade-shares').value);
+        const price = Number(document.getElementById('trade-price').value);
+        if (!ticker || shares <= 0 || price <= 0) return;
+
+        let rateParallel = Number(document.getElementById('trade-rate-parallel')?.value || 0);
+        if (rateParallel <= 0) {
+          if (isOlderThan3Years(date)) {
+            showToast('La compra tiene más de 3 años: ingresa manualmente la tasa Bs./$ de esa fecha.', 'error');
+            return;
+          }
+          rateParallel = (await fetchHistoricalParallelRate(date)) || Number(state.macro.parallel || 1);
+        }
+
+        const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE;
+        const feeRaw = document.getElementById('trade-fee').value;
+        const fee = feeRaw !== '' ? Number(feeRaw) : Number((shares * price * feeRate).toFixed(2));
+        const totalBs = type === 'BUY' ? (shares * price + fee) : Math.max(0, shares * price - fee);
+        const totalUsd = Number((totalBs / Math.max(0.01, rateParallel)).toFixed(2));
+        const name = nameInput || KNOWN_NAMES[ticker] || ticker;
+
+        if (editingTradeId) {
+          const idx = state.trades.findIndex(x => x.id === editingTradeId);
+          if (idx !== -1) {
+            state.trades[idx] = { id: editingTradeId, date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel };
+          }
+          recomputeHoldingsFromTrades();
+          const hEdit = state.holdings.find(x => x.ticker === ticker);
+          if (hEdit) hEdit.currentPrice = getLivePriceBs(ticker) || price;
+          showToast(`Orden de ${ticker} actualizada (tasa Bs. ${fmtNum(rateParallel, 2)}/$).`);
+          resetTradeFormMode();
+        } else {
+          const h = state.holdings.find(x => x.ticker === ticker);
+          if (type === 'SELL' && (!h || shares > h.shares)) {
+            showToast(`No tienes suficientes títulos de ${ticker} para vender.`, 'error');
+            return;
+          }
+          state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel });
+          recomputeHoldingsFromTrades();
+          const hNew = state.holdings.find(x => x.ticker === ticker);
+          if (hNew) hNew.currentPrice = getLivePriceBs(ticker) || price;
+          showToast(`${type === 'BUY' ? 'Compra' : 'Venta'} de ${shares} ${ticker} guardada (tasa Bs. ${fmtNum(rateParallel, 2)}/$).`);
+          resetTradeFormMode();
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-recalc-historical-rates')?.addEventListener('click', async () => {
+        if (!Array.isArray(state.trades) || state.trades.length === 0) {
+          showToast('No hay operaciones registradas para recalcular.', 'error');
+          return;
+        }
+        showToast('Buscando tasas históricas en DolarApi...');
+        let updatedCount = 0;
+        let manualNeeded = 0;
+        for (const t of state.trades) {
+          if (t.type !== 'BUY' && t.type !== 'SELL') continue;
+          if (isOlderThan3Years(t.date)) {
+            if (!t.rateParallel) manualNeeded++;
+            continue;
+          }
+          const histRate = await fetchHistoricalParallelRate(t.date);
+          if (histRate && histRate > 0) {
+            t.rateParallel = Number(histRate.toFixed(2));
+            t.totalUsd = Number((Number(t.totalBs || 0) / histRate).toFixed(2));
+            updatedCount++;
+          }
+        }
+        recomputeHoldingsFromTrades();
+        saveState();
+        renderAll();
+        if (manualNeeded > 0) {
+          showToast(`${updatedCount} órdenes actualizadas. ${manualNeeded} con más de 3 años requieren tasa manual en Editar.`, 'error');
+        } else {
+          showToast(`Listo: ${updatedCount} órdenes recalculadas con su tasa histórica real.`);
+        }
+      });
+
+      document.getElementById('holdings-tbody')?.addEventListener('click', e => {
+        const sellBtn = e.target.closest('[data-sell-ticker]');
+        if (sellBtn) {
+          const ticker = sellBtn.dataset.sellTicker;
+          const h = state.holdings.find(x => x.ticker === ticker);
+          if (h) {
+            document.getElementById('trade-type').value = 'SELL';
+            document.getElementById('trade-ticker').value = h.ticker;
+            document.getElementById('trade-name').value = h.name;
+            document.getElementById('trade-shares').value = h.shares;
+            document.getElementById('trade-price').value = h.currentPrice;
+            handleTradeDateRateLookup(false);
+            showToast(`Formulario listo para vender ${h.ticker}.`);
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-holding]');
+        if (delBtn) {
+          const ticker = delBtn.dataset.delHolding;
+          showConfirm(`Eliminar ${ticker}`, `¿Seguro que deseas eliminar ${ticker} de tu cartera?`, () => {
+            state.holdings = state.holdings.filter(x => x.ticker !== ticker);
+            saveState();
+            renderAll();
+            showToast(`${ticker} eliminado.`);
+          });
+        }
+      });
+
+      document.getElementById('calc-usd')?.addEventListener('input', renderOrderCalc);
+      document.getElementById('calc-limit-price')?.addEventListener('input', renderOrderCalc);
+      document.querySelectorAll('.quick-usd-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById('calc-usd');
+          if (el) el.value = btn.dataset.quickUsd;
+          renderOrderCalc();
+        });
+      });
+
 
       function exportTradesToCsv() {
         const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
