@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>CORPINV.BVC · Terminal de Análisis BVC</title>
   <meta name="theme-color" content="#0F172A" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -282,7 +285,7 @@
         height: auto !important;
         min-height: 0 !important;
       }
-      #auth-modal, #sync-modal, #mode-modal, #confirm-modal, #toast-container,
+      #auth-modal, #sync-modal, #mode-modal, #confirm-modal, #pro-modal, #toast-container,
       #app-sidebar, #sidebar-backdrop, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
       #btn-mobile-menu, #btn-auth-mobile, #btn-export-summary-pdf,
       #btn-go-invest, #advisor-budget-usd,
@@ -490,6 +493,73 @@
     </div>
   </div>
 
+  <!-- PRO Subscription Modal (TokenPocket / MetaMask / Binance BEP20) -->
+  <div id="pro-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-2xl border-[#2563EB]/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 ring-1 ring-amber-500/30">CORPINV.BVC PRO</span>
+          <h3 class="mt-1.5 text-lg font-extrabold text-white">Desbloquea Todo el Terminal</h3>
+          <p id="pro-modal-status-desc" class="text-xs text-slate-400">30 días gratis al registrarte · Luego elige tu plan en USDT (BNB Smart Chain · BEP20).</p>
+        </div>
+        <button id="btn-close-pro" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-pro-plan="quarterly" class="pro-plan-card rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-[#2563EB]">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Trimestral</div>
+          <div class="mt-1 text-base font-extrabold text-white">1,50 <span class="text-[11px] font-semibold text-slate-300">USDT</span></div>
+          <div class="text-[10px] text-slate-400">90 días</div>
+        </button>
+        <button type="button" data-pro-plan="semiannual" class="pro-plan-card rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-[#2563EB]">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold uppercase text-slate-400">Semestral</span>
+            <span class="rounded bg-sky-500/20 px-1 text-[9px] font-bold text-sky-300">-10%</span>
+          </div>
+          <div class="mt-1 text-base font-extrabold text-white">2,70 <span class="text-[11px] font-semibold text-slate-300">USDT</span></div>
+          <div class="text-[10px] text-slate-400">180 días</div>
+        </button>
+        <button type="button" data-pro-plan="annual" class="pro-plan-card rounded-xl border-2 border-[#10B981] bg-emerald-500/10 p-3 text-left transition">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold uppercase text-[#10B981]">Anual</span>
+            <span class="rounded bg-[#10B981]/20 px-1 text-[9px] font-bold text-[#10B981]">-25%</span>
+          </div>
+          <div class="mt-1 text-base font-extrabold text-white">4,50 <span class="text-[11px] font-semibold text-slate-300">USDT</span></div>
+          <div class="text-[10px] text-emerald-300">365 días</div>
+        </button>
+      </div>
+
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-[11px] text-slate-300">
+        <li>✓ Alarmas Push al tlf (app cerrada)</li>
+        <li>✓ Eventos ilimitados en Calendario</li>
+        <li>✓ Autocompletado de órdenes ilimitado</li>
+        <li>✓ Duelo #1 y Duelo #2 desbloqueados</li>
+      </ul>
+
+      <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-amber-300">Red: BNB Smart Chain (BEP20) · USDT</span>
+          <button id="btn-copy-merchant-wallet" type="button" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-slate-700">Copiar dirección</button>
+        </div>
+        <div class="break-all rounded-lg bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 select-all">0x9dE518896327A7f98756731e8113768175148F6D</div>
+        <button id="btn-pay-web3-usdt" type="button" class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 transition">
+          <i data-lucide="wallet" class="h-4 w-4"></i>
+          <span id="lbl-pay-web3-btn">Pagar 4,50 USDT con MetaMask / TokenPocket</span>
+        </button>
+      </div>
+
+      <div class="space-y-1.5 border-t border-slate-800 pt-3">
+        <label class="block text-[11px] font-semibold text-slate-300">¿Pagaste desde Binance o TokenPocket? Pega el TxHash para activar al instante:</label>
+        <div class="flex gap-2">
+          <input id="pro-tx-hash" type="text" placeholder="0x... (hash de transacción BEP20)" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-[#2563EB] focus:outline-none" />
+          <button id="btn-verify-pro-tx" type="button" class="rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#60A5FA] whitespace-nowrap">Verificar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/70 backdrop-blur-sm lg:hidden"></div>
 
@@ -505,7 +575,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.4.7</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.5.1</span>
               </div>
             </div>
           </div>
@@ -607,6 +677,13 @@
         <button id="btn-mode-badge" type="button" title="Cambiar modalidad" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-left text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/20">
           <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 shrink-0"></i>
           <span class="sidebar-label truncate">Modo: DCA</span>
+        </button>
+
+        <button id="btn-pro-open" type="button" title="Estado de suscripción PRO" class="sidebar-nav-btn flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-left text-xs font-bold text-amber-300 hover:bg-amber-500/20">
+          <span class="flex items-center gap-2 min-w-0">
+            <i data-lucide="crown" class="h-4 w-4 shrink-0"></i>
+            <span id="lbl-pro-badge" class="sidebar-label truncate">Prueba PRO · 30d</span>
+          </span>
         </button>
 
         <button id="btn-auth-open" type="button" title="Cuenta en la nube (Supabase)" class="sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-left text-xs font-bold text-[#10B981] hover:bg-emerald-500/20">
@@ -1301,7 +1378,12 @@
       </div>
 
       <!-- VS #2: Segundo Duelo (Otras 2 Acciones BVC) -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div id="vs2-card-wrap" class="glass-card relative rounded-2xl p-4 sm:p-5 space-y-4">
+        <div id="vs2-pro-lock" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-slate-950/80 p-4 text-center backdrop-blur-sm">
+          <span class="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-500/40">Exclusivo Plan PRO</span>
+          <p class="mt-2 max-w-sm text-xs text-slate-200">El Plan Free incluye 1 duelo activo. Activa PRO para desbloquear el Duelo #2 en paralelo.</p>
+          <button id="btn-unlock-vs2" type="button" class="mt-3 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Desbloquear PRO (desde 1,50 USDT)</button>
+        </div>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-2.5">
             <span class="rounded-lg bg-sky-500 px-2.5 py-1 text-xs font-black tracking-wider text-slate-950">VS 2</span>
@@ -1971,9 +2053,113 @@
             (async () => {
               if (sbRefreshToken) await refreshSbSession();
               await pullFromCloud(true);
+              await loadUserSubscription();
             })();
           }
         } catch (e) {}
+      }
+
+
+      const MERCHANT_WALLET_BEP20 = '0x9dE518896327A7f98756731e8113768175148F6D';
+      const USDT_BEP20_CONTRACT = '0x55d398326f99059fF775485246999027B3197955';
+      const PRO_PLANS = {
+        quarterly: { code: 'quarterly', label: 'Trimestral (90 días)', usdt: '1.50', days: 90, weiHex: '14d1120d7b160000' },
+        semiannual: { code: 'semiannual', label: 'Semestral (180 días)', usdt: '2.70', days: 180, weiHex: '25782c61b4f40000' },
+        annual: { code: 'annual', label: 'Anual (365 días)', usdt: '4.50', days: 365, weiHex: '3e73362f00480000' }
+      };
+      let selectedProPlan = 'annual';
+      let userSubState = { status: 'trial_pending', plan: 'trial', trialEndsAt: null, proEndsAt: null };
+
+      function isProActive() {
+        if (!sbUser) return true;
+        if (userSubState.status === 'trial_pending') return true;
+        const now = Date.now();
+        if (userSubState.proEndsAt && new Date(userSubState.proEndsAt).getTime() > now) return true;
+        if (userSubState.trialEndsAt && new Date(userSubState.trialEndsAt).getTime() > now) return true;
+        return false;
+      }
+
+      function updateSubscriptionUI() {
+        const badge = document.getElementById('lbl-pro-badge');
+        const desc = document.getElementById('pro-modal-status-desc');
+        const vs2Lock = document.getElementById('vs2-pro-lock');
+        const now = Date.now();
+        if (!sbUser) {
+          if (badge) badge.textContent = '30d Gratis al entrar';
+          if (desc) desc.textContent = 'Inicia sesión para activar tus 30 días gratis PRO o vincular tu suscripción.';
+          if (vs2Lock) vs2Lock.classList.add('hidden');
+          return;
+        }
+        const proMs = userSubState.proEndsAt ? new Date(userSubState.proEndsAt).getTime() : 0;
+        const trialMs = userSubState.trialEndsAt ? new Date(userSubState.trialEndsAt).getTime() : 0;
+        if (proMs > now) {
+          const dLeft = Math.ceil((proMs - now) / 86400000);
+          if (badge) badge.textContent = `PRO · ${dLeft}d`;
+          if (desc) desc.textContent = `Plan PRO activo hasta ${new Date(proMs).toLocaleDateString('es-VE')}.`;
+          if (vs2Lock) vs2Lock.classList.add('hidden');
+        } else if (trialMs > now || userSubState.status === 'trial_pending') {
+          const dLeft = trialMs > now ? Math.ceil((trialMs - now) / 86400000) : 30;
+          if (badge) badge.textContent = `Prueba PRO · ${dLeft}d`;
+          if (desc) desc.textContent = `Estás en tu mes de prueba gratis PRO (${dLeft} días restantes).`;
+          if (vs2Lock) vs2Lock.classList.add('hidden');
+        } else {
+          if (badge) badge.textContent = 'Plan Free · Hazte PRO';
+          if (desc) desc.textContent = 'Tu mes de prueba terminó. Estás en Plan Free (límites activos). Pásate a PRO en 3 segundos.';
+          if (vs2Lock) vs2Lock.classList.remove('hidden');
+        }
+      }
+
+      async function loadUserSubscription() {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbToken) {
+          userSubState = { status: 'guest', plan: 'free', trialEndsAt: null, proEndsAt: null };
+          updateSubscriptionUI();
+          return;
+        }
+        try {
+          const res = await fetch(`${cfg.url}/rest/v1/user_subscriptions?user_id=eq.${sbUser.id}&select=plan,trial_ends_at,pro_ends_at`, {
+            headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${sbToken}` }
+          });
+          if (res.status === 404) {
+            userSubState = { status: 'trial_pending', plan: 'trial', trialEndsAt: null, proEndsAt: null };
+            updateSubscriptionUI();
+            return;
+          }
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows[0]) {
+              userSubState = {
+                status: 'loaded',
+                plan: rows[0].plan || 'trial',
+                trialEndsAt: rows[0].trial_ends_at || null,
+                proEndsAt: rows[0].pro_ends_at || null
+              };
+            } else {
+              userSubState = { status: 'loaded', plan: 'free', trialEndsAt: null, proEndsAt: null };
+            }
+          }
+        } catch (e) {}
+        updateSubscriptionUI();
+      }
+
+      function openProModal(reason) {
+        const modal = document.getElementById('pro-modal');
+        if (!modal) return;
+        updateSubscriptionUI();
+        if (reason) {
+          const desc = document.getElementById('pro-modal-status-desc');
+          if (desc) desc.textContent = reason;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeProModal() {
+        const modal = document.getElementById('pro-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
       }
 
       function updateAuthUI() {
@@ -1996,6 +2182,7 @@
           loggedIn.classList.add('hidden');
           emailEl.textContent = '';
         }
+        if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
       }
 
       let sbAuthWarned = false;
@@ -3758,6 +3945,10 @@
       });
 
       document.getElementById('btn-vs2-start')?.addEventListener('click', () => {
+        if (!isProActive()) {
+          openProModal('El Plan Free incluye 1 duelo activo. Pásate a PRO para usar el Duelo #2.');
+          return;
+        }
         const tA = document.getElementById('vs2-ticker-a')?.value || 'RST.B';
         const tB = document.getElementById('vs2-ticker-b')?.value || 'MVZ.B';
         if (tA === tB) {
@@ -4380,6 +4571,12 @@
         const text = inp?.value.trim();
         if (!text || !calSelectedDate) return;
         const notesMap = getCalendarNotesMap();
+        const totalCalEvents = Object.values(notesMap).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+        if (!isProActive() && totalCalEvents >= 3) {
+          showToast('Plan Free: máximo 3 eventos activos a la vez. Pásate a PRO para ilimitados.', 'error');
+          openProModal('Plan Free: máximo 3 eventos activos a la vez. Elimina uno o pásate a PRO.');
+          return;
+        }
         if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
         notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text });
         saveState();
@@ -4416,16 +4613,80 @@
         renderSidebarCalendar();
       });
 
+      const VAPID_PUBLIC_KEY = 'BN26B_1jAZiiYZZP_6nXZthesGrvWZmX9oMoj9gX5aGdRzY-Dd6m0uEq0kFv4DM50RL2T0S4NfrrVj4vPFdrhu8';
+      function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
+        const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = atob(base64);
+        const outputArray = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+        return outputArray;
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
       document.getElementById('btn-cal-notify')?.addEventListener('click', async () => {
+        if (!isProActive()) {
+          showToast('Las notificaciones al celular (con app cerrada) son exclusivas del Plan PRO.', 'error');
+          openProModal('Las notificaciones al teléfono son exclusivas de PRO. Activa PRO para recibir tus alarmas.');
+          return;
+        }
         if (typeof Notification === 'undefined') {
           showToast('Tu navegador no soporta notificaciones nativas; las verás en la portada.', 'error');
           return;
         }
         const perm = await Notification.requestPermission();
-        if (perm === 'granted') {
-          showToast('Avisos en el teléfono activados para tus recordatorios.');
-        } else {
+        if (perm !== 'granted') {
           showToast('Permiso de notificaciones denegado en el navegador.', 'error');
+          return;
+        }
+        if (!sbUser || !sbToken) {
+          showToast('Permiso local activo. Inicia sesión para recibir alarmas con la app cerrada.');
+          return;
+        }
+        try {
+          if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            showToast('Avisos locales activados (este navegador no soporta Push en segundo plano).');
+            return;
+          }
+          const reg = await navigator.serviceWorker.register('./sw.js');
+          await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+            });
+          }
+          const subJson = sub.toJSON();
+          const cfg = getSbConfig();
+          const res = await fetch(`${cfg.url}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`,
+              'Prefer': 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify({
+              user_id: sbUser.id,
+              endpoint: subJson.endpoint,
+              p256dh: subJson.keys?.p256dh || '',
+              auth: subJson.keys?.auth || '',
+              updated_at: new Date().toISOString()
+            })
+          });
+          if (res.ok) {
+            showToast('¡Teléfono vinculado! Recibirás tus alarmas aunque la app esté cerrada.');
+          } else {
+            showToast('Permiso local activo (revisa la tabla push_subscriptions en Supabase).', 'error');
+          }
+        } catch (err) {
+          showToast('Avisos locales activados. En iPhone agrega la web a Pantalla de inicio primero.');
         }
       });
 
@@ -5203,6 +5464,15 @@
       }
 
       document.getElementById('btn-parse-paste')?.addEventListener('click', () => {
+        const curMonth = getLocalTodayStr().slice(0, 7);
+        const usage = (state.pasteMonthlyUsage && state.pasteMonthlyUsage.month === curMonth)
+          ? Number(state.pasteMonthlyUsage.count || 0)
+          : 0;
+        if (!isProActive() && usage >= 1) {
+          showToast('Plan Free: 1 autocompletado por mes. Pásate a PRO para uso ilimitado.', 'error');
+          openProModal('En Plan Free tienes 1 autocompletado al mes. Pásate a PRO para usarlo sin límites.');
+          return;
+        }
         const raw = document.getElementById('paste-order-text')?.value || '';
         if (!raw.trim()) {
           showToast('Pega primero el texto del detalle de operación.', 'error');
@@ -5226,7 +5496,133 @@
         const priceMatch = raw.match(/(?:Precio|P\.U\.)\s*[:\-]?\s*(?:Bs\.?\s*)?([\d.,]+)/i);
         if (priceMatch) document.getElementById('trade-price').value = parseVeNumber(priceMatch[1]);
         if (typeof updateTradePreview === 'function') updateTradePreview();
+        state.pasteMonthlyUsage = { month: curMonth, count: usage + 1 };
+        saveState();
         showToast('Datos extraídos del comprobante.');
+      });
+
+
+      document.getElementById('btn-pro-open')?.addEventListener('click', () => { closeMobileSidebar(); openProModal(); });
+      document.getElementById('btn-unlock-vs2')?.addEventListener('click', () => openProModal());
+      document.getElementById('btn-close-pro')?.addEventListener('click', closeProModal);
+      document.getElementById('pro-modal')?.addEventListener('click', e => { if (e.target.id === 'pro-modal') closeProModal(); });
+
+      document.querySelectorAll('.pro-plan-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedProPlan = btn.dataset.proPlan || 'annual';
+          document.querySelectorAll('.pro-plan-card').forEach(c => {
+            const active = c.dataset.proPlan === selectedProPlan;
+            c.classList.toggle('border-2', active);
+            c.classList.toggle('border-[#10B981]', active);
+            c.classList.toggle('bg-emerald-500/10', active);
+            c.classList.toggle('border', !active);
+            c.classList.toggle('border-slate-700', !active);
+            c.classList.toggle('bg-slate-900/80', !active);
+          });
+          const p = PRO_PLANS[selectedProPlan];
+          const lbl = document.getElementById('lbl-pay-web3-btn');
+          if (lbl && p) lbl.textContent = `Pagar ${p.usdt.replace('.', ',')} USDT con MetaMask / TokenPocket`;
+        });
+      });
+
+      document.getElementById('btn-copy-merchant-wallet')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(MERCHANT_WALLET_BEP20);
+          showToast('Dirección BEP20 copiada.');
+        } catch (e) {
+          showToast('Copia manualmente: ' + MERCHANT_WALLET_BEP20);
+        }
+      });
+
+      async function verifyUsdtBep20Tx(txHash, planCode) {
+        const cfg = getSbConfig();
+        if (!sbUser || !sbToken) {
+          showToast('Inicia sesión primero para acreditar el plan en tu cuenta.', 'error');
+          openAuthModal();
+          return;
+        }
+        showToast('Verificando transacción en BNB Smart Chain...');
+        try {
+          const res = await fetch(`${cfg.url}/functions/v1/verify-usdt-bep20`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`
+            },
+            body: JSON.stringify({ tx_hash: txHash.trim(), plan_code: planCode })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.error) {
+            showToast(data.error || 'No se pudo verificar el pago todavía. Espera unos segundos y reintenta.', 'error');
+            return;
+          }
+          await loadUserSubscription();
+          closeProModal();
+          showToast(`¡Plan PRO activado (${PRO_PLANS[planCode]?.label || 'PRO'})!`);
+        } catch (e) {
+          showToast('Error de red al verificar el pago.', 'error');
+        }
+      }
+
+      document.getElementById('btn-verify-pro-tx')?.addEventListener('click', () => {
+        const tx = document.getElementById('pro-tx-hash')?.value.trim();
+        if (!tx || !/^0x[a-fA-F0-9]{64}$/.test(tx)) {
+          showToast('Pega un TxHash válido (empieza por 0x y tiene 66 caracteres).', 'error');
+          return;
+        }
+        verifyUsdtBep20Tx(tx, selectedProPlan);
+      });
+
+      document.getElementById('btn-pay-web3-usdt')?.addEventListener('click', async () => {
+        if (!sbUser || !sbToken) {
+          showToast('Inicia sesión primero en "Iniciar Sesión" para asociar el pago a tu cuenta.', 'error');
+          closeProModal();
+          openAuthModal();
+          return;
+        }
+        const eth = window.ethereum;
+        if (!eth) {
+          showToast('Abre esta web desde el navegador de TokenPocket/MetaMask, o paga enviando a la dirección y pega tu TxHash abajo.', 'error');
+          return;
+        }
+        const plan = PRO_PLANS[selectedProPlan] || PRO_PLANS.annual;
+        try {
+          const accounts = await eth.request({ method: 'eth_requestAccounts' });
+          const from = accounts && accounts[0];
+          if (!from) return;
+          try {
+            await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x38' }] });
+          } catch (swErr) {
+            if (swErr && swErr.code === 4902) {
+              await eth.request({
+                method: 'wallet_addEthereumChain',
+                params: [{
+                  chainId: '0x38',
+                  chainName: 'BNB Smart Chain',
+                  nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+                  rpcUrls: ['https://bsc-dataseed.binance.org/'],
+                  blockExplorerUrls: ['https://bscscan.com/']
+                }]
+              });
+            }
+          }
+          const toPad = MERCHANT_WALLET_BEP20.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+          const amtPad = plan.weiHex.padStart(64, '0');
+          const data = '0xa9059cbb' + toPad + amtPad;
+          const txHash = await eth.request({
+            method: 'eth_sendTransaction',
+            params: [{ from, to: USDT_BEP20_CONTRACT, data }]
+          });
+          if (txHash) {
+            const inp = document.getElementById('pro-tx-hash');
+            if (inp) inp.value = txHash;
+            showToast('Transferencia enviada. Esperando confirmación (~4s)...');
+            setTimeout(() => verifyUsdtBep20Tx(txHash, plan.code), 4500);
+          }
+        } catch (err) {
+          showToast((err && err.message) ? err.message : 'Pago cancelado en la wallet.', 'error');
+        }
       });
 
       document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
@@ -5247,7 +5643,7 @@
         })) return true;
         const weightsPanel = document.getElementById('target-weights-panel');
         if (weightsPanel && !weightsPanel.classList.contains('hidden')) return true;
-        const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal'];
+        const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal', 'pro-modal'];
         if (openModals.some(id => {
           const m = document.getElementById(id);
           return m && !m.classList.contains('hidden');
