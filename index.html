@@ -505,7 +505,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.4.5</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.4.7</span>
               </div>
             </div>
           </div>
@@ -815,7 +815,7 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 class="text-base font-bold text-white">Mi Inversión vs. IBC e Inflación (3 Líneas)</h2>
-                <p class="text-xs text-slate-400">Crecimiento porcentual (%): tu rendimiento vs. IBC e inflación acumulada</p>
+                <p class="text-xs text-slate-400">Crecimiento porcentual (%): tu rendimiento vs. IBC vs. devaluación real del Paralelo</p>
               </div>
               <span id="alpha-badge-home" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Esperando datos</span>
             </div>
@@ -2927,6 +2927,62 @@
         return { currentBs, investedBs, investedUsd };
       }
 
+      let histParaleloPromise = null;
+      function loadParallelCacheFromStorage() {
+        if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) return cachedHistParalelo;
+        try {
+          const raw = localStorage.getItem('bvc_hist_paralelo_cache');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              cachedHistParalelo = parsed;
+              return cachedHistParalelo;
+            }
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function ensureParallelHistoryLoaded() {
+        if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) return cachedHistParalelo;
+        if (histParaleloPromise) return histParaleloPromise;
+        histParaleloPromise = (async () => {
+          try {
+            const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+            if (rAll.ok) {
+              const arr = await rAll.json();
+              if (Array.isArray(arr)) {
+                cachedHistParalelo = arr
+                  .filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+                  .map(x => ({ fecha: String(x.fecha).slice(0, 10), valor: Number(x.promedio || x.venta || x.compra) }))
+                  .sort((a, b) => a.fecha.localeCompare(b.fecha));
+                try { localStorage.setItem('bvc_hist_paralelo_cache', JSON.stringify(cachedHistParalelo)); } catch (e) {}
+                return cachedHistParalelo;
+              }
+            }
+          } catch (e) {}
+          return null;
+        })();
+        const res = await histParaleloPromise;
+        histParaleloPromise = null;
+        return res;
+      }
+
+      function getCachedParallelRateAtDate(dateStr) {
+        const todayStr = getLocalTodayStr();
+        if (dateStr >= todayStr) return Number(state.macro.parallel || 0) || null;
+        const arr = loadParallelCacheFromStorage();
+        if (!Array.isArray(arr) || arr.length === 0) return null;
+        let best = null;
+        for (const row of arr) {
+          const f = String(row.fecha).slice(0, 10);
+          const v = Number(row.valor || row.promedio || row.venta || row.compra || 0);
+          if (f <= dateStr && v > 0) best = v;
+          else if (f > dateStr) break;
+        }
+        return best;
+      }
+
       function renderIbcHomeChart() {
         const ctx = document.getElementById('chart-ibc-home');
         if (!ctx) return;
@@ -2954,27 +3010,37 @@
           ? Number((((r / firstRatio) - 1) * 100).toFixed(2))
           : null);
 
-        const monthlyInfRate = Math.max(0, Number(document.getElementById('inf-monthly-pct')?.value || 5)) / 100;
         const firstPortIdx = portPct.findIndex(x => x !== null);
-        const baseInfDate = chartSnaps[firstPortIdx >= 0 ? firstPortIdx : 0].date;
-        const baseInfMs = new Date(baseInfDate + 'T00:00:00').getTime();
+        const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
+        const baseParDate = chartSnaps[baseIdx].date;
+        const baseParRate = getCachedParallelRateAtDate(baseParDate);
+        if (!baseParRate) {
+          ensureParallelHistoryLoaded().then(arr => { if (arr) renderIbcHomeChart(); });
+        }
         const infPct = chartSnaps.map((s, idx) => {
-          if (firstPortIdx >= 0 && idx < firstPortIdx) return 0;
-          const curMs = new Date(s.date + 'T00:00:00').getTime();
-          const days = Math.max(0, (curMs - baseInfMs) / 86400000);
-          return Number(((Math.pow(1 + monthlyInfRate, days / 30) - 1) * 100).toFixed(2));
+          if (idx < baseIdx) return null;
+          if (!baseParRate || baseParRate <= 0) return null;
+          const r = getCachedParallelRateAtDate(s.date);
+          if (!r || r <= 0) return null;
+          return Number((((r - baseParRate) / baseParRate) * 100).toFixed(2));
         });
 
         const validPort = portPct.filter(x => x !== null);
+        const validInf = infPct.filter(x => x !== null);
         const badge = document.getElementById('alpha-badge-home');
         if (validPort.length >= 1) {
           const lastP = validPort[validPort.length - 1];
           const lastI = ibcPct[ibcPct.length - 1];
-          const lastInf = infPct[infPct.length - 1] || 0;
           const diffIbc = lastP - lastI;
-          const diffInf = lastP - lastInf;
-          badge.textContent = `vs. IBC: ${diffIbc >= 0 ? '+' : ''}${fmtNum(diffIbc, 2)}% · vs. Inf: ${diffInf >= 0 ? '+' : ''}${fmtNum(diffInf, 2)}%`;
-          badge.className = `rounded-full px-3 py-1 text-xs font-bold ${diffInf >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`;
+          if (validInf.length >= 1) {
+            const lastInf = validInf[validInf.length - 1];
+            const diffInf = lastP - lastInf;
+            badge.textContent = `Mi Inv.: ${lastP >= 0 ? '+' : ''}${fmtNum(lastP, 2)}% · vs. IBC: ${diffIbc >= 0 ? '+' : ''}${fmtNum(diffIbc, 2)}% · vs. Paralelo: ${diffInf >= 0 ? '+' : ''}${fmtNum(diffInf, 2)}%`;
+            badge.className = `rounded-full px-3 py-1 text-xs font-bold ${diffInf >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`;
+          } else {
+            badge.textContent = `Mi Inv.: ${lastP >= 0 ? '+' : ''}${fmtNum(lastP, 2)}% · vs. IBC: ${diffIbc >= 0 ? '+' : ''}${fmtNum(diffIbc, 2)}% · Cargando Paralelo...`;
+            badge.className = `rounded-full px-3 py-1 text-xs font-bold ${diffIbc >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`;
+          }
         } else {
           badge.textContent = 'Agrega inversiones para comparar';
           badge.className = 'rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
@@ -3006,7 +3072,7 @@
                 borderWidth: 2.2
               },
               {
-                label: `Inflación Acum. (${fmtNum(monthlyInfRate * 100, 1)}%/mes)`,
+                label: 'Inflación / Paralelo Real (%)',
                 data: infPct,
                 borderColor: '#F59E0B',
                 backgroundColor: 'transparent',
