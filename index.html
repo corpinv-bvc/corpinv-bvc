@@ -643,16 +643,18 @@
 
         <!-- Sidebar Interactive Event Calendar -->
         <div class="sidebar-calendar-box mt-4 rounded-xl border border-slate-800/90 bg-slate-900/55 p-2.5 space-y-2">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-[11px] font-extrabold text-white">📅 Calendario</span>
-            <div class="flex items-center gap-1">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="whitespace-nowrap text-[11px] font-extrabold text-white">📅 Calendario</span>
+            <div class="flex items-center gap-1 shrink-0">
               <button id="btn-cal-sync" type="button" title="Sincronizar notas con la nube" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-slate-700">🔄</button>
-              <button id="btn-cal-notify" type="button" title="Alarmas desactivadas — toca para activar" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700">🔕 Off</button>
-              <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
-              <button id="cal-next-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">›</button>
+              <button id="btn-cal-notify" type="button" title="Alarmas desactivadas — toca para activar" class="inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700">🔕 Off</button>
             </div>
           </div>
-          <div id="cal-month-label" class="text-center text-[10px] font-bold uppercase tracking-wider text-[#60A5FA]"></div>
+          <div class="flex items-center justify-between gap-1">
+            <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
+            <div id="cal-month-label" class="text-center text-[10px] font-bold uppercase tracking-wider text-[#60A5FA] truncate"></div>
+            <button id="cal-next-month" type="button" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:bg-slate-700">›</button>
+          </div>
           <div class="grid grid-cols-7 gap-0.5 text-center text-[9px] font-bold text-slate-500">
             <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
           </div>
@@ -4424,12 +4426,12 @@
         }
         if (active) {
           btn.textContent = '🔔 ON';
-          btn.title = 'Alarmas activas en este teléfono';
-          btn.className = 'rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-[#10B981] ring-1 ring-emerald-500/50 hover:bg-emerald-500/30';
+          btn.title = 'Alarmas activas — toca para desactivar';
+          btn.className = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-[#10B981] ring-1 ring-emerald-500/50 hover:bg-emerald-500/30';
         } else {
           btn.textContent = '🔕 Off';
           btn.title = 'Alarmas desactivadas — toca para activar';
-          btn.className = 'rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700';
+          btn.className = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700';
         }
       }
 
@@ -4695,6 +4697,21 @@
           const reg = await navigator.serviceWorker.register('./sw.js');
           await navigator.serviceWorker.ready;
           let sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            const ep = sub.endpoint;
+            await sub.unsubscribe().catch(() => {});
+            const cfg = getSbConfig();
+            await fetch(`${cfg.url}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(ep)}`, {
+              method: 'DELETE',
+              headers: {
+                'apikey': cfg.key,
+                'Authorization': `Bearer ${sbToken}`
+              }
+            }).catch(() => {});
+            await updatePushBellUI();
+            showToast('Notificaciones Push desactivadas en este teléfono.');
+            return;
+          }
           if (!sub) {
             sub = await reg.pushManager.subscribe({
               userVisibleOnly: true,
