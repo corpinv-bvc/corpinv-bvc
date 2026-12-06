@@ -550,6 +550,16 @@
         </button>
       </div>
 
+      <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-[11px] text-slate-200 space-y-1">
+        <div class="font-bold text-sky-300">Guía rápida para pagar sin errores:</div>
+        <ol class="list-decimal list-inside space-y-0.5 text-slate-300">
+          <li><strong>Inicia sesión</strong> primero en la app para vincular el pago a tu cuenta.</li>
+          <li><strong>Elige tu plan</strong> arriba (Trimestral, Semestral o Anual).</li>
+          <li>Usa <strong>SOLO red BNB Smart Chain (BEP20)</strong> <em>(no envíes por TRC20 ni ERC20)</em>: si estás dentro de <strong>TokenPocket/MetaMask</strong> toca el botón verde; si envías desde <strong>Binance u otro teléfono</strong>, copia la dirección, envía el monto neto exacto y pega abajo el <strong>TxHash (0x...)</strong>.</li>
+          <li>Pulsa <strong>Verificar</strong> y tu cuenta pasa a <strong>PRO</strong> en ~3 segundos.</li>
+        </ol>
+      </div>
+
       <div class="space-y-1.5 border-t border-slate-800 pt-3">
         <label class="block text-[11px] font-semibold text-slate-300">¿Pagaste desde Binance o TokenPocket? Pega el TxHash para activar al instante:</label>
         <div class="flex gap-2">
@@ -575,7 +585,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.5.1</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.5.2</span>
               </div>
             </div>
           </div>
@@ -637,7 +647,7 @@
             <span class="text-[11px] font-extrabold text-white">📅 Calendario</span>
             <div class="flex items-center gap-1">
               <button id="btn-cal-sync" type="button" title="Sincronizar notas con la nube" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-slate-700">🔄</button>
-              <button id="btn-cal-notify" type="button" title="Activar avisos en el teléfono" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-amber-300 hover:bg-slate-700">🔔</button>
+              <button id="btn-cal-notify" type="button" title="Alarmas desactivadas — toca para activar" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700">🔕 Off</button>
               <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
               <button id="cal-next-month" type="button" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:bg-slate-700">›</button>
             </div>
@@ -2107,6 +2117,7 @@
           if (desc) desc.textContent = 'Tu mes de prueba terminó. Estás en Plan Free (límites activos). Pásate a PRO en 3 segundos.';
           if (vs2Lock) vs2Lock.classList.remove('hidden');
         }
+        if (typeof updatePushBellUI === 'function') updatePushBellUI();
       }
 
       async function loadUserSubscription() {
@@ -4394,6 +4405,34 @@
       });
 
       // PWA dynamic manifest for mobile installation
+      async function updatePushBellUI() {
+        const btn = document.getElementById('btn-cal-notify');
+        if (!btn) return;
+        let active = false;
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && isProActive()) {
+          if ('serviceWorker' in navigator && 'PushManager' in window) {
+            try {
+              const reg = await navigator.serviceWorker.getRegistration('./sw.js') || await navigator.serviceWorker.getRegistration();
+              if (reg) {
+                const sub = await reg.pushManager.getSubscription();
+                if (sub) active = true;
+              }
+            } catch (e) {}
+          } else {
+            active = true;
+          }
+        }
+        if (active) {
+          btn.textContent = '🔔 ON';
+          btn.title = 'Alarmas activas en este teléfono';
+          btn.className = 'rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-[#10B981] ring-1 ring-emerald-500/50 hover:bg-emerald-500/30';
+        } else {
+          btn.textContent = '🔕 Off';
+          btn.title = 'Alarmas desactivadas — toca para activar';
+          btn.className = 'rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700';
+        }
+      }
+
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
@@ -4625,7 +4664,7 @@
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js').then(() => updatePushBellUI()).catch(() => updatePushBellUI());
         });
       }
 
@@ -4681,6 +4720,7 @@
             })
           });
           if (res.ok) {
+            await updatePushBellUI();
             showToast('¡Teléfono vinculado! Recibirás tus alarmas aunque la app esté cerrada.');
           } else {
             showToast('Permiso local activo (revisa la tabla push_subscriptions en Supabase).', 'error');
