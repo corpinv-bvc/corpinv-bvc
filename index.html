@@ -567,12 +567,26 @@
         </button>
       </div>
 
-      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-[11px] text-slate-300">
-        <li>✓ Alarmas Push al tlf (app cerrada)</li>
-        <li>✓ Eventos ilimitados en Calendario</li>
-        <li>✓ Autocompletado de órdenes ilimitado</li>
-        <li>✓ Duelo #1 y Duelo #2 desbloqueados</li>
-      </ul>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-[11px] text-slate-300 space-y-1">
+          <div class="font-bold text-slate-200">Plan Free (tras el mes gratis)</div>
+          <ul class="space-y-0.5 text-slate-400">
+            <li>• Cartera, KPIs, Gráfica 3 líneas y Pizarra</li>
+            <li>• Máx. <strong class="text-slate-200">3 eventos</strong> en Calendario</li>
+            <li>• <strong class="text-slate-200">1</strong> autocompletado de orden al mes</li>
+            <li>• <strong class="text-slate-200">1 Duelo</strong> VS (sin Mapa de Calor ni Push)</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-[11px] text-slate-200 space-y-1">
+          <div class="font-bold text-[#10B981]">Plan PRO (Todo desbloqueado)</div>
+          <ul class="space-y-0.5">
+            <li>✓ Alarmas Push al tlf (app cerrada)</li>
+            <li>✓ Eventos ilimitados en Calendario</li>
+            <li>✓ Autocompletado de órdenes ilimitado</li>
+            <li>✓ Duelo #2 + Mapa de Calor BVC</li>
+          </ul>
+        </div>
+      </div>
 
       <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2 text-[11px]">
@@ -591,15 +605,15 @@
         <ol class="list-decimal list-inside space-y-0.5 text-slate-300">
           <li><strong>Inicia sesión</strong> primero en la app para vincular el pago a tu cuenta.</li>
           <li><strong>Elige tu plan</strong> arriba (Trimestral, Semestral o Anual).</li>
-          <li>Usa <strong>SOLO red BNB Smart Chain (BEP20)</strong> <em>(no envíes por TRC20 ni ERC20)</em>: si estás dentro de <strong>TokenPocket/MetaMask</strong> toca el botón verde; si envías desde <strong>Binance u otro teléfono</strong>, copia la dirección, envía el monto neto exacto y pega abajo el <strong>TxHash (0x...)</strong>.</li>
+          <li>Usa <strong>SOLO red BNB Smart Chain (BEP20)</strong> <em>(no envíes por TRC20 ni ERC20)</em>: si estás dentro de <strong>TokenPocket/MetaMask</strong> toca el botón verde; si envías desde <strong>Binance u otro teléfono</strong>, copia la dirección, envía el monto neto exacto y pega abajo el <strong>TxHash</strong> <em>(código de comprobante/TxID de la transferencia, empieza por 0x...)</em>.</li>
           <li>Pulsa <strong>Verificar</strong> y tu cuenta pasa a <strong>PRO</strong> en ~3 segundos.</li>
         </ol>
       </div>
 
       <div class="space-y-1.5 border-t border-slate-800 pt-3">
-        <label class="block text-[11px] font-semibold text-slate-300">¿Pagaste desde Binance o TokenPocket? Pega el TxHash para activar al instante:</label>
+        <label class="block text-[11px] font-semibold text-slate-300">¿Pagaste desde Binance o TokenPocket? Pega el TxHash (número de comprobante / TxID de tu envío) para activar al instante:</label>
         <div class="flex gap-2">
-          <input id="pro-tx-hash" type="text" placeholder="0x... (hash de transacción BEP20)" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-[#2563EB] focus:outline-none" />
+          <input id="pro-tx-hash" type="text" placeholder="0x... (TxHash o TxID / comprobante BEP20)" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-[#2563EB] focus:outline-none" />
           <button id="btn-verify-pro-tx" type="button" class="rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#60A5FA] whitespace-nowrap">Verificar</button>
         </div>
       </div>
@@ -621,7 +635,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.5.5</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.5.7</span>
               </div>
             </div>
           </div>
@@ -1674,7 +1688,12 @@
       </div>
 
       <!-- Mapa de Calor del Mercado BVC (sin sectores: logo, símbolo y % variación) -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div id="cierre-heatmap-card" class="glass-card relative min-h-[180px] rounded-2xl p-4 sm:p-5 space-y-3">
+        <div id="cierre-heatmap-pro-lock" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-slate-950/85 p-4 text-center backdrop-blur-sm">
+          <span class="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-500/40">Exclusivo Plan PRO</span>
+          <p class="mt-2 max-w-sm text-xs text-slate-200">El Mapa de Calor del Mercado BVC está reservado para cuentas PRO.</p>
+          <button id="btn-unlock-heatmap" type="button" class="mt-3 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Desbloquear PRO (desde 1,50 USDT)</button>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-white">Mapa de Calor del Mercado BVC</h3>
@@ -2145,11 +2164,13 @@
         const badge = document.getElementById('lbl-pro-badge');
         const desc = document.getElementById('pro-modal-status-desc');
         const vs2Lock = document.getElementById('vs2-pro-lock');
+        const hmLock = document.getElementById('cierre-heatmap-pro-lock');
         const now = Date.now();
         if (!sbUser) {
           if (badge) badge.textContent = '30d Gratis al entrar';
           if (desc) desc.textContent = 'Inicia sesión para activar tus 30 días gratis PRO o vincular tu suscripción.';
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (hmLock) hmLock.classList.add('hidden');
           return;
         }
         const proMs = userSubState.proEndsAt ? new Date(userSubState.proEndsAt).getTime() : 0;
@@ -2159,15 +2180,18 @@
           if (badge) badge.textContent = `PRO · ${dLeft}d`;
           if (desc) desc.textContent = `Plan PRO activo hasta ${new Date(proMs).toLocaleDateString('es-VE')}.`;
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (hmLock) hmLock.classList.add('hidden');
         } else if (trialMs > now || userSubState.status === 'trial_pending') {
           const dLeft = trialMs > now ? Math.ceil((trialMs - now) / 86400000) : 30;
           if (badge) badge.textContent = `Prueba PRO · ${dLeft}d`;
           if (desc) desc.textContent = `Estás en tu mes de prueba gratis PRO (${dLeft} días restantes).`;
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (hmLock) hmLock.classList.add('hidden');
         } else {
           if (badge) badge.textContent = 'Plan Free · Hazte PRO';
           if (desc) desc.textContent = 'Tu mes de prueba terminó. Estás en Plan Free (límites activos). Pásate a PRO en 3 segundos.';
           if (vs2Lock) vs2Lock.classList.remove('hidden');
+          if (hmLock) hmLock.classList.remove('hidden');
         }
         if (typeof updatePushBellUI === 'function') updatePushBellUI();
       }
@@ -5022,7 +5046,9 @@
         renderTop3('cierre-top-vol', [...rows].filter(r => r.volume_bs > 0).sort((a, b) => b.volume_bs - a.volume_bs).slice(0, 3), true);
 
         const hmGrid = document.getElementById('cierre-heatmap-grid');
-        if (hmGrid) {
+        if (hmGrid && !isProActive()) {
+          hmGrid.innerHTML = '<div class="col-span-full py-12 text-center text-xs text-slate-500">Contenido PRO</div>';
+        } else if (hmGrid) {
           const hmSorted = [...rows].sort((a, b) => b.change_pct - a.change_pct);
           const light = isLightTheme();
           hmGrid.innerHTML = hmSorted.map(r => {
@@ -5763,6 +5789,7 @@
 
       document.getElementById('btn-pro-open')?.addEventListener('click', () => { closeMobileSidebar(); openProModal(); });
       document.getElementById('btn-unlock-vs2')?.addEventListener('click', () => openProModal());
+      document.getElementById('btn-unlock-heatmap')?.addEventListener('click', () => openProModal('El Mapa de Calor del Mercado BVC es exclusivo de PRO.'));
       document.getElementById('btn-close-pro')?.addEventListener('click', closeProModal);
       document.getElementById('pro-modal')?.addEventListener('click', e => { if (e.target.id === 'pro-modal') closeProModal(); });
 
