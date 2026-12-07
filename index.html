@@ -657,7 +657,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.3</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.4</span>
               </div>
             </div>
           </div>
@@ -1088,32 +1088,36 @@
             <p class="text-xs text-slate-400">Elige una empresa de la BVC o escribe cualquier ticker personalizado</p>
           </div>
 
-          <!-- Smart Paste Order Parser (Mercosur Detalle de Operación) -->
+          <!-- Smart Paste Order Parser (Detalle de Operación BVC) -->
           <div class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <i data-lucide="clipboard-paste" class="h-4 w-4 text-[#10B981]"></i>
-                <span class="text-xs font-bold text-white">Pegar Detalle de Operación (Mercosur)</span>
+                <span class="text-xs font-bold text-white">Pegar Detalle de Operación</span>
               </div>
               <button id="btn-parse-paste" type="button" class="rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-bold text-emerald-950 hover:bg-emerald-400">
                 Autocompletar
               </button>
             </div>
-            <textarea id="paste-order-text" rows="3" placeholder="Pega aquí el texto copiado de Mercosur (Fecha Pacto, Ejecutado, Precio Pactado, Comisión, IVA, Der. Registro...)" class="w-full rounded-lg border border-slate-700 bg-slate-950/90 p-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-[#10B981] focus:outline-none"></textarea>
+            <textarea id="paste-order-text" rows="3" placeholder="Pega aquí el detalle completo (Fecha Pacto, Fecha Liquidación, Ejecutado, Precio Pactado, Monto Bruto, Comisión, IVA, Der. Registro, Monto Neto Final...)" class="w-full rounded-lg border border-slate-700 bg-slate-950/90 p-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-[#10B981] focus:outline-none"></textarea>
           </div>
 
           <form id="trade-form" class="space-y-3">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label class="block text-xs font-medium text-slate-300">Operación</label>
                 <select id="trade-type" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none">
-                  <option value="BUY">Añadir / Comprar</option>
-                  <option value="SELL">Vender títulos</option>
+                  <option value="BUY">Compra (Debitado)</option>
+                  <option value="SELL">Venta (Acreditado)</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-300">Fecha</label>
+                <label class="block text-xs font-medium text-slate-300">Fecha Pacto</label>
                 <input id="trade-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300">Fecha Liquidación</label>
+                <input id="trade-settle-date" type="date" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 focus:border-[#10B981] focus:outline-none" />
               </div>
             </div>
 
@@ -1130,12 +1134,12 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-300">Cantidad de Títulos</label>
-                <input id="trade-shares" type="number" min="1" step="1" required placeholder="Ej. 10" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
+                <label class="block text-xs font-medium text-slate-300">Ejecutado (Títulos)</label>
+                <input id="trade-shares" type="number" min="1" step="1" required placeholder="Ej. 3" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-300">Precio por Título (Bs.)</label>
-                <input id="trade-price" type="number" min="0.01" step="0.01" required placeholder="Ej. 9350" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
+                <label class="block text-xs font-medium text-slate-300">Precio Pactado (Bs.)</label>
+                <input id="trade-price" type="number" min="0.01" step="0.01" required placeholder="Ej. 3079.90" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
               </div>
             </div>
 
@@ -1146,9 +1150,24 @@
               <span id="trade-spread-badge" class="hidden rounded-full px-2 py-0.5 text-[10px] font-bold"></span>
             </div>
 
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300">Comisión (Bs.)</label>
+                <input id="trade-fee-comision" type="number" min="0" step="0.01" placeholder="Ej. 184.79" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300">IVA (Bs.)</label>
+                <input id="trade-fee-iva" type="number" min="0" step="0.01" placeholder="Ej. 29.57" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-300">Der. Registro (Bs.)</label>
+                <input id="trade-fee-reg" type="number" min="0" step="0.01" placeholder="Ej. 9.24" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
+            </div>
+
             <div>
-              <label class="block text-xs font-medium text-slate-300">Comisión + Impuestos (Bs.) — vacío = auto Mercosur</label>
-              <input id="trade-fee" type="number" min="0" step="0.01" placeholder="Auto 4,74% compra / 5,74% venta" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              <label class="block text-xs font-medium text-slate-300">Total Comisión + Imp. (Bs.) — vacío = auto</label>
+              <input id="trade-fee" type="number" min="0" step="0.01" placeholder="Auto suma de Comisión + IVA + Der. Reg." class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
             </div>
 
             <div>
@@ -1968,7 +1987,7 @@
         } else if (type === 'SELL' && bidVol > 0 && shares > bidVol) {
           depthWarn = `<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu venta (${fmtNum(shares, 0)} tít.) supera la mejor punta Bid visible (${fmtNum(bidVol, 0)} tít.) — podrías bajar el precio al ejecutar.</div>`;
         }
-        prev.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><span>Total ${type === 'BUY' ? 'compra' : 'venta'}: <strong class="text-white">Bs. ${fmtNum(totalBs, 2)}</strong> <span class="text-slate-400">(comisión Bs. ${fmtNum(fee, 2)})</span></span><span class="font-bold text-[#10B981]">≈ $${fmtNum(totalUsd, 2)} <span class="text-[10px] font-normal text-slate-400">(@ Bs. ${fmtNum(rate, 2)}/$)</span></span></div>${depthWarn}`;
+        prev.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"><span>Monto Bruto: <strong class="text-slate-200">Bs. ${fmtNum(baseBs, 2)}</strong></span><span>Comisión + Imp.: <strong class="text-slate-200">Bs. ${fmtNum(fee, 2)}</strong></span></div><div class="mt-1 flex flex-wrap items-center justify-between gap-2"><span>Monto Neto Final (${type === 'BUY' ? 'Debitado' : 'Acreditado'}): <strong class="text-white">Bs. ${fmtNum(totalBs, 2)}</strong></span><span class="font-bold text-[#10B981]">≈ $${fmtNum(totalUsd, 2)} <span class="text-[10px] font-normal text-slate-400">(@ Bs. ${fmtNum(rate, 2)}/$)</span></span></div>${depthWarn}`;
       }
 
       function resetTradeFormMode() {
@@ -5501,6 +5520,21 @@
         updateTradePreview();
       }
 
+      function syncFeeBreakdownToTotal() {
+        const c = document.getElementById('trade-fee-comision')?.value;
+        const i = document.getElementById('trade-fee-iva')?.value;
+        const r = document.getElementById('trade-fee-reg')?.value;
+        if (c !== '' || i !== '' || r !== '') {
+          const sum = (Number(c || 0) + Number(i || 0) + Number(r || 0));
+          const feeEl = document.getElementById('trade-fee');
+          if (feeEl) feeEl.value = sum.toFixed(2);
+        }
+        updateTradePreview();
+      }
+      ['trade-fee-comision', 'trade-fee-iva', 'trade-fee-reg'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', syncFeeBreakdownToTotal);
+        document.getElementById(id)?.addEventListener('change', syncFeeBreakdownToTotal);
+      });
       document.getElementById('trade-date')?.addEventListener('change', () => handleTradeDateRateLookup(false));
       ['trade-type', 'trade-ticker', 'trade-shares', 'trade-price', 'trade-fee', 'trade-rate-parallel'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updateTradePreview);
@@ -5536,11 +5570,16 @@
           editingTradeId = t.id;
           document.getElementById('trade-type').value = t.type;
           document.getElementById('trade-date').value = t.date;
+          const sEl = document.getElementById('trade-settle-date');
+          if (sEl) sEl.value = t.settleDate || '';
           document.getElementById('trade-ticker').value = t.ticker;
           document.getElementById('trade-name').value = t.name || KNOWN_NAMES[t.ticker] || t.ticker;
           document.getElementById('trade-shares').value = t.shares;
           document.getElementById('trade-price').value = t.price;
           document.getElementById('trade-fee').value = t.fee;
+          if (document.getElementById('trade-fee-comision')) document.getElementById('trade-fee-comision').value = t.feeComision ?? '';
+          if (document.getElementById('trade-fee-iva')) document.getElementById('trade-fee-iva').value = t.feeIva ?? '';
+          if (document.getElementById('trade-fee-reg')) document.getElementById('trade-fee-reg').value = t.feeReg ?? '';
           const rEl = document.getElementById('trade-rate-parallel');
           if (rEl) rEl.value = t.rateParallel ? Number(t.rateParallel).toFixed(2) : '';
           document.getElementById('btn-submit-trade').textContent = 'Guardar Cambios de la Orden';
@@ -5591,11 +5630,18 @@
         const rateBcv = (!isOlderThan3Years(date) ? (await fetchHistoricalBcvRate(date)) : null) || Number(state.macro.bcv || 1);
         const totalUsdBcv = Number((totalBs / Math.max(0.01, rateBcv)).toFixed(2));
         const name = nameInput || KNOWN_NAMES[ticker] || ticker;
+        const settleDate = document.getElementById('trade-settle-date')?.value || '';
+        const fcRaw = document.getElementById('trade-fee-comision')?.value;
+        const fiRaw = document.getElementById('trade-fee-iva')?.value;
+        const frRaw = document.getElementById('trade-fee-reg')?.value;
+        const feeComision = fcRaw !== '' && fcRaw !== undefined ? Number(fcRaw) : undefined;
+        const feeIva = fiRaw !== '' && fiRaw !== undefined ? Number(fiRaw) : undefined;
+        const feeReg = frRaw !== '' && frRaw !== undefined ? Number(frRaw) : undefined;
 
         if (editingTradeId) {
           const idx = state.trades.findIndex(x => x.id === editingTradeId);
           if (idx !== -1) {
-            state.trades[idx] = { id: editingTradeId, date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv };
+            state.trades[idx] = { id: editingTradeId, date, settleDate, type, ticker, name, shares, price, fee, feeComision, feeIva, feeReg, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv };
           }
           recomputeHoldingsFromTrades();
           const hEdit = state.holdings.find(x => x.ticker === ticker);
@@ -5608,7 +5654,7 @@
             showToast(`No tienes suficientes títulos de ${ticker} para vender.`, 'error');
             return;
           }
-          state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name, shares, price, fee, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv });
+          state.trades.push({ id: 'tr-' + Date.now(), date, settleDate, type, ticker, name, shares, price, fee, feeComision, feeIva, feeReg, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv });
           recomputeHoldingsFromTrades();
           const hNew = state.holdings.find(x => x.ticker === ticker);
           if (hNew) hNew.currentPrice = getLivePriceBs(ticker) || price;
@@ -5915,7 +5961,7 @@
         return isNaN(val) ? 0 : val;
       }
 
-      document.getElementById('btn-parse-paste')?.addEventListener('click', () => {
+      document.getElementById('btn-parse-paste')?.addEventListener('click', async () => {
         const curMonth = getLocalTodayStr().slice(0, 7);
         const usage = (state.pasteMonthlyUsage && state.pasteMonthlyUsage.month === curMonth)
           ? Number(state.pasteMonthlyUsage.count || 0)
@@ -5930,27 +5976,136 @@
           showToast('Pega primero el texto del detalle de operación.', 'error');
           return;
         }
+
+        // 1. Operación (Debitado = Compra, Acreditado/Abonado = Venta)
+        if (/\b(VENTA|SELL|ACREDITADO|ABONADO)\b/i.test(raw)) {
+          document.getElementById('trade-type').value = 'SELL';
+        } else if (/\b(COMPRA|BUY|DEBITADO)\b/i.test(raw)) {
+          document.getElementById('trade-type').value = 'BUY';
+        }
+
+        // 2. Fechas: Pacto y Liquidación (soporta saltos de línea entre etiqueta y fecha)
+        const pactoMatch = raw.match(/Fecha\s*Pacto[\s\S]{0,60}?(\d{2})[\/-](\d{2})[\/-](20\d{2})/i)
+          || raw.match(/(\d{2})[\/-](\d{2})[\/-](20\d{2})/);
+        if (pactoMatch) {
+          document.getElementById('trade-date').value = `${pactoMatch[3]}-${pactoMatch[2]}-${pactoMatch[1]}`;
+        }
+        const liqMatch = raw.match(/Fecha\s*Liquidaci[oó]n[\s\S]{0,60}?(\d{2})[\/-](\d{2})[\/-](20\d{2})/i);
+        if (liqMatch && document.getElementById('trade-settle-date')) {
+          document.getElementById('trade-settle-date').value = `${liqMatch[3]}-${liqMatch[2]}-${liqMatch[1]}`;
+        }
+
+        // 3. Ejecutado (ej. "3 / 3") o Cantidad
+        const ejecMatch = raw.match(/Ejecutado[\s\S]{0,60}?([\d.,]+)\s*\/\s*[\d.,]+/i)
+          || raw.match(/(?:Ejecutado|Cantidad|T[ií]tulos|Acciones)[\s\S]{0,40}?([\d.,]+)/i);
+        if (ejecMatch) {
+          const qty = parseVeNumber(ejecMatch[1]);
+          if (qty > 0) document.getElementById('trade-shares').value = qty;
+        }
+
+        // 4. Precio Pactado
+        const priceMatch = raw.match(/Precio\s*Pactado[\s\S]{0,60}?(?:Bs\.?\s*)?([\d.,]+)/i)
+          || raw.match(/(?:Precio|P\.U\.)\s*[:\-]?\s*(?:Bs\.?\s*)?([\d.,]+)/i);
+        let parsedPrice = 0;
+        if (priceMatch) {
+          parsedPrice = parseVeNumber(priceMatch[1]);
+          if (parsedPrice > 0) document.getElementById('trade-price').value = parsedPrice.toFixed(2);
+        }
+
+        // 5. Comisión, IVA, Der. Registro, Monto Bruto, Monto Neto Final
+        const grabBs = (re) => {
+          const m = raw.match(re);
+          return m ? parseVeNumber(m[1]) : null;
+        };
+        const comVal = grabBs(/Comisi[oó]n[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+        const ivaVal = grabBs(/\bIVA\b[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+        const regVal = grabBs(/Der\.?\s*Registro[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+        const brutoVal = grabBs(/Monto\s*Bruto[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+        const netoVal = grabBs(/Monto\s*Neto(?:\s*Final)?[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+
+        if (document.getElementById('trade-fee-comision')) document.getElementById('trade-fee-comision').value = comVal !== null ? comVal.toFixed(2) : '';
+        if (document.getElementById('trade-fee-iva')) document.getElementById('trade-fee-iva').value = ivaVal !== null ? ivaVal.toFixed(2) : '';
+        if (document.getElementById('trade-fee-reg')) document.getElementById('trade-fee-reg').value = regVal !== null ? regVal.toFixed(2) : '';
+
+        if (comVal !== null || ivaVal !== null || regVal !== null) {
+          const totalFees = Number(comVal || 0) + Number(ivaVal || 0) + Number(regVal || 0);
+          document.getElementById('trade-fee').value = totalFees.toFixed(2);
+        } else if (brutoVal !== null && netoVal !== null && brutoVal > 0 && netoVal > 0) {
+          document.getElementById('trade-fee').value = Math.abs(netoVal - brutoVal).toFixed(2);
+        }
+
+        // 6. Detectar Empresa BVC: primero por símbolo/nombre en texto; si no viene, buscar por Precio Pactado en el mercado
         const upper = raw.toUpperCase();
-        if (/\bVENTA\b|\bSELL\b/.test(upper)) document.getElementById('trade-type').value = 'SELL';
-        else if (/\bCOMPRA\b|\bBUY\b/.test(upper)) document.getElementById('trade-type').value = 'BUY';
+        let matchedTicker = '';
+        let matchMethod = '';
         const tks = Object.keys(KNOWN_NAMES).sort((a, b) => b.length - a.length);
         for (const t of tks) {
-          if (upper.includes(t)) {
-            document.getElementById('trade-ticker').value = t;
-            document.getElementById('trade-name').value = KNOWN_NAMES[t] || t;
+          const esc = t.replace('.', '\\.');
+          if (new RegExp(`(^|[^A-Z0-9.])${esc}([^A-Z0-9.]|$)`).test(upper)) {
+            matchedTicker = t;
+            matchMethod = 'texto';
             break;
           }
         }
-        const pactoMatch = raw.match(/(\d{2})[\/-](\d{2})[\/-](20\d{2})/);
-        if (pactoMatch) document.getElementById('trade-date').value = `${pactoMatch[3]}-${pactoMatch[2]}-${pactoMatch[1]}`;
-        const qtyMatch = raw.match(/(?:Cantidad|T[ií]tulos|Acciones)\s*[:\-]?\s*([\d.,]+)/i);
-        if (qtyMatch) document.getElementById('trade-shares').value = parseVeNumber(qtyMatch[1]);
-        const priceMatch = raw.match(/(?:Precio|P\.U\.)\s*[:\-]?\s*(?:Bs\.?\s*)?([\d.,]+)/i);
-        if (priceMatch) document.getElementById('trade-price').value = parseVeNumber(priceMatch[1]);
-        if (typeof updateTradePreview === 'function') updateTradePreview();
+        if (!matchedTicker) {
+          for (const [t, fullName] of Object.entries(KNOWN_NAMES)) {
+            const words = String(fullName || '').toUpperCase().split(/\s+/).filter(w => w.length >= 5 && !/^(BANCO|GRUPO|FONDO|CLASE|INVERSIONES|VALORES|C\.A\.|S\.A\.)$/.test(w));
+            if (words.some(w => upper.includes(w))) {
+              matchedTicker = t;
+              matchMethod = 'nombre';
+              break;
+            }
+          }
+        }
+        if (!matchedTicker && parsedPrice > 0) {
+          const candidates = [];
+          (state.marketPricesList || []).forEach(r => {
+            if (!r?.ticker || r.ticker === 'IBC') return;
+            [r.price_bs, r.ask_price, r.bid_price].forEach(ref => {
+              const v = Number(ref || 0);
+              if (v > 0) {
+                const relDiff = Math.abs(v - parsedPrice) / parsedPrice;
+                if (relDiff <= 0.05) candidates.push({ ticker: r.ticker, diff: relDiff, refPrice: v });
+              }
+            });
+          });
+          if (candidates.length === 0) {
+            (state.holdings || []).forEach(h => {
+              const v = Number(h.currentPrice || 0);
+              if (v > 0) {
+                const relDiff = Math.abs(v - parsedPrice) / parsedPrice;
+                if (relDiff <= 0.05) candidates.push({ ticker: h.ticker, diff: relDiff, refPrice: v });
+              }
+            });
+          }
+          candidates.sort((a, b) => a.diff - b.diff);
+          if (candidates.length > 0) {
+            matchedTicker = candidates[0].ticker;
+            matchMethod = `precio (ref. Bs. ${fmtNum(candidates[0].refPrice, 2)})`;
+          }
+        }
+
+        if (matchedTicker) {
+          const tkEl = document.getElementById('trade-ticker');
+          if (tkEl) tkEl.value = matchedTicker;
+          const nmEl = document.getElementById('trade-name');
+          if (nmEl) nmEl.value = KNOWN_NAMES[matchedTicker] || matchedTicker;
+          if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
+        }
+
+        if (pactoMatch && typeof handleTradeDateRateLookup === 'function') {
+          await handleTradeDateRateLookup(false);
+        } else if (typeof updateTradePreview === 'function') {
+          updateTradePreview();
+        }
+
         state.pasteMonthlyUsage = { month: curMonth, count: usage + 1 };
         saveState();
-        showToast('Datos extraídos del comprobante.');
+        if (matchedTicker) {
+          showToast(`Comprobante cargado · Empresa detectada (${matchMethod}): ${matchedTicker}`);
+        } else {
+          showToast('Comprobante cargado. Selecciona la Empresa BVC para completar.');
+        }
       });
 
 
