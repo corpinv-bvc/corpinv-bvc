@@ -657,7 +657,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.4</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.5</span>
               </div>
             </div>
           </div>
@@ -1103,14 +1103,15 @@
           </div>
 
           <form id="trade-form" class="space-y-3">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label class="block text-xs font-medium text-slate-300">Operación</label>
-                <select id="trade-type" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none">
-                  <option value="BUY">Compra (Debitado)</option>
-                  <option value="SELL">Venta (Acreditado)</option>
-                </select>
-              </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300">Operación</label>
+              <select id="trade-type" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none">
+                <option value="BUY">Compra (Debitado)</option>
+                <option value="SELL">Venta (Acreditado)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-medium text-slate-300">Fecha Pacto</label>
                 <input id="trade-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
@@ -1123,7 +1124,7 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-300">Empresa BVC (Catálogo Oficial)</label>
+                <label class="block text-xs font-medium text-slate-300">Empresa BVC</label>
                 <select id="trade-ticker" required class="bvc-ticker-select mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#10B981] focus:outline-none"></select>
               </div>
               <div>
@@ -1143,31 +1144,26 @@
               </div>
             </div>
 
-            <div id="trade-bid-ask-bar" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-[11px]">
-              <span class="font-semibold text-slate-400">Puntas BVC:</span>
-              <button id="btn-use-bid" type="button" class="rounded bg-emerald-500/15 px-2 py-0.5 font-bold text-[#10B981] hover:bg-emerald-500/25 disabled:opacity-40">Bid: —</button>
-              <button id="btn-use-ask" type="button" class="rounded bg-rose-500/15 px-2 py-0.5 font-bold text-rose-400 hover:bg-rose-500/25 disabled:opacity-40">Ask: —</button>
-              <span id="trade-spread-badge" class="hidden rounded-full px-2 py-0.5 text-[10px] font-bold"></span>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-medium text-slate-300">Comisión (Bs.)</label>
-                <input id="trade-fee-comision" type="number" min="0" step="0.01" placeholder="Ej. 184.79" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+                <label class="block text-xs font-medium text-slate-300">Comisión (Bs.)</label>
+                <input id="trade-fee-comision" type="number" min="0" step="0.01" placeholder="Ej. 184.79" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
               </div>
               <div>
-                <label class="block text-[11px] font-medium text-slate-300">IVA (Bs.)</label>
-                <input id="trade-fee-iva" type="number" min="0" step="0.01" placeholder="Ej. 29.57" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-medium text-slate-300">Der. Registro (Bs.)</label>
-                <input id="trade-fee-reg" type="number" min="0" step="0.01" placeholder="Ej. 9.24" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+                <label class="block text-xs font-medium text-slate-300">IVA (Bs.)</label>
+                <input id="trade-fee-iva" type="number" min="0" step="0.01" placeholder="Ej. 29.57" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-medium text-slate-300">Total Comisión + Imp. (Bs.) — vacío = auto</label>
-              <input id="trade-fee" type="number" min="0" step="0.01" placeholder="Auto suma de Comisión + IVA + Der. Reg." class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300">Der. Registro (Bs.)</label>
+                <input id="trade-fee-reg" type="number" min="0" step="0.01" placeholder="Ej. 9.24" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300">Total Comisión + Imp.</label>
+                <input id="trade-fee" type="number" min="0" step="0.01" placeholder="Auto o manual" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+              </div>
             </div>
 
             <div>
@@ -1175,7 +1171,7 @@
                 <label class="block text-xs font-medium text-slate-300">Tasa Paralelo del día (Bs./$)</label>
                 <span id="trade-rate-hint" class="text-[10px] font-semibold text-sky-300">Auto según fecha</span>
               </div>
-              <input id="trade-rate-parallel" type="number" min="0.01" step="0.01" placeholder="Auto histórica (<= 3 años) o manual" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 focus:border-[#2563EB] focus:outline-none" />
+              <input id="trade-rate-parallel" type="number" min="0.01" step="0.01" placeholder="Auto histórica según fecha (o manual)" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-amber-300 focus:border-[#2563EB] focus:outline-none" />
             </div>
 
             <div id="trade-preview" class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300">
@@ -1296,7 +1292,7 @@
               </div>
               <div class="flex items-center gap-2">
                 <button id="btn-clear-trade-filter" type="button" class="hidden text-[11px] font-semibold text-sky-300 hover:underline">Ver todas</button>
-                <button id="btn-recalc-historical-rates" type="button" title="Busca la tasa histórica de cada orden (<= 3 años) y corrige tu Capital Invertido real" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20">↺ Tasas Históricas</button>
+                <button id="btn-recalc-historical-rates" type="button" title="Busca la tasa histórica de cada orden según su fecha y corrige tu Capital Invertido real" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20">↺ Tasas Históricas</button>
             <span id="total-commissions-badge" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300">Comisiones: Bs. 0,00</span>
             <button id="btn-export-trades-csv" type="button" class="inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/40 bg-[#2563EB]/15 px-2.5 py-1 text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/25">
                   <i data-lucide="download" class="h-3 w-3"></i> Exportar CSV
@@ -5391,8 +5387,7 @@
         if (!dateStr) return null;
         const todayStr = getLocalTodayStr();
         if (dateStr >= todayStr) return Number(state.macro.parallel || 0) || null;
-        if (isOlderThan3Years(dateStr)) return null;
-
+        
         const [yyyy, mm, dd] = dateStr.split('-');
         try {
           const r = await fetch(`https://ve.dolarapi.com/v1/historicos/dolares/paralelo/${yyyy}/${mm}/${dd}`);
@@ -5442,8 +5437,7 @@
         if (!dateStr) return null;
         const todayStr = getLocalTodayStr();
         if (dateStr >= todayStr) return Number(state.macro.bcv || 0) || null;
-        if (isOlderThan3Years(dateStr)) return null;
-
+        
         const [yyyy, mm, dd] = dateStr.split('-');
         try {
           const r = await fetch(`https://ve.dolarapi.com/v1/historicos/dolares/oficial/${yyyy}/${mm}/${dd}`);
@@ -5487,14 +5481,7 @@
         const dateStr = dateEl.value;
         if (!dateStr) return;
 
-        if (isOlderThan3Years(dateStr)) {
-          if (!preserveExisting) rateEl.value = '';
-          rateEl.required = true;
-          hintEl.textContent = 'Más de 3 años: ingresa la tasa Bs./$ manual';
-          hintEl.className = 'text-[10px] font-bold text-amber-300';
-          updateTradePreview();
-          return;
-        }
+
 
         rateEl.required = false;
         const todayStr = getLocalTodayStr();
@@ -5615,10 +5602,7 @@
 
         let rateParallel = Number(document.getElementById('trade-rate-parallel')?.value || 0);
         if (rateParallel <= 0) {
-          if (isOlderThan3Years(date)) {
-            showToast('La compra tiene más de 3 años: ingresa manualmente la tasa Bs./$ de esa fecha.', 'error');
-            return;
-          }
+
           rateParallel = (await fetchHistoricalParallelRate(date)) || Number(state.macro.parallel || 1);
         }
 
@@ -5627,7 +5611,7 @@
         const fee = feeRaw !== '' ? Number(feeRaw) : Number((shares * price * feeRate).toFixed(2));
         const totalBs = type === 'BUY' ? (shares * price + fee) : Math.max(0, shares * price - fee);
         const totalUsd = Number((totalBs / Math.max(0.01, rateParallel)).toFixed(2));
-        const rateBcv = (!isOlderThan3Years(date) ? (await fetchHistoricalBcvRate(date)) : null) || Number(state.macro.bcv || 1);
+        const rateBcv = (await fetchHistoricalBcvRate(date)) || Number(state.macro.bcv || 1);
         const totalUsdBcv = Number((totalBs / Math.max(0.01, rateBcv)).toFixed(2));
         const name = nameInput || KNOWN_NAMES[ticker] || ticker;
         const settleDate = document.getElementById('trade-settle-date')?.value || '';
@@ -5675,10 +5659,7 @@
         let manualNeeded = 0;
         for (const t of state.trades) {
           if (t.type !== 'BUY' && t.type !== 'SELL') continue;
-          if (isOlderThan3Years(t.date)) {
-            if (!t.rateParallel) manualNeeded++;
-            continue;
-          }
+
           const [histRate, histBcv] = await Promise.all([
             fetchHistoricalParallelRate(t.date),
             fetchHistoricalBcvRate(t.date)
@@ -5700,7 +5681,7 @@
         saveState();
         renderAll();
         if (manualNeeded > 0) {
-          showToast(`${updatedCount} órdenes actualizadas. ${manualNeeded} con más de 3 años requieren tasa manual en Editar.`, 'error');
+          showToast(`${updatedCount} órdenes actualizadas. ${manualNeeded} sin dato histórico en DolarApi requieren tasa manual.`, 'error');
         } else {
           showToast(`Listo: ${updatedCount} órdenes recalculadas con su tasa histórica real.`);
         }
