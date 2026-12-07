@@ -657,7 +657,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.2</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.3</span>
               </div>
             </div>
           </div>
@@ -1624,14 +1624,14 @@
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 class="text-base font-bold text-white">Noticias &amp; Hechos de Interés BVC</h2>
-              <p class="text-xs text-slate-400">Se alimenta automáticamente desde la tabla <code class="text-sky-300">bvc_news</code> en tu Supabase</p>
+              <p class="text-xs text-slate-400">Comunicados oficiales y hechos de interés de emisoras en la BVC</p>
             </div>
             <button id="btn-refresh-news" type="button" class="rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-bold text-sky-300 ring-1 ring-sky-500/40 hover:bg-sky-500/30">
               Actualizar Noticias
             </button>
           </div>
           <div id="news-list" class="space-y-3 text-xs">
-            <p class="py-6 text-center text-slate-500">Cargando noticias desde Supabase...</p>
+            <p class="py-6 text-center text-slate-500">Cargando comunicados recientes...</p>
           </div>
         </div>
 
@@ -1659,10 +1659,7 @@
             </a>
           </div>
 
-          <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs text-slate-300 space-y-1">
-            <p class="font-bold text-sky-300">Alertas Diarias por Telegram</p>
-            <p class="text-[11px] text-slate-300">Tu Edge Function <code class="text-white">sync-bvc</code> en Supabase puede enviarte el cierre del IBC y los titulares del día directo a tu Telegram a las 3:30 PM VET.</p>
-          </div>
+
         </div>
       </div>
     </section>
@@ -2125,32 +2122,52 @@
           }
           if (res.ok) {
             const rawItems = await res.json();
-            const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos)$/i;
+            const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos|casas de bolsa|diario de la bolsa|descargas|emisoras|miembros|bolet[ií]n)$/i;
             const items = Array.isArray(rawItems)
-              ? rawItems.filter(x => x && x.title && !navNoise.test(x.title.trim()) && x.title.trim().length > 10)
+              ? rawItems.filter(x => x && x.title && !navNoise.test(x.title.trim()) && x.title.trim().length > 16)
               : [];
             const fmtNewsDate = (d) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+            const detectTag = (t) => {
+              const u = String(t || '').toUpperCase();
+              if (/DIVIDEND/.test(u)) return ['Dividendo', 'bg-emerald-500/15 text-[#10B981]'];
+              if (/ASAMBLEA|CONVOCATORIA/.test(u)) return ['Asamblea', 'bg-amber-500/15 text-amber-300'];
+              if (/AUMENTO|CIRCULACI[ÓO]N|OFERTA P[ÚU]BLICA/.test(u)) return ['Capital / Acciones', 'bg-sky-500/15 text-sky-300'];
+              if (/ESTADOS FINANCIEROS|TRIMESTRE|SEMESTRE|AUDITAD/.test(u)) return ['Estados Financieros', 'bg-indigo-500/15 text-indigo-300'];
+              return ['Hecho de Interés', 'bg-slate-800 text-slate-300'];
+            };
             if (items.length > 0) {
-              listEl.innerHTML = items.map(n => `
-                <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 space-y-1.5 hover:border-[#2563EB]/40 transition">
-                  <div class="flex items-start justify-between gap-2">
-                    <span class="font-bold text-white text-xs leading-snug">${n.title}</span>
-                    <span class="shrink-0 text-[10px] text-slate-400">${fmtNewsDate(n.published_at)}</span>
-                  </div>
-                  ${n.summary ? `<p class="text-[11px] leading-relaxed text-slate-300">${n.summary}</p>` : ''}
-                  <div>
-                    <a href="${n.url || 'https://www.bolsadecaracas.com/hechos-de-interes/'}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#60A5FA] hover:underline">
-                      Leer comunicado completo →
+              listEl.innerHTML = items.map((n, idx) => {
+                const [tagLabel, tagCls] = detectTag(n.title);
+                const summaryHtml = n.summary
+                  ? `<p class="text-[11px] leading-relaxed text-slate-300">${n.summary}</p>`
+                  : `<p class="text-[11px] italic text-slate-400">Toca el enlace inferior para consultar el comunicado completo en el portal oficial de la BVC.</p>`;
+                return `
+                <details ${idx === 0 ? 'open' : ''} class="group rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 transition hover:border-[#2563EB]/40">
+                  <summary class="cursor-pointer list-none space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${tagCls}">${tagLabel}</span>
+                      <span class="shrink-0 text-[10px] text-slate-400">${fmtNewsDate(n.published_at)}</span>
+                    </div>
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="font-bold text-white text-xs leading-snug">${n.title}</span>
+                      <span class="shrink-0 text-[10px] font-bold text-[#60A5FA] group-open:hidden">Ver resumen ▾</span>
+                      <span class="shrink-0 text-[10px] font-bold text-slate-400 hidden group-open:inline">Ocultar ▴</span>
+                    </div>
+                  </summary>
+                  <div class="mt-2.5 space-y-2 border-t border-slate-800/80 pt-2.5">
+                    ${summaryHtml}
+                    <a href="${n.url || 'https://www.bolsadecaracas.com/noticias/home/notificaciones-de-empresas-emisoras/'}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#60A5FA] hover:underline">
+                      Leer comunicado completo ↗
                     </a>
                   </div>
-                </div>
-              `).join('');
+                </details>`;
+              }).join('');
               if (!silent) showToast('Noticias BVC actualizadas.');
               return;
             }
           }
         } catch (e) {}
-        listEl.innerHTML = '<p class="py-4 text-center text-slate-400">No hay noticias registradas aún en bvc_news.</p>';
+        listEl.innerHTML = '<p class="py-4 text-center text-slate-400">No hay comunicados recientes disponibles por ahora.</p>';
       }
 
       function initSupabase() {
