@@ -657,7 +657,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.5</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.6</span>
               </div>
             </div>
           </div>
@@ -2699,7 +2699,8 @@
         renderOpportunityAlerts(data);
         const badge = document.getElementById('advisor-status-badge');
         const msg = document.getElementById('advisor-message');
-        const budgetUsd = Math.max(1, Number(document.getElementById('advisor-budget-usd').value) || state.dcaAmount || 80);
+        const budgetUsd = Number(document.getElementById('advisor-budget-usd')?.value || 0);
+        const ratePar = Math.max(1, Number(state.macro.parallel || state.macro.bcv || 1));
 
         if (data.rows.length === 0) {
           badge.textContent = 'Esperando primera compra';
@@ -2712,7 +2713,8 @@
           const only = data.rows[0];
           badge.textContent = '100% concentrado';
           badge.className = 'rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
-          msg.innerHTML = `Tienes <strong>100% de tu capital en ${only.ticker}</strong>. Para diversificar en modalidad <strong>${state.mode === 'FREE' ? 'Libre' : 'DCA'}</strong>, te aconsejo usar tus próximos <strong>$${budgetUsd}</strong> en una segunda empresa de distinto sector (ej. <strong>MVZ.B</strong>, <strong>RST.B</strong> o <strong>BVCC</strong>).`;
+          const extra = budgetUsd > 0 ? ` con tus <strong>$${fmtNum(budgetUsd, 2)}</strong> disponibles` : '';
+          msg.innerHTML = `Tienes <strong>100% de tu capital en ${only.ticker}</strong>. Para diversificar en modalidad <strong>${state.mode === 'FREE' ? 'Libre' : 'DCA'}</strong>, te aconsejo invertir${extra} en una segunda empresa de distinto sector (ej. <strong>MVZ.B</strong>, <strong>RST.B</strong> o <strong>BVCC</strong>).`;
           return;
         }
 
@@ -2726,18 +2728,30 @@
         const maxDeviation = Math.max(Math.abs(mostOver.diff), Math.abs(mostUnder.diff));
         const isUnbalanced = maxDeviation > 3;
 
-        const netBs = budgetUsd * Number(state.macro.bcv) * (1 - MERCOSUR_ENTRY_FEE);
-        const estShares = mostUnder.currentPrice > 0 ? Math.floor(netBs / mostUnder.currentPrice) : 0;
+        // Lo primero (fijo): cuántos títulos faltan exactamente para alcanzar el peso objetivo
+        const tFrac = Math.min(0.95, Math.max(0.01, (mostUnder.targetPct || 0) / 100));
+        const rawNeedBs = tFrac < 1 ? Math.max(0, (tFrac * (data.totalCurrentBs || 0) - (mostUnder.currentBs || 0)) / (1 - tFrac)) : 0;
+        const needShares = mostUnder.currentPrice > 0 ? Math.max(1, Math.round(rawNeedBs / mostUnder.currentPrice)) : 0;
+        const needCostBs = needShares * mostUnder.currentPrice * (1 + MERCOSUR_ENTRY_FEE);
+        const needCostUsd = needCostBs / ratePar;
+
+        // Lo segundo: si y solo si colocan un monto en Capital disponible ($)
+        let budgetHtml = '';
+        if (budgetUsd > 0) {
+          const netBs = budgetUsd * ratePar * (1 - MERCOSUR_ENTRY_FEE);
+          const estShares = mostUnder.currentPrice > 0 ? Math.floor(netBs / mostUnder.currentPrice) : 0;
+          budgetHtml = ` Con tus <strong>$${fmtNum(budgetUsd, 2)}</strong> disponibles puedes comprar <strong>${estShares} títulos de ${mostUnder.ticker}</strong> (~Bs. ${fmtNum(mostUnder.currentPrice, 2)}/tít.).`;
+        }
 
         if (isUnbalanced) {
           badge.textContent = 'Cartera Desbalanceada';
           badge.className = 'rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
           const modeLabel = isCustom ? 'pesos personalizados' : `objetivo equitativo: <strong>${fmtNum(100 / data.rows.length, 1)}%</strong> c/u`;
-          msg.innerHTML = `Tu cartera está desbalanceada (${modeLabel}). <strong>${mostOver.ticker}</strong> pesa <strong>${fmtNum(mostOver.weightPct, 1)}%</strong> (obj. ${fmtNum(mostOver.targetPct, 1)}%) y <strong>${mostUnder.ticker}</strong> está rezagada en <strong>${fmtNum(mostUnder.weightPct, 1)}%</strong> (obj. ${fmtNum(mostUnder.targetPct, 1)}%). Con <strong>$${budgetUsd}</strong> (descontando 4,74% de Mercosur), te aconsejo comprar <strong>${estShares} títulos de ${mostUnder.ticker}</strong> a orden límite (~Bs. ${fmtNum(mostUnder.currentPrice, 2)}).`;
+          msg.innerHTML = `Tu cartera está desbalanceada (${modeLabel}). <strong>${mostOver.ticker}</strong> pesa <strong>${fmtNum(mostOver.weightPct, 1)}%</strong> (obj. ${fmtNum(mostOver.targetPct, 1)}%) y <strong>${mostUnder.ticker}</strong> está rezagada en <strong>${fmtNum(mostUnder.weightPct, 1)}%</strong> (obj. ${fmtNum(mostUnder.targetPct, 1)}%). Te faltan <strong>${needShares} títulos de ${mostUnder.ticker}</strong> para equilibrarla (~Bs. ${fmtNum(needCostBs, 2)} · ≈ $${fmtNum(needCostUsd, 2)} Par., incl. 4,74% Mercosur).${budgetHtml}`;
         } else {
           badge.textContent = 'Cartera Balanceada';
           badge.className = 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-[#10B981]';
-          msg.innerHTML = `Tus ${data.rows.length} acciones están alineadas con tu objetivo (desviación máxima ${fmtNum(maxDeviation, 1)}%). Tu próxima compra sugerida con <strong>$${budgetUsd}</strong> es reforzar <strong>${mostUnder.ticker}</strong> (~<strong>${estShares} títulos</strong> a Bs. ${fmtNum(mostUnder.currentPrice, 2)}).`;
+          msg.innerHTML = `Tus ${data.rows.length} acciones están alineadas con tu objetivo (desviación máxima ${fmtNum(maxDeviation, 1)}%).${budgetHtml}`;
         }
       }
 
