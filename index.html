@@ -717,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.1</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.2</span>
               </div>
             </div>
           </div>
@@ -1045,7 +1045,21 @@
               </div>
               <span id="alpha-badge-home" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Esperando datos</span>
             </div>
-            <div class="relative mt-3 h-56">
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1" id="home-chart-range-btns">
+                <button type="button" data-chart-range="2" class="chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]">2M</button>
+                <button type="button" data-chart-range="4" class="chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]">4M</button>
+                <button type="button" data-chart-range="6" class="chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]">6M</button>
+                <button type="button" data-chart-range="8" class="chart-range-btn rounded-lg border border-[#2563EB] bg-[#2563EB]/20 px-2 py-1 text-[11px] font-bold text-white">8M</button>
+                <button type="button" data-chart-range="0" class="chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]">Todo</button>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <button id="btn-chart-prev-2m" type="button" title="Retroceder 2 meses" class="hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 font-bold text-slate-300 hover:border-[#2563EB] disabled:opacity-35">‹ 2M</button>
+                <span id="home-chart-window-lbl" class="text-[10px] font-semibold text-slate-400"></span>
+                <button id="btn-chart-next-2m" type="button" title="Avanzar 2 meses" class="hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 font-bold text-slate-300 hover:border-[#2563EB] disabled:opacity-35">2M ›</button>
+              </div>
+            </div>
+            <div class="relative mt-2.5 h-56">
               <canvas id="chart-ibc-home"></canvas>
             </div>
           </div>
@@ -3517,6 +3531,63 @@
         return best;
       }
 
+      let homeChartRangeMonths = 8;
+      let homeChartStepOffset = 0;
+
+      function shiftMonthsStr(dateStr, deltaMonths) {
+        const d = new Date(dateStr + 'T00:00:00');
+        d.setMonth(d.getMonth() + deltaMonths);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function applySlidingWindow(allDates, rangeMonths, stepOffset) {
+        if (!allDates || allDates.length === 0) return { dates: [], canPrev: false, canNext: false };
+        const minDate = allDates[0];
+        const maxDate = allDates[allDates.length - 1];
+        if (!rangeMonths || rangeMonths <= 0) {
+          return { dates: allDates, canPrev: false, canNext: false };
+        }
+        // Ventana rodante en pasos de 2 meses cuando supera rangeMonths
+        let offset = Math.max(0, stepOffset);
+        let endDate = offset === 0 ? maxDate : shiftMonthsStr(maxDate, -offset * 2);
+        let startDate = shiftMonthsStr(endDate, -rangeMonths);
+        if (startDate < minDate) {
+          startDate = minDate;
+          // Si ya tocó el inicio, ajustar endDate para cubrir hasta rangeMonths desde minDate (si hay datos)
+          const minPlusRange = shiftMonthsStr(minDate, rangeMonths);
+          if (endDate < minPlusRange && minPlusRange <= maxDate) endDate = minPlusRange;
+        }
+        const filtered = allDates.filter(d => d >= startDate && d <= endDate);
+        const dates = filtered.length >= 2 ? filtered : allDates;
+        const canPrev = dates[0] > minDate;
+        const canNext = offset > 0 && dates[dates.length - 1] < maxDate;
+        return { dates, canPrev, canNext };
+      }
+
+      function updateChartRangeButtonsUI(canPrev, canNext, dates) {
+        document.querySelectorAll('.chart-range-btn').forEach(btn => {
+          const active = Number(btn.dataset.chartRange) === homeChartRangeMonths;
+          btn.className = active
+            ? 'chart-range-btn rounded-lg border border-[#2563EB] bg-[#2563EB]/20 px-2 py-1 text-[11px] font-bold text-white'
+            : 'chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]';
+        });
+        const prevBtn = document.getElementById('btn-chart-prev-2m');
+        const nextBtn = document.getElementById('btn-chart-next-2m');
+        const lbl = document.getElementById('home-chart-window-lbl');
+        if (prevBtn) {
+          prevBtn.classList.toggle('hidden', homeChartRangeMonths === 0 || (!canPrev && !canNext));
+          prevBtn.disabled = !canPrev;
+        }
+        if (nextBtn) {
+          nextBtn.classList.toggle('hidden', homeChartRangeMonths === 0 || (!canPrev && !canNext));
+          nextBtn.disabled = !canNext;
+        }
+        if (lbl && dates.length > 0) {
+          const tag = homeChartRangeMonths === 0 ? 'Todo el historial' : `Tramo ${homeChartRangeMonths}M`;
+          lbl.textContent = `${tag} (${dates[0]} → ${dates[dates.length - 1]})`;
+        }
+      }
+
       function renderIbcHomeChart() {
         const ctx = document.getElementById('chart-ibc-home');
         if (!ctx) return;
@@ -3555,8 +3626,11 @@
         validTrades.forEach(t => dateSet.add(t.date));
         dateSet.add(todayStr);
 
-        const allDates = Array.from(dateSet).sort();
-        if (allDates.length === 0) return;
+        const fullDates = Array.from(dateSet).sort();
+        if (fullDates.length === 0) return;
+        const win = applySlidingWindow(fullDates, homeChartRangeMonths, homeChartStepOffset);
+        updateChartRangeButtonsUI(win.canPrev, win.canNext, win.dates);
+        const allDates = win.dates;
 
         // 3. Reconstrucción de cartera sin saltos falsos por depósitos nuevos:
         //    Cada lote comprado en fecha t.date progresa suavemente desde su precio de compra hasta el precio vivo de hoy.
@@ -3656,10 +3730,15 @@
           return Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2));
         });
 
+        const isFullStart = !firstTradeDate || allDates[0] <= firstTradeDate;
+        const basePortRatio = (firstPortIdx >= 0 && chartSnaps[firstPortIdx].investedBs > 0 && chartSnaps[firstPortIdx].currentBs > 0)
+          ? (isFullStart ? 1 : (chartSnaps[firstPortIdx].currentBs / chartSnaps[firstPortIdx].investedBs))
+          : 1;
         const portPct = chartSnaps.map((s, idx) => {
           if (firstPortIdx < 0 || idx < firstPortIdx || s.investedBs <= 0 || s.currentBs <= 0) return null;
           if (idx === firstPortIdx) return 0;
-          return Number((((s.currentBs / s.investedBs) - 1) * 100).toFixed(2));
+          const r = s.currentBs / s.investedBs;
+          return Number((((r / basePortRatio) - 1) * 100).toFixed(2));
         });
 
         const baseParDate = chartSnaps[baseIdx].date;
@@ -3953,7 +4032,9 @@
         ibcMap.forEach((_, d) => { if (!firstTrDate || d >= firstTrDate) dateSetSim.add(d); });
         validTr.forEach(t => dateSetSim.add(t.date));
         dateSetSim.add(todayStr);
-        const baseLabels = Array.from(dateSetSim).sort();
+        const fullSimDates = Array.from(dateSetSim).sort();
+        const simWin = applySlidingWindow(fullSimDates, homeChartRangeMonths, homeChartStepOffset);
+        const baseLabels = simWin.dates;
         const labels = [...baseLabels, `Simulación (${mktPct >= 0 ? '+' : ''}${mktPct}% BVC / ${fxPct >= 0 ? '+' : ''}${fxPct}% Par.)`];
 
         const sortedIbcKeys = Array.from(ibcMap.keys()).sort();
@@ -4025,15 +4106,19 @@
         const firstSimIdx = rawRatiosSim.findIndex(r => r !== null);
         const baseSimIdx = firstSimIdx >= 0 ? firstSimIdx : 0;
 
+        const isFullSimStart = !firstTrDate || baseLabels[0] <= firstTrDate;
+        const baseSimPortRatio = (firstSimIdx >= 0 && rawRatiosSim[firstSimIdx])
+          ? (isFullSimStart ? 1 : rawRatiosSim[firstSimIdx])
+          : 1;
         const realCurve = baseLabels.map((d, idx) => {
           const r = rawRatiosSim[idx];
           if (r === null) return null;
           if (idx === baseSimIdx) return 0;
-          return Number(((r - 1) * 100).toFixed(2));
+          return Number((((r / baseSimPortRatio) - 1) * 100).toFixed(2));
         });
         const todayPortBsPct = realCurve[baseLabels.length - 1] ?? 0;
         const todayPortRatio = rawRatiosSim[baseLabels.length - 1] ?? 1;
-        const simPortBsPct = Number((((todayPortRatio * (1 + mktPct / 100)) - 1) * 100).toFixed(2));
+        const simPortBsPct = Number(((((todayPortRatio * (1 + mktPct / 100)) / baseSimPortRatio) - 1) * 100).toFixed(2));
         realCurve.push(null);
 
         const simCurve = labels.map((_, idx) => {
@@ -6152,6 +6237,24 @@
       });
 
       document.getElementById('advisor-budget-usd')?.addEventListener('input', () => renderAdvisor(computePortfolio()));
+      document.querySelectorAll('.chart-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          homeChartRangeMonths = Number(btn.dataset.chartRange || 0);
+          homeChartStepOffset = 0;
+          renderIbcHomeChart();
+          if (typeof renderMarketSim === 'function') renderMarketSim();
+        });
+      });
+      document.getElementById('btn-chart-prev-2m')?.addEventListener('click', () => {
+        homeChartStepOffset += 1;
+        renderIbcHomeChart();
+        if (typeof renderMarketSim === 'function') renderMarketSim();
+      });
+      document.getElementById('btn-chart-next-2m')?.addEventListener('click', () => {
+        homeChartStepOffset = Math.max(0, homeChartStepOffset - 1);
+        renderIbcHomeChart();
+        if (typeof renderMarketSim === 'function') renderMarketSim();
+      });
 
       document.getElementById('btn-mode-badge')?.addEventListener('click', () => openModeModal(true));
       document.getElementById('btn-close-mode')?.addEventListener('click', closeModeModal);
@@ -6475,7 +6578,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.1'
+              version: 'v1.7.2'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
