@@ -717,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.9</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.10</span>
               </div>
             </div>
           </div>
@@ -3512,31 +3512,105 @@
       function renderIbcHomeChart() {
         const ctx = document.getElementById('chart-ibc-home');
         if (!ctx) return;
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const rawSnaps = [...state.snapshots].filter(s => Number(s.ibc) >= 1000);
+        const todayStr = getLocalTodayStr();
         const live = computePortfolio();
-        const hasToday = rawSnaps.some(s => s.date === todayStr);
-        if (!hasToday && Number(state.macro.ibc) >= 1000) {
-          rawSnaps.push({ date: todayStr, ibc: Number(state.macro.ibc), portfolioBs: live.totalCurrentBs });
-        }
-        const chartSnaps = rawSnaps.sort((a, b) => a.date.localeCompare(b.date)).map(s => {
-          const stats = (s.date === todayStr && live.totalCurrentBs > 0)
-            ? { currentBs: live.totalCurrentBs, investedBs: live.totalInvestedBs }
-            : computePortfolioStatsAtDate(s.date);
-          return { date: s.date, ibc: Number(s.ibc), currentBs: stats.currentBs, investedBs: stats.investedBs };
-        });
-        if (chartSnaps.length === 0) return;
 
-        const baseIbc = chartSnaps[0].ibc;
+        // 1. Reunir cierres del IBC por fecha
+        const ibcByDate = new Map();
+        state.snapshots.forEach(s => {
+          if (s?.date && Number(s.ibc) >= 1000) ibcByDate.set(s.date, Number(s.ibc));
+        });
+        if (!ibcByDate.has(todayStr) && Number(state.macro.ibc) >= 1000) {
+          ibcByDate.set(todayStr, Number(state.macro.ibc));
+        }
+
+        // 2. Incluir fechas reales de compras/operaciones (desde la primera compra, ej. mes 6) + hitos mensuales intermedios
+        const dateSet = new Set(ibcByDate.keys());
+        const validTrades = (state.trades || [])
+          .filter(t => t && t.date && t.date <= todayStr && (t.type === 'BUY' || t.type === 'SELL' || t.type === 'STOCK_DIV'))
+          .sort((a, b) => a.date.localeCompare(b.date));
+        validTrades.forEach(t => dateSet.add(t.date));
+
+        const firstTradeDate = validTrades.length > 0 ? validTrades[0].date : null;
+        const firstIbcDate = Array.from(ibcByDate.keys()).sort()[0] || todayStr;
+        if (firstTradeDate && firstTradeDate < firstIbcDate) {
+          const cur = new Date(firstTradeDate + 'T00:00:00');
+          cur.setDate(1);
+          cur.setMonth(cur.getMonth() + 1);
+          const limit = new Date(firstIbcDate + 'T00:00:00');
+          while (cur < limit) {
+            dateSet.add(cur.toISOString().slice(0, 10));
+            cur.setMonth(cur.getMonth() + 1);
+          }
+        }
+        dateSet.add(todayStr);
+
+        const allDates = Array.from(dateSet).sort();
+        if (allDates.length === 0) return;
+
+        // 3. Reconstruir valor de cartera en cada fecha (para fechas previas al primer snapshot IBC, valorar con el último precio pactado conocido)
+        const computeAtDateHistorical = (dateStr) => {
+          if (dateStr === todayStr && live.totalCurrentBs > 0) {
+            return { currentBs: live.totalCurrentBs, investedBs: live.totalInvestedBs };
+          }
+          if (dateStr >= firstIbcDate) {
+            return computePortfolioStatsAtDate(dateStr);
+          }
+          const ordered = (state.trades || [])
+            .map((t, idx) => ({ t, idx }))
+            .sort((a, b) => a.t.date.localeCompare(b.t.date) || a.idx - b.idx)
+            .map(x => x.t);
+          const shMap = {}, invMap = {}, lastP = {};
+          ordered.forEach(t => {
+            if (t.date > dateStr) return;
+            const tk = t.ticker;
+            if (!shMap[tk]) { shMap[tk] = 0; invMap[tk] = 0; }
+            if (t.type === 'BUY') {
+              shMap[tk] += Number(t.shares);
+              invMap[tk] += Number(t.totalBs || (Number(t.shares) * Number(t.price || 0)));
+              if (Number(t.price) > 0) lastP[tk] = Number(t.price);
+            } else if (t.type === 'STOCK_DIV') {
+              shMap[tk] += Number(t.shares);
+            } else if (t.type === 'SPLIT') {
+              shMap[tk] = Number((shMap[tk] * Math.max(1, Number(t.price))).toFixed(4));
+            } else if (t.type === 'REVERSE_SPLIT') {
+              shMap[tk] = Number((shMap[tk] / Math.max(1, Number(t.price))).toFixed(4));
+            } else if (t.type === 'SELL') {
+              const ratio = shMap[tk] > 0 ? Math.min(1, Number(t.shares) / shMap[tk]) : 1;
+              shMap[tk] = Math.max(0, shMap[tk] - Number(t.shares));
+              invMap[tk] = Math.max(0, invMap[tk] * (1 - ratio));
+              if (Number(t.price) > 0) lastP[tk] = Number(t.price);
+            }
+          });
+          let cBs = 0, iBs = 0;
+          Object.entries(shMap).forEach(([tk, sh]) => {
+            if (sh > 0) {
+              cBs += sh * (lastP[tk] || 0);
+              iBs += invMap[tk] || 0;
+            }
+          });
+          return { currentBs: cBs, investedBs: iBs };
+        };
+
+        const chartSnaps = allDates.map(d => {
+          const stats = computeAtDateHistorical(d);
+          return { date: d, ibc: ibcByDate.get(d) || null, currentBs: stats.currentBs, investedBs: stats.investedBs };
+        });
+
+        const firstIbcSnap = chartSnaps.find(s => s.ibc !== null);
+        const baseIbc = firstIbcSnap ? firstIbcSnap.ibc : null;
         const labels = chartSnaps.map(s => s.date);
-        const ibcPct = chartSnaps.map(s => Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2)));
-        const rawRatios = chartSnaps.map(s => (s.investedBs > 0 && s.currentBs > 0) ? (s.currentBs / s.investedBs) : null);
-        const firstRatio = rawRatios.find(r => r !== null);
-        const portPct = rawRatios.map(r => (r !== null && firstRatio)
-          ? Number((((r / firstRatio) - 1) * 100).toFixed(2))
+        const ibcPct = chartSnaps.map(s => (s.ibc !== null && baseIbc)
+          ? Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2))
           : null);
 
-        const firstPortIdx = portPct.findIndex(x => x !== null);
+        const firstPortIdx = chartSnaps.findIndex(s => s.investedBs > 0 && s.currentBs > 0);
+        const portPct = chartSnaps.map((s, idx) => {
+          if (firstPortIdx < 0 || idx < firstPortIdx || s.investedBs <= 0 || s.currentBs <= 0) return null;
+          if (idx === firstPortIdx && firstTradeDate && firstTradeDate < firstIbcDate) return 0;
+          return Number((((s.currentBs / s.investedBs) - 1) * 100).toFixed(2));
+        });
+
         const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
         const baseParDate = chartSnaps[baseIdx].date;
         const baseParRate = getCachedParallelRateAtDate(baseParDate);
@@ -3552,11 +3626,12 @@
         });
 
         const validPort = portPct.filter(x => x !== null);
+        const validIbc = ibcPct.filter(x => x !== null);
         const validInf = infPct.filter(x => x !== null);
         const badge = document.getElementById('alpha-badge-home');
         if (validPort.length >= 1) {
           const lastP = validPort[validPort.length - 1];
-          const lastI = ibcPct[ibcPct.length - 1];
+          const lastI = validIbc.length > 0 ? validIbc[validIbc.length - 1] : 0;
           const diffIbc = lastP - lastI;
           if (validInf.length >= 1) {
             const lastInf = validInf[validInf.length - 1];
@@ -6242,7 +6317,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.6.9'
+              version: 'v1.6.10'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
