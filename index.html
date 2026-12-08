@@ -717,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.2</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.3</span>
               </div>
             </div>
           </div>
@@ -1480,12 +1480,15 @@
             </div>
           </div>
 
-          <div class="glass-card rounded-2xl p-5 space-y-2">
-            <div>
-              <h3 class="text-sm font-bold text-white">Proyección sobre Tu Cartera Real (%)</h3>
-              <p class="text-xs text-slate-400">Evolución real y proyección simulada de tu cartera, el IBC y el dólar paralelo (%)</p>
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-white">Proyección sobre Tu Cartera Real (%)</h3>
+                <p class="text-xs text-slate-400">Evolución real y proyección simulada de tu cartera, el IBC y el dólar paralelo (%)</p>
+              </div>
+              <div id="sim-chart-badges" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
             </div>
-            <div class="relative h-72">
+            <div class="relative h-80">
               <canvas id="chart-projection"></canvas>
             </div>
           </div>
@@ -4035,7 +4038,8 @@
         const fullSimDates = Array.from(dateSetSim).sort();
         const simWin = applySlidingWindow(fullSimDates, homeChartRangeMonths, homeChartStepOffset);
         const baseLabels = simWin.dates;
-        const labels = [...baseLabels, `Simulación (${mktPct >= 0 ? '+' : ''}${mktPct}% BVC / ${fxPct >= 0 ? '+' : ''}${fxPct}% Par.)`];
+        const simSteps = ['Proy. 1/3', 'Proy. 2/3', 'Simulación'];
+        const labels = [...baseLabels, ...simSteps];
 
         const sortedIbcKeys = Array.from(ibcMap.keys()).sort();
         const getIbcAt = (d) => {
@@ -4119,12 +4123,17 @@
         const todayPortBsPct = realCurve[baseLabels.length - 1] ?? 0;
         const todayPortRatio = rawRatiosSim[baseLabels.length - 1] ?? 1;
         const simPortBsPct = Number(((((todayPortRatio * (1 + mktPct / 100)) / baseSimPortRatio) - 1) * 100).toFixed(2));
-        realCurve.push(null);
+        realCurve.push(null, null, null);
+
+        const interp = (startVal, endVal, frac) => (startVal === null || endVal === null)
+          ? null
+          : Number((startVal + (endVal - startVal) * frac).toFixed(2));
 
         const simCurve = labels.map((_, idx) => {
           if (idx < baseLabels.length - 1) return null;
           if (idx === baseLabels.length - 1) return todayPortBsPct;
-          return simPortBsPct;
+          const step = idx - (baseLabels.length - 1);
+          return interp(todayPortBsPct, simPortBsPct, step / 3);
         });
 
         const baseIbcSim = getIbcAt(baseLabels[baseSimIdx]);
@@ -4136,7 +4145,11 @@
         });
         const todayIbcPctSim = ibcHistCurve[baseLabels.length - 1] ?? 0;
         const simIbcPct = baseIbcSim ? Number(((((lastIbcSim * (1 + mktPct / 100)) - baseIbcSim) / baseIbcSim) * 100).toFixed(2)) : null;
-        ibcHistCurve.push(simIbcPct);
+        ibcHistCurve.push(
+          interp(todayIbcPctSim, simIbcPct, 1 / 3),
+          interp(todayIbcPctSim, simIbcPct, 2 / 3),
+          simIbcPct
+        );
 
         const baseParSim = getCachedParallelRateAtDate(baseLabels[baseSimIdx]);
         const lastParSim = getCachedParallelRateAtDate(todayStr) || Number(state.macro.parallel || 0) || baseParSim;
@@ -4145,8 +4158,27 @@
           const v = getCachedParallelRateAtDate(d);
           return v ? Number((((v - baseParSim) / baseParSim) * 100).toFixed(2)) : null;
         });
+        const todayParPctSim = parHistCurve[baseLabels.length - 1] ?? 0;
         const simParPct = baseParSim && lastParSim ? Number(((((lastParSim * (1 + fxPct / 100)) - baseParSim) / baseParSim) * 100).toFixed(2)) : null;
-        parHistCurve.push(simParPct);
+        parHistCurve.push(
+          interp(todayParPctSim, simParPct, 1 / 3),
+          interp(todayParPctSim, simParPct, 2 / 3),
+          simParPct
+        );
+
+        const simBadgesEl = document.getElementById('sim-chart-badges');
+        if (simBadgesEl) {
+          simBadgesEl.innerHTML =
+            `<span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Cartera Sim: ${simPortBsPct >= 0 ? '+' : ''}${fmtNum(simPortBsPct, 1)}%</span>` +
+            (simIbcPct !== null ? `<span class="rounded-full bg-[#2563EB]/15 px-2.5 py-0.5 text-[#60A5FA]">IBC Sim: ${simIbcPct >= 0 ? '+' : ''}${fmtNum(simIbcPct, 1)}%</span>` : '') +
+            (simParPct !== null ? `<span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-400">Paralelo Sim: ${simParPct >= 0 ? '+' : ''}${fmtNum(simParPct, 1)}%</span>` : '');
+        }
+
+        const ptRadiusFn = (ctxPt) => {
+          const i = ctxPt.dataIndex;
+          if (i === baseLabels.length - 1 || i === labels.length - 1) return 4.5;
+          return 1.5;
+        };
 
         const ctx = document.getElementById('chart-projection');
         if (!ctx) return;
@@ -4156,20 +4188,20 @@
           data: {
             labels,
             datasets: [
-              { label: 'Mi Cartera Real (%)', data: realCurve, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.10)', fill: true, tension: 0.3, borderWidth: 1.75, spanGaps: true },
-              { label: 'Mi Cartera Simulada (%)', data: simCurve, borderColor: mktPct >= 0 ? '#34D399' : '#EF4444', backgroundColor: mktPct >= 0 ? 'rgba(52,211,153,0.12)' : 'rgba(239,68,68,0.10)', borderDash: [6, 4], fill: true, tension: 0.2, borderWidth: 2, pointRadius: 3 },
-              { label: 'IBC Caracas + Sim. (%)', data: ibcHistCurve, borderColor: '#2563EB', backgroundColor: 'transparent', tension: 0.3, borderWidth: 2, spanGaps: true, segment: { borderDash: ctxSeg => ctxSeg.p1DataIndex === labels.length - 1 ? [6, 4] : undefined } },
-              { label: 'Inflación / Paralelo + Sim. (%)', data: parHistCurve, borderColor: '#F59E0B', backgroundColor: 'transparent', borderDash: [5, 4], tension: 0.3, borderWidth: 2, pointRadius: 2, spanGaps: true }
+              { label: 'Mi Cartera Real (%)', data: realCurve, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.10)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: ptRadiusFn, pointHoverRadius: 5, spanGaps: true },
+              { label: 'Mi Cartera Simulada (%)', data: simCurve, borderColor: mktPct >= 0 ? '#059669' : '#EF4444', backgroundColor: mktPct >= 0 ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.10)', borderDash: [6, 4], fill: true, tension: 0.25, borderWidth: 2.4, pointRadius: ptRadiusFn, pointHoverRadius: 6 },
+              { label: 'IBC Caracas + Sim. (%)', data: ibcHistCurve, borderColor: '#2563EB', backgroundColor: 'transparent', tension: 0.3, borderWidth: 2, pointRadius: ptRadiusFn, pointHoverRadius: 5, spanGaps: true, segment: { borderDash: ctxSeg => ctxSeg.p1DataIndex >= baseLabels.length ? [6, 4] : undefined } },
+              { label: 'Inflación / Paralelo + Sim. (%)', data: parHistCurve, borderColor: '#F59E0B', backgroundColor: 'transparent', borderDash: [5, 4], tension: 0.3, borderWidth: 2, pointRadius: ptRadiusFn, pointHoverRadius: 5, spanGaps: true }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
+            plugins: { legend: { labels: { boxWidth: 14, padding: 12, color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11, weight: '600' } } } },
             scales: {
-              x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
-              y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+              x: { ticks: { maxTicksLimit: 9, maxRotation: 25, color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.06)' } },
+              y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.08)' } }
             }
           }
         });
@@ -6578,7 +6610,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.2'
+              version: 'v1.7.3'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
