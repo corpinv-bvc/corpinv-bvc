@@ -363,6 +363,18 @@
         background-color: #0f172a;
         box-shadow: 2px 0 8px -2px rgba(0, 0, 0, 0.45);
       }
+      .sticky-thead th {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background-color: #ffffff;
+      }
+      html.dark .sticky-thead th {
+        background-color: #0f172a;
+      }
+      .sticky-thead th.sticky-col-symbol {
+        z-index: 30;
+      }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -705,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.8</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.9</span>
               </div>
             </div>
           </div>
@@ -1810,14 +1822,11 @@
       <div id="cierre-table-card" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Resumen por Título (Mercado BVC)</h3>
-          <div class="flex items-center gap-2">
-            <input id="cierre-search-table" type="search" placeholder="Filtrar tabla..." class="w-40 sm:w-52 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none" />
-            <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
-          </div>
+          <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
         </div>
-        <div class="overflow-x-auto">
+        <div class="max-h-[70vh] overflow-auto">
           <table class="w-full min-w-[640px] text-left text-xs">
-            <thead>
+            <thead class="sticky-thead">
               <tr class="border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 <th class="sticky-col-symbol py-2 pr-3 pl-1">Símbolo</th>
                 <th class="py-2 pr-2">Título</th>
@@ -5333,7 +5342,7 @@
         }
 
         const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
-        const q = normTxt(document.getElementById('cierre-search')?.value || document.getElementById('cierre-search-table')?.value || '');
+        const q = normTxt(document.getElementById('cierre-search')?.value || '');
         const sorted = [...rows]
           .filter(r => !q || normTxt(r.ticker).includes(q) || normTxt(KNOWN_NAMES[r.ticker] || '').includes(q))
           .sort((a, b) => (b.volume_bs - a.volume_bs) || (b.price_bs - a.price_bs));
@@ -5397,14 +5406,7 @@
         }).join('');
       }
 
-      ['cierre-search', 'cierre-search-table'].forEach(id => {
-        document.getElementById(id)?.addEventListener('input', (e) => {
-          const otherId = id === 'cierre-search' ? 'cierre-search-table' : 'cierre-search';
-          const other = document.getElementById(otherId);
-          if (other && other.value !== e.target.value) other.value = e.target.value;
-          renderCierreBvc();
-        });
-      });
+      document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
 
 
       const THEME_KEY = 'corpinv_bvc_theme_v1';
@@ -6240,7 +6242,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.6.8'
+              version: 'v1.6.9'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
