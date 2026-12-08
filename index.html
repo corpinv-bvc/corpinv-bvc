@@ -486,20 +486,20 @@
     </div>
   </div>
 
-  <!-- Supabase Cloud Auth Modal -->
-  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-    <div class="glass-card w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
+  <!-- Supabase Cloud Auth Modal (Acceso Obligatorio: Iniciar Sesión / Crear Cuenta) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-md overflow-y-auto">
+    <div class="glass-card w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-extrabold text-white">CORPINV.BVC · Acceso en la Nube</h2>
-          <p class="text-xs text-slate-400">Inicia sesión o regístrate para sincronizar tu cartera entre dispositivos</p>
+          <h2 class="text-lg font-extrabold text-white">PORTAFOLIO.BVC · Acceso</h2>
+          <p class="text-xs text-slate-400">Inicia sesión o crea tu cuenta gratis (30 días PRO incluidos)</p>
         </div>
-        <button id="btn-close-auth" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
+        <button id="btn-close-auth" type="button" class="hidden rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
           <i data-lucide="x" class="h-5 w-5"></i>
         </button>
       </div>
 
-      <details class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs">
+      <details class="hidden rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs">
         <summary class="cursor-pointer font-semibold text-sky-300">Configurar Supabase (Project URL y Anon Key)</summary>
         <div class="mt-3 space-y-2">
           <div>
@@ -516,27 +516,24 @@
         </div>
       </details>
 
-      <form id="auth-logged-out-box" class="space-y-3" onsubmit="return false;">
-        <button id="btn-auth-google" type="button" class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-600 bg-white px-3 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-slate-100">
-          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-          </svg>
-          <span>Continuar con Google</span>
+      <!-- Tabs: Iniciar Sesión vs Registrarse -->
+      <div id="auth-mode-tabs" class="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+        <button id="btn-auth-tab-signin" type="button" class="rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition">
+          Iniciar Sesión
         </button>
-        <div class="relative flex items-center py-0.5">
-          <div class="flex-grow border-t border-slate-700/80"></div>
-          <span class="mx-2.5 shrink text-[10px] font-semibold uppercase tracking-wider text-slate-400">o con tu correo</span>
-          <div class="flex-grow border-t border-slate-700/80"></div>
-        </div>
+        <button id="btn-auth-tab-signup" type="button" class="rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition">
+          Registrarse
+        </button>
+      </div>
+
+      <!-- Form 1: Iniciar Sesión -->
+      <form id="auth-logged-out-box" class="space-y-3" onsubmit="return false;">
         <div>
           <label class="block text-xs font-medium text-slate-300">Correo electrónico</label>
           <input id="auth-email" type="email" autocomplete="email" placeholder="tu@correo.com" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-300">Contraseña (mín. 6 caracteres)</label>
+          <label class="block text-xs font-medium text-slate-300">Contraseña</label>
           <div class="relative mt-1">
             <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-3 pr-9 text-xs text-white focus:border-[#10B981] focus:outline-none" />
             <button id="btn-toggle-auth-pass" type="button" title="Ver u ocultar contraseña" class="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-white">
@@ -547,24 +544,58 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300 select-none">
             <input id="auth-remember" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-[#10B981]" />
-            <span>Recordar usuario y contraseña</span>
+            <span>Recordar correo y clave</span>
           </label>
           <button id="btn-auth-forgot" type="button" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300 hover:underline">
             ¿Olvidaste tu contraseña?
           </button>
         </div>
         <div id="auth-inline-msg" class="hidden rounded-lg border px-3 py-2 text-xs font-medium"></div>
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-auth-signin" type="button" class="rounded-xl bg-[#10B981] py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
-            Iniciar Sesión
-          </button>
-          <button id="btn-auth-signup" type="button" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-[#10B981] hover:bg-emerald-500/25">
-            Registrarse
-          </button>
-        </div>
-        <button id="btn-auth-local" type="button" class="w-full rounded-xl border border-slate-700 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">
-          Continuar sin cuenta (Modo Local)
+        <button id="btn-auth-signin" type="button" class="w-full rounded-xl bg-[#10B981] py-2.5 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400">
+          Iniciar Sesión
         </button>
+        <p class="text-center text-[11px] text-slate-400">
+          ¿Eres nuevo?
+          <button id="btn-go-signup-link" type="button" class="font-bold text-sky-400 hover:underline">Crea tu cuenta aquí</button>
+        </p>
+      </form>
+
+      <!-- Form 2: Registrarse (Página separada dentro del modal) -->
+      <form id="auth-signup-box" class="hidden space-y-3" onsubmit="return false;">
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Nombre de usuario</label>
+          <input id="auth-signup-username" type="text" maxlength="40" autocomplete="name" placeholder="Ej. Pedro Dallar" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Correo electrónico</label>
+          <input id="auth-signup-email" type="email" autocomplete="email" placeholder="tu@correo.com" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Contraseña (mín. 6 caracteres)</label>
+          <div class="relative mt-1">
+            <input id="auth-signup-password" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-3 pr-9 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+            <button id="btn-toggle-signup-pass" type="button" title="Ver u ocultar contraseña" class="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-white">
+              <i id="icon-signup-eye" data-lucide="eye" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300">Repetir contraseña</label>
+          <div class="relative mt-1">
+            <input id="auth-signup-password2" type="password" autocomplete="new-password" placeholder="Escribe la misma contraseña" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-3 pr-9 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+            <button id="btn-toggle-signup-pass2" type="button" title="Ver u ocultar contraseña" class="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-white">
+              <i id="icon-signup-eye2" data-lucide="eye" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="auth-signup-msg" class="hidden rounded-lg border px-3 py-2 text-xs font-medium"></div>
+        <button id="btn-auth-signup" type="button" class="w-full rounded-xl bg-[#10B981] py-2.5 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400">
+          Crear Cuenta Gratis (30 días PRO)
+        </button>
+        <p class="text-center text-[11px] text-slate-400">
+          ¿Ya tienes cuenta?
+          <button id="btn-go-signin-link" type="button" class="font-bold text-sky-400 hover:underline">Inicia sesión aquí</button>
+        </p>
       </form>
 
       <form id="auth-recovery-box" class="hidden space-y-3 rounded-xl border border-sky-500/35 bg-sky-500/10 p-4" onsubmit="return false;">
@@ -573,7 +604,7 @@
           <p class="mt-0.5 text-[11px] text-slate-300">Escribe tu nueva contraseña (mínimo 6 caracteres) para recuperar tu cuenta.</p>
         </div>
         <div class="relative">
-          <input id="auth-new-password" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mín. 6 caracteres)" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-3 pr-9 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          <input id="auth-new-password" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mín. 6)" class="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-3 pr-9 text-xs text-white focus:border-sky-500 focus:outline-none" />
           <button id="btn-toggle-new-pass" type="button" title="Ver u ocultar contraseña" class="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-white">
             <i id="icon-new-eye" data-lucide="eye" class="h-4 w-4"></i>
           </button>
@@ -588,7 +619,6 @@
           </button>
         </div>
       </form>
-
       <div id="auth-logged-in-box" class="hidden space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
         <p class="text-xs text-slate-200">Sesión activa como: <strong id="auth-user-email" class="text-[#10B981]"></strong></p>
         <div class="flex gap-2">
@@ -608,7 +638,7 @@
     <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.7.8</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.7.9</span>
           <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
           <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
         </div>
@@ -619,9 +649,10 @@
 
       <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
-          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.8</div>
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.9</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-200">
-            <li><strong>Acceso con Google (1 clic):</strong> Nuevo botón <em>Continuar con Google</em> en el inicio de sesión y optimización SEO para <strong>portafoliobvc.com</strong>.</li>
+            <li><strong>Registro dedicado y acceso obligatorio:</strong> Pestaña separada para <em>Registrarse</em> (con nombre de usuario y repetir contraseña) e inicio de sesión requerido para usar la plataforma.</li>
+            <li><strong>Menú más limpio y Dividendos integrados:</strong> Se integraron <em>Dividendos y Splits</em> dentro de <em>Inversión &amp; Órdenes</em>, se optimizó el encabezado lateral y se eliminó el scroll interno de la pizarra BVC.</li>
             <li><strong>Nuevo dominio oficial y logo minimalista:</strong> Bienvenidos a <strong>portafoliobvc.com</strong>, con nuevo ícono circular minimalista listo para Google y tu pantalla de inicio.</li>
             <li><strong>Botón de versión interactivo:</strong> Toca el número en rojo para ver siempre qué trae la actualización y qué se quitó.</li>
             <li><strong>Gráficas más limpias (quincenales):</strong> En <em>Mi Inversión vs. IBC</em> y <em>Simular Mercado</em>, las fechas con más de 1 semana de antigüedad se muestran 1 vez cada 15 días (en <em>Todo</em> ves todos los puntos).</li>
@@ -875,15 +906,14 @@
       <div class="flex-1 overflow-y-auto flex flex-col gap-2 p-3.5">
         <!-- Brand & Collapse Toggle -->
         <div class="sidebar-brand-wrap flex items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-          <div class="flex items-center gap-2.5 overflow-hidden">
-            <img src="./icon-192.png" alt="Portafolio BVC" class="h-10 w-10 shrink-0 rounded-full object-contain ring-1 ring-slate-700/70" />
-            <div class="sidebar-brand-text min-w-0">
-              <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <div class="mt-0.5 flex items-center gap-1.5">
-                <span class="text-[10px] text-slate-400">by CORPINV · Análisis BVC</span>
-                <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.8</button>
-                <span id="lbl-version-hint" onclick="document.getElementById('btn-version-changelog')?.click()" class="sidebar-label cursor-pointer text-[9px] font-bold text-rose-400 hover:underline">← Dale clic</span>
-              </div>
+          <div class="sidebar-brand-text min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.9</button>
+            </div>
+            <div class="mt-0.5 flex items-center gap-1.5">
+              <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
+              <span id="lbl-version-hint" onclick="document.getElementById('btn-version-changelog')?.click()" class="sidebar-label shrink-0 cursor-pointer text-[9px] font-bold text-rose-400 hover:underline">← Novedades</span>
             </div>
           </div>
           <button id="btn-toggle-sidebar" type="button" title="Contraer o cerrar menú" class="inline-flex rounded-lg border border-slate-700/80 bg-slate-900/80 p-1.5 text-slate-300 transition hover:border-[#2563EB]/60 hover:text-[#60A5FA]">
@@ -923,10 +953,6 @@
           <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Simular Mercado</span>
-          </button>
-          <button data-tab="dividendos" title="Dividendos y Splits" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-            <i data-lucide="layers" class="h-4 w-4 shrink-0"></i>
-            <span class="sidebar-label truncate">Dividendos y Splits</span>
           </button>
           <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
@@ -1462,26 +1488,9 @@
             <div id="calc-output" class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300"></div>
           </div>
 
-          <!-- Conversor Multi-Moneda Instantáneo -->
-          <div class="border-t border-slate-800 pt-4 space-y-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Conversor Multi-Moneda</h3>
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] text-slate-400">Bolívares (Bs.)</label>
-                <input id="conv-bs" type="number" step="1" min="0" placeholder="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400">$ BCV</label>
-                <input id="conv-bcv" type="number" step="0.01" min="0" placeholder="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-emerald-300 focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-[10px] text-amber-400">$ Paralelo</label>
-                <input id="conv-par" type="number" step="0.01" min="0" placeholder="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none" />
-              </div>
-            </div>
-          
           <!-- Projected 6-Month Inflation Widget -->
-          <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-2.5">
+          <div class="border-t border-slate-800 pt-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-white">Inflación Proyectada (6 Meses)</span>
               <span class="text-[10px] font-semibold text-amber-300">Poder Adquisitivo</span>
@@ -1565,6 +1574,62 @@
           </div>
         </div>
       </div>
+
+      <!-- Dividendos y Splits integrados en Inversión & Órdenes -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div class="glass-card rounded-2xl p-5 lg:col-span-12 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Registro de Dividendos (Efectivo o Acciones)</h2>
+            <p class="text-xs text-slate-400">Registra dividendos en Bs. o nuevas acciones recibidas sin costo adicional</p>
+          </div>
+          <form id="dividend-form" class="grid grid-cols-1 gap-2.5 sm:grid-cols-5">
+            <select id="div-mode" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white focus:outline-none">
+              <option value="CASH">Efectivo (Bs.)</option>
+              <option value="SHARES">En Acciones</option>
+            </select>
+            <select id="div-ticker" required class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white focus:outline-none"></select>
+            <input id="div-amount" type="number" step="0.01" min="0.01" required placeholder="Monto Bs." class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:outline-none" />
+            <input id="div-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:outline-none" />
+            <button type="submit" class="rounded-lg bg-[#10B981] px-3 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
+              Registrar
+            </button>
+          </form>
+          <div id="dividends-summary" class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2">
+            <span class="text-[11px] text-slate-300">¿Sumar dividendos en efectivo a tu presupuesto de compra?</span>
+            <button id="btn-div-add-capital" type="button" class="rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-emerald-400">
+              + Sumar al Capital
+            </button>
+          </div>
+          <div id="dividends-list" class="max-h-40 space-y-1.5 overflow-y-auto text-xs"></div>
+        </div>
+
+        <!-- Split & Reverse Split Card -->
+        <div class="glass-card rounded-2xl p-5 lg:col-span-12 space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Eventos Corporativos: Split y Split Inverso</h2>
+            <p class="text-xs text-slate-400">Multiplica tus títulos y divide el precio (Split), o agrupa títulos y multiplica el precio (Split Inverso) sin alterar tu capital invertido</p>
+          </div>
+          <form id="split-form" class="grid grid-cols-1 gap-3 sm:grid-cols-6">
+            <select id="split-type" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none">
+              <option value="SPLIT">Split (Multiplica)</option>
+              <option value="REVERSE_SPLIT">Split Inverso (Agrupa)</option>
+            </select>
+            <select id="split-ticker" required class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none"></select>
+            <div class="sm:col-span-2 flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5">
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">Proporción:</span>
+              <input id="split-ratio-new" type="number" step="any" min="0.0001" value="2" required title="Acciones nuevas" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
+              <span class="text-xs font-bold text-slate-400">:</span>
+              <input id="split-ratio-old" type="number" step="any" min="0.0001" value="1" required title="Por cada X anteriores" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
+            </div>
+            <input id="split-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none" />
+            <button type="submit" class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-400">
+              Aplicar Split
+            </button>
+          </form>
+          <p id="split-preview" class="text-[11px] text-slate-400">Proporción 2:1 → Recibes 2 acciones nuevas por cada 1 acción anterior.</p>
+        </div>
+</div>
     </section>
 
     <!-- TAB 3: SIMULAR MERCADO SOBRE TU CARTERA + VS -->
@@ -1828,63 +1893,6 @@
       </div>
     </section>
 
-    <!-- TAB 4: DIVIDENDOS & SEGUIMIENTO IBC -->
-    <section id="tab-dividendos" class="tab-panel mt-6 hidden space-y-6">
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div class="glass-card rounded-2xl p-5 lg:col-span-12 space-y-4">
-          <div>
-            <h2 class="text-base font-bold text-white">Registro de Dividendos (Efectivo o Acciones)</h2>
-            <p class="text-xs text-slate-400">Registra dividendos en Bs. o nuevas acciones recibidas sin costo adicional</p>
-          </div>
-          <form id="dividend-form" class="grid grid-cols-1 gap-2.5 sm:grid-cols-5">
-            <select id="div-mode" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white focus:outline-none">
-              <option value="CASH">Efectivo (Bs.)</option>
-              <option value="SHARES">En Acciones</option>
-            </select>
-            <select id="div-ticker" required class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-white focus:outline-none"></select>
-            <input id="div-amount" type="number" step="0.01" min="0.01" required placeholder="Monto Bs." class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:outline-none" />
-            <input id="div-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white focus:outline-none" />
-            <button type="submit" class="rounded-lg bg-[#10B981] px-3 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
-              Registrar
-            </button>
-          </form>
-          <div id="dividends-summary" class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-xs text-slate-300"></div>
-          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3 py-2">
-            <span class="text-[11px] text-slate-300">¿Sumar dividendos en efectivo a tu presupuesto de compra?</span>
-            <button id="btn-div-add-capital" type="button" class="rounded-lg bg-[#10B981] px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-emerald-400">
-              + Sumar al Capital
-            </button>
-          </div>
-          <div id="dividends-list" class="max-h-40 space-y-1.5 overflow-y-auto text-xs"></div>
-        </div>
-
-        <!-- Split & Reverse Split Card -->
-        <div class="glass-card rounded-2xl p-5 lg:col-span-12 space-y-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Eventos Corporativos: Split y Split Inverso</h2>
-            <p class="text-xs text-slate-400">Multiplica tus títulos y divide el precio (Split), o agrupa títulos y multiplica el precio (Split Inverso) sin alterar tu capital invertido</p>
-          </div>
-          <form id="split-form" class="grid grid-cols-1 gap-3 sm:grid-cols-6">
-            <select id="split-type" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none">
-              <option value="SPLIT">Split (Multiplica)</option>
-              <option value="REVERSE_SPLIT">Split Inverso (Agrupa)</option>
-            </select>
-            <select id="split-ticker" required class="bvc-ticker-select rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none"></select>
-            <div class="sm:col-span-2 flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5">
-              <span class="text-[11px] text-slate-400 whitespace-nowrap">Proporción:</span>
-              <input id="split-ratio-new" type="number" step="any" min="0.0001" value="2" required title="Acciones nuevas" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
-              <span class="text-xs font-bold text-slate-400">:</span>
-              <input id="split-ratio-old" type="number" step="any" min="0.0001" value="1" required title="Por cada X anteriores" class="w-14 rounded bg-slate-800 px-2 py-1 text-center text-xs font-bold text-white focus:outline-none" />
-            </div>
-            <input id="split-date" type="date" required class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:outline-none" />
-            <button type="submit" class="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-amber-950 hover:bg-amber-400">
-              Aplicar Split
-            </button>
-          </form>
-          <p id="split-preview" class="text-[11px] text-slate-400">Proporción 2:1 → Recibes 2 acciones nuevas por cada 1 acción anterior.</p>
-        </div>
-</div>
-    </section>
     <!-- TAB 5: NOTICIAS BVC & ALERTAS TELEGRAM -->
     <section id="tab-noticias" class="tab-panel mt-6 hidden space-y-6">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -2017,7 +2025,7 @@
             <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
           </div>
         </div>
-        <div class="max-h-[70vh] overflow-auto">
+        <div class="overflow-x-auto">
           <table class="w-full min-w-[640px] text-left text-xs">
             <thead class="sticky-thead">
               <tr class="border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -2478,36 +2486,6 @@
               window._sbRecoveryRefresh = hRefresh || null;
               try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
               setTimeout(() => openRecoveryModeUI(), 150);
-            } else if (hToken && cfg.url && cfg.key) {
-              try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-              (async () => {
-                try {
-                  const uRes = await fetch(`${cfg.url}/auth/v1/user`, {
-                    headers: { 'apikey': cfg.key, 'Authorization': `Bearer ${hToken}` }
-                  });
-                  if (uRes.ok) {
-                    const uData = await uRes.json();
-                    if (uData && uData.id) {
-                      sbUser = uData;
-                      sbToken = hToken;
-                      sbRefreshToken = hRefresh || null;
-                      try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
-                      updateAuthUI();
-                      await pullFromCloud(true);
-                      if (typeof loadUserSubscription === 'function') await loadUserSubscription();
-                      closeAuthModal();
-                      showToast('¡Sesión iniciada con Google!');
-                      if (uData.created_at && (Date.now() - new Date(uData.created_at).getTime()) < 120000) {
-                        fetch(`${cfg.url}/functions/v1/telegram`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json', 'apikey': cfg.key, 'Authorization': `Bearer ${hToken}` },
-                          body: JSON.stringify({ trigger: 'new_user', email: uData.email || 'Google OAuth' })
-                        }).catch(() => {});
-                      }
-                    }
-                  }
-                } catch (e) {}
-              })();
             }
           }
         } catch (e) {}
@@ -2644,7 +2622,7 @@
         const loggedIn = document.getElementById('auth-logged-in-box');
         const emailEl = document.getElementById('auth-user-email');
         if (sbUser) {
-          const shortName = (sbUser.email || 'Usuario').split('@')[0];
+          const shortName = (sbUser.user_metadata && (sbUser.user_metadata.username || sbUser.user_metadata.full_name)) || (sbUser.email || 'Usuario').split('@')[0];
           lbl.textContent = shortName;
           if (lblMob) lblMob.textContent = shortName;
           loggedOut.classList.add('hidden');
@@ -5190,22 +5168,59 @@
         });
       });
 
-      const openAuthModal = () => {
+      function switchAuthTab(tab) {
+        const isSignup = tab === 'signup';
+        const tabIn = document.getElementById('btn-auth-tab-signin');
+        const tabUp = document.getElementById('btn-auth-tab-signup');
+        const boxIn = document.getElementById('auth-logged-out-box');
+        const boxUp = document.getElementById('auth-signup-box');
+        if (!sbUser) {
+          boxIn?.classList.toggle('hidden', isSignup);
+          boxUp?.classList.toggle('hidden', !isSignup);
+        }
+        if (tabIn && tabUp) {
+          tabIn.className = isSignup
+            ? 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition'
+            : 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition';
+          tabUp.className = isSignup
+            ? 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition'
+            : 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition';
+        }
+      }
+
+      const openAuthModal = (defaultTab = 'signin') => {
         const m = document.getElementById('auth-modal');
+        updateAuthUI();
+        const closeBtn = document.getElementById('btn-close-auth');
+        const tabsEl = document.getElementById('auth-mode-tabs');
+        const boxUp = document.getElementById('auth-signup-box');
+        if (sbUser) {
+          closeBtn?.classList.remove('hidden');
+          tabsEl?.classList.add('hidden');
+          boxUp?.classList.add('hidden');
+        } else {
+          closeBtn?.classList.add('hidden');
+          tabsEl?.classList.remove('hidden');
+          switchAuthTab(defaultTab);
+        }
+        if (typeof loadSavedLoginFields === 'function') loadSavedLoginFields();
         m.classList.remove('hidden');
         m.classList.add('flex');
-        updateAuthUI();
         if (window.lucide) lucide.createIcons();
       };
       const closeAuthModal = () => {
+        if (!sbUser && !window._sbRecoveryToken) return;
         const m = document.getElementById('auth-modal');
         m.classList.add('hidden');
         m.classList.remove('flex');
       };
-      document.getElementById('btn-auth-open').addEventListener('click', openAuthModal);
-      document.getElementById('btn-auth-mobile').addEventListener('click', openAuthModal);
+      document.getElementById('btn-auth-open').addEventListener('click', () => openAuthModal('signin'));
+      document.getElementById('btn-auth-mobile').addEventListener('click', () => openAuthModal('signin'));
       document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
-      document.getElementById('btn-auth-local').addEventListener('click', closeAuthModal);
+      document.getElementById('btn-auth-tab-signin')?.addEventListener('click', () => switchAuthTab('signin'));
+      document.getElementById('btn-auth-tab-signup')?.addEventListener('click', () => switchAuthTab('signup'));
+      document.getElementById('btn-go-signup-link')?.addEventListener('click', () => switchAuthTab('signup'));
+      document.getElementById('btn-go-signin-link')?.addEventListener('click', () => switchAuthTab('signin'));
 
       document.getElementById('btn-save-sb-cfg').addEventListener('click', () => {
         const url = document.getElementById('sb-url').value.trim();
@@ -5369,17 +5384,6 @@
         }
       });
 
-      document.getElementById('btn-auth-google')?.addEventListener('click', () => {
-        const cfg = getSbConfig();
-        if (!cfg.url || !cfg.key) {
-          setAuthInlineMsg('Primero configura tu Project URL y Anon Key de Supabase.', 'error');
-          return;
-        }
-        const redirectTo = window.location.origin + window.location.pathname;
-        setAuthInlineMsg('Redirigiendo a Google...', 'info');
-        window.location.href = `${cfg.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
-      });
-
       document.getElementById('btn-auth-signin').addEventListener('click', async () => {
         const cfg = getSbConfig();
         if (!cfg.url || !cfg.key) {
@@ -5414,34 +5418,84 @@
           await pullFromCloud();
           if (typeof loadUserSubscription === 'function') await loadUserSubscription();
           closeAuthModal();
+          if (!state.mode) openModeModal(false);
           showToast('¡Sesión iniciada!');
         } catch (e) {
           setAuthInlineMsg('No se pudo conectar con Supabase. Revisa tu conexión o VPN.', 'error');
         }
       });
 
+      function bindEyeToggle(btnId, inputId, iconId) {
+        document.getElementById(btnId)?.addEventListener('click', () => {
+          const inp = document.getElementById(inputId);
+          const ic = document.getElementById(iconId);
+          if (!inp) return;
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          if (ic) {
+            ic.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+            if (window.lucide) lucide.createIcons();
+          }
+        });
+      }
+      bindEyeToggle('btn-toggle-signup-pass', 'auth-signup-password', 'icon-signup-eye');
+      bindEyeToggle('btn-toggle-signup-pass2', 'auth-signup-password2', 'icon-signup-eye2');
+
+      function setSignupInlineMsg(msg, type) {
+        const box = document.getElementById('auth-signup-msg');
+        if (!box) return;
+        if (!msg) {
+          box.classList.add('hidden');
+          box.textContent = '';
+          return;
+        }
+        box.textContent = msg;
+        box.className = 'rounded-lg border px-3 py-2 text-xs font-medium ' + (
+          type === 'error'
+            ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+            : type === 'ok'
+              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+              : 'border-sky-500/40 bg-sky-500/15 text-sky-200'
+        );
+        box.classList.remove('hidden');
+      }
+
       document.getElementById('btn-auth-signup').addEventListener('click', async () => {
         const cfg = getSbConfig();
         if (!cfg.url || !cfg.key) {
-          setAuthInlineMsg('Primero configura tu Project URL y Anon Key de Supabase.', 'error');
+          setSignupInlineMsg('Primero configura tu Project URL y Anon Key de Supabase.', 'error');
           return;
         }
-        const email = document.getElementById('auth-email').value.trim().toLowerCase();
-        const password = document.getElementById('auth-password').value;
-        if (!email || password.length < 6) {
-          setAuthInlineMsg('Ingresa correo válido y contraseña de al menos 6 caracteres.', 'error');
+        const username = (document.getElementById('auth-signup-username')?.value || '').trim();
+        const email = (document.getElementById('auth-signup-email')?.value || '').trim().toLowerCase();
+        const password = document.getElementById('auth-signup-password')?.value || '';
+        const password2 = document.getElementById('auth-signup-password2')?.value || '';
+        if (username.length < 2) {
+          setSignupInlineMsg('Escribe tu nombre de usuario (mínimo 2 caracteres).', 'error');
           return;
         }
-        setAuthInlineMsg('Creando cuenta...', 'info');
+        if (!email || !email.includes('@')) {
+          setSignupInlineMsg('Ingresa un correo electrónico válido.', 'error');
+          return;
+        }
+        if (password.length < 6) {
+          setSignupInlineMsg('La contraseña debe tener al menos 6 caracteres.', 'error');
+          return;
+        }
+        if (password !== password2) {
+          setSignupInlineMsg('Las contraseñas no coinciden. Verifica e intenta de nuevo.', 'error');
+          return;
+        }
+        setSignupInlineMsg('Creando cuenta...', 'info');
         try {
           const res = await fetch(`${cfg.url}/auth/v1/signup`, {
             method: 'POST',
             headers: { 'apikey': cfg.key, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
+            body: JSON.stringify({ email, password, data: { username, full_name: username } })
           });
           const data = await res.json();
           if (!res.ok) {
-            setAuthInlineMsg(data.error_description || data.msg || data.message || 'No se pudo crear la cuenta.', 'error');
+            setSignupInlineMsg(formatAuthErrorMsg(data.error_description || data.msg || data.message || 'No se pudo crear la cuenta.'), 'error');
             return;
           }
           fetch(`${cfg.url}/functions/v1/telegram`, {
@@ -5451,7 +5505,7 @@
               'apikey': cfg.key,
               'Authorization': `Bearer ${data.access_token || cfg.key}`
             },
-            body: JSON.stringify({ trigger: 'new_user', email })
+            body: JSON.stringify({ trigger: 'new_user', email: `${username} <${email}>` })
           }).catch(() => {});
           if (data.access_token && data.user) {
             persistSavedLoginFields(email, password);
@@ -5459,18 +5513,18 @@
             sbToken = data.access_token;
             sbRefreshToken = data.refresh_token || null;
             try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
-            setAuthInlineMsg('', '');
+            setSignupInlineMsg('', '');
             updateAuthUI();
             await pushToCloud();
             if (typeof loadUserSubscription === 'function') await loadUserSubscription();
             closeAuthModal();
-            showToast('¡Cuenta creada y sesión iniciada!');
+            if (!state.mode) openModeModal(false);
+            showToast(`¡Bienvenido, ${username}! Tienes 30 días PRO gratis.`);
           } else {
-            setAuthInlineMsg('Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.', 'ok');
-            showToast('Cuenta creada. Revisa tu correo.');
+            setSignupInlineMsg('Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.', 'ok');
           }
         } catch (e) {
-          setAuthInlineMsg('Error de red al conectar con Supabase. Revisa tu conexión o VPN.', 'error');
+          setSignupInlineMsg('No se pudo conectar con Supabase. Revisa tu conexión o VPN.', 'error');
         }
       });
 
@@ -7028,7 +7082,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.7.8';
+      const CURRENT_APP_VER = 'v1.7.9';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
@@ -7099,7 +7153,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.8'
+              version: 'v1.7.9'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
@@ -7280,7 +7334,9 @@
       document.getElementById('split-date').value = today;
       document.getElementById('div-date').value = today;
       renderAll();
-      if (!state.mode) {
+      if (!sbUser && !window._sbRecoveryToken) {
+        openAuthModal('signin');
+      } else if (!state.mode && !window._sbRecoveryToken) {
         openModeModal(false);
       }
     })();
