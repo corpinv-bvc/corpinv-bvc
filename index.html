@@ -717,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.6.10</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.0</span>
               </div>
             </div>
           </div>
@@ -1921,6 +1921,14 @@
         holdings: [],
         trades: [],
         snapshots: [
+          { date: '2026-06-09', ibc: 5562.90, portfolioBs: 0 },
+          { date: '2026-06-19', ibc: 5601.96, portfolioBs: 0 },
+          { date: '2026-06-23', ibc: 5727.00, portfolioBs: 0 },
+          { date: '2026-06-30', ibc: 5478.02, portfolioBs: 0 },
+          { date: '2026-07-31', ibc: 5134.46, portfolioBs: 0 },
+          { date: '2026-08-31', ibc: 5588.28, portfolioBs: 0 },
+          { date: '2026-09-22', ibc: 7247.61, portfolioBs: 0 },
+          { date: '2026-09-30', ibc: 7257.00, portfolioBs: 0 },
           { date: '2026-10-13', ibc: 9385.56, portfolioBs: 0 },
           { date: '2026-10-16', ibc: 9907.90, portfolioBs: 0 },
           { date: '2026-10-30', ibc: 8483.27, portfolioBs: 0 },
@@ -3515,103 +3523,145 @@
         const todayStr = getLocalTodayStr();
         const live = computePortfolio();
 
-        // 1. Reunir cierres del IBC por fecha
-        const ibcByDate = new Map();
+        // 1. Cierres históricos oficiales del IBC (junio - noviembre 2026) + snapshots guardados
+        const IBC_SEED = {
+          '2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
+          '2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
+          '2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
+          '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-22': 7247.61,
+          '2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
+          '2026-10-13': 9385.56, '2026-10-16': 9907.90, '2026-10-30': 8483.27,
+          '2026-11-06': 8351.09, '2026-11-13': 8745.52, '2026-11-17': 9009.34,
+          '2026-11-20': 9157.61, '2026-11-25': 9584.94, '2026-11-26': 9667.93
+        };
+        const ibcByDate = new Map(Object.entries(IBC_SEED));
         state.snapshots.forEach(s => {
           if (s?.date && Number(s.ibc) >= 1000) ibcByDate.set(s.date, Number(s.ibc));
         });
-        if (!ibcByDate.has(todayStr) && Number(state.macro.ibc) >= 1000) {
+        if (Number(state.macro.ibc) >= 1000) {
           ibcByDate.set(todayStr, Number(state.macro.ibc));
         }
 
-        // 2. Incluir fechas reales de compras/operaciones (desde la primera compra, ej. mes 6) + hitos mensuales intermedios
-        const dateSet = new Set(ibcByDate.keys());
+        // 2. Fechas reales de operaciones + hitos mensuales + snapshots IBC
         const validTrades = (state.trades || [])
-          .filter(t => t && t.date && t.date <= todayStr && (t.type === 'BUY' || t.type === 'SELL' || t.type === 'STOCK_DIV'))
+          .filter(t => t && t.date && t.date <= todayStr)
           .sort((a, b) => a.date.localeCompare(b.date));
-        validTrades.forEach(t => dateSet.add(t.date));
-
         const firstTradeDate = validTrades.length > 0 ? validTrades[0].date : null;
-        const firstIbcDate = Array.from(ibcByDate.keys()).sort()[0] || todayStr;
-        if (firstTradeDate && firstTradeDate < firstIbcDate) {
-          const cur = new Date(firstTradeDate + 'T00:00:00');
-          cur.setDate(1);
-          cur.setMonth(cur.getMonth() + 1);
-          const limit = new Date(firstIbcDate + 'T00:00:00');
-          while (cur < limit) {
-            dateSet.add(cur.toISOString().slice(0, 10));
-            cur.setMonth(cur.getMonth() + 1);
-          }
-        }
+
+        const dateSet = new Set();
+        ibcByDate.forEach((_, d) => {
+          if (!firstTradeDate || d >= firstTradeDate) dateSet.add(d);
+        });
+        validTrades.forEach(t => dateSet.add(t.date));
         dateSet.add(todayStr);
 
         const allDates = Array.from(dateSet).sort();
         if (allDates.length === 0) return;
 
-        // 3. Reconstruir valor de cartera en cada fecha (para fechas previas al primer snapshot IBC, valorar con el último precio pactado conocido)
-        const computeAtDateHistorical = (dateStr) => {
+        // 3. Reconstrucción de cartera sin saltos falsos por depósitos nuevos:
+        //    Cada lote comprado en fecha t.date progresa suavemente desde su precio de compra hasta el precio vivo de hoy.
+        const curPrices = {};
+        state.holdings.forEach(h => { curPrices[h.ticker] = Number(h.currentPrice || 0); });
+        const todayMs = new Date(todayStr + 'T00:00:00').getTime();
+
+        const computeAtDateSmooth = (dateStr) => {
           if (dateStr === todayStr && live.totalCurrentBs > 0) {
             return { currentBs: live.totalCurrentBs, investedBs: live.totalInvestedBs };
           }
-          if (dateStr >= firstIbcDate) {
-            return computePortfolioStatsAtDate(dateStr);
-          }
-          const ordered = (state.trades || [])
-            .map((t, idx) => ({ t, idx }))
-            .sort((a, b) => a.t.date.localeCompare(b.t.date) || a.idx - b.idx)
-            .map(x => x.t);
-          const shMap = {}, invMap = {}, lastP = {};
-          ordered.forEach(t => {
-            if (t.date > dateStr) return;
+          const dMs = new Date(dateStr + 'T00:00:00').getTime();
+          const lotsByTicker = {};
+          const invByTicker = {};
+          const futureSplitAdj = {};
+
+          validTrades.forEach(t => {
             const tk = t.ticker;
-            if (!shMap[tk]) { shMap[tk] = 0; invMap[tk] = 0; }
+            if (t.date > dateStr) {
+              const f = Math.max(1, Number(t.price || 1));
+              if (t.type === 'REVERSE_SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) / f;
+              else if (t.type === 'SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) * f;
+              return;
+            }
+            if (!lotsByTicker[tk]) { lotsByTicker[tk] = []; invByTicker[tk] = 0; }
             if (t.type === 'BUY') {
-              shMap[tk] += Number(t.shares);
-              invMap[tk] += Number(t.totalBs || (Number(t.shares) * Number(t.price || 0)));
-              if (Number(t.price) > 0) lastP[tk] = Number(t.price);
+              const sh = Number(t.shares || 0);
+              const costBs = Number(t.totalBs || (sh * Number(t.price || 0)));
+              lotsByTicker[tk].push({ sh, buyPrice: Number(t.price || 0), ms: new Date(t.date + 'T00:00:00').getTime() });
+              invByTicker[tk] += costBs;
             } else if (t.type === 'STOCK_DIV') {
-              shMap[tk] += Number(t.shares);
+              const sh = Number(t.shares || 0);
+              lotsByTicker[tk].push({ sh, buyPrice: 0, ms: new Date(t.date + 'T00:00:00').getTime(), isDiv: true });
             } else if (t.type === 'SPLIT') {
-              shMap[tk] = Number((shMap[tk] * Math.max(1, Number(t.price))).toFixed(4));
+              const f = Math.max(1, Number(t.price || 1));
+              lotsByTicker[tk].forEach(l => { l.sh *= f; l.buyPrice /= f; });
             } else if (t.type === 'REVERSE_SPLIT') {
-              shMap[tk] = Number((shMap[tk] / Math.max(1, Number(t.price))).toFixed(4));
+              const f = Math.max(1, Number(t.price || 1));
+              lotsByTicker[tk].forEach(l => { l.sh /= f; l.buyPrice *= f; });
             } else if (t.type === 'SELL') {
-              const ratio = shMap[tk] > 0 ? Math.min(1, Number(t.shares) / shMap[tk]) : 1;
-              shMap[tk] = Math.max(0, shMap[tk] - Number(t.shares));
-              invMap[tk] = Math.max(0, invMap[tk] * (1 - ratio));
-              if (Number(t.price) > 0) lastP[tk] = Number(t.price);
+              const sellSh = Number(t.shares || 0);
+              const totalSh = lotsByTicker[tk].reduce((s, l) => s + l.sh, 0);
+              const ratio = totalSh > 0 ? Math.min(1, sellSh / totalSh) : 1;
+              lotsByTicker[tk].forEach(l => { l.sh *= (1 - ratio); });
+              invByTicker[tk] = Math.max(0, invByTicker[tk] * (1 - ratio));
             }
           });
+
           let cBs = 0, iBs = 0;
-          Object.entries(shMap).forEach(([tk, sh]) => {
-            if (sh > 0) {
-              cBs += sh * (lastP[tk] || 0);
-              iBs += invMap[tk] || 0;
-            }
+          Object.entries(lotsByTicker).forEach(([tk, lots]) => {
+            const totalSh = lots.reduce((s, l) => s + l.sh, 0);
+            if (totalSh <= 0) return;
+            iBs += invByTicker[tk] || 0;
+            const liveP = (curPrices[tk] || 0) * (futureSplitAdj[tk] || 1);
+            lots.forEach(l => {
+              if (l.sh <= 0) return;
+              if (l.isDiv || l.buyPrice <= 0) {
+                const span = Math.max(1, todayMs - l.ms);
+                const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+                cBs += l.sh * (liveP * prog);
+              } else {
+                const endP = liveP > 0 ? liveP : l.buyPrice;
+                const span = Math.max(1, todayMs - l.ms);
+                const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+                const estP = l.buyPrice + (endP - l.buyPrice) * prog;
+                cBs += l.sh * estP;
+              }
+            });
           });
           return { currentBs: cBs, investedBs: iBs };
         };
 
+        // 4. Obtener el IBC más cercano (<= fecha) si un día exacto de compra no tiene cierre propio
+        const sortedIbcDates = Array.from(ibcByDate.keys()).sort();
+        const getIbcAtOrBefore = (d) => {
+          if (ibcByDate.has(d)) return ibcByDate.get(d);
+          let best = null;
+          for (const k of sortedIbcDates) {
+            if (k <= d) best = ibcByDate.get(k);
+            else break;
+          }
+          return best;
+        };
+
         const chartSnaps = allDates.map(d => {
-          const stats = computeAtDateHistorical(d);
-          return { date: d, ibc: ibcByDate.get(d) || null, currentBs: stats.currentBs, investedBs: stats.investedBs };
+          const stats = computeAtDateSmooth(d);
+          return { date: d, ibc: getIbcAtOrBefore(d), currentBs: stats.currentBs, investedBs: stats.investedBs };
         });
 
-        const firstIbcSnap = chartSnaps.find(s => s.ibc !== null);
-        const baseIbc = firstIbcSnap ? firstIbcSnap.ibc : null;
-        const labels = chartSnaps.map(s => s.date);
-        const ibcPct = chartSnaps.map(s => (s.ibc !== null && baseIbc)
-          ? Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2))
-          : null);
-
         const firstPortIdx = chartSnaps.findIndex(s => s.investedBs > 0 && s.currentBs > 0);
+        const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
+        const baseIbc = chartSnaps[baseIdx].ibc;
+        const labels = chartSnaps.map(s => s.date);
+
+        const ibcPct = chartSnaps.map((s, idx) => {
+          if (idx < baseIdx || !s.ibc || !baseIbc) return null;
+          return Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2));
+        });
+
         const portPct = chartSnaps.map((s, idx) => {
           if (firstPortIdx < 0 || idx < firstPortIdx || s.investedBs <= 0 || s.currentBs <= 0) return null;
-          if (idx === firstPortIdx && firstTradeDate && firstTradeDate < firstIbcDate) return 0;
+          if (idx === firstPortIdx) return 0;
           return Number((((s.currentBs / s.investedBs) - 1) * 100).toFixed(2));
         });
 
-        const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
         const baseParDate = chartSnaps[baseIdx].date;
         const baseParRate = getCachedParallelRateAtDate(baseParDate);
         if (!baseParRate) {
@@ -6317,7 +6367,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.6.10'
+              version: 'v1.7.0'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
