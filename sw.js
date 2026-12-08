@@ -7,7 +7,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'CORPINV.BVC · Recordatorio', body: 'Tienes una alerta programada en tu calendario BVC.', url: './' };
+  let data = {
+    title: 'PORTAFOLIO.BVC · Recordatorio',
+    body: 'Tienes una alerta programada en tu calendario BVC.',
+    url: './'
+  };
   try {
     if (event.data) data = Object.assign(data, event.data.json());
   } catch (e) {
@@ -16,7 +20,9 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      tag: data.tag || 'corpinv-bvc-alarm',
+      icon: data.icon || './icon-192.png',
+      badge: data.badge || './icon-192.png',
+      tag: data.tag || 'portafoliobvc-alarm',
       renotify: true,
       data: { url: data.url || './' }
     })
