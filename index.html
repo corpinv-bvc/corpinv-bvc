@@ -375,6 +375,20 @@
       .sticky-thead th.sticky-col-symbol {
         z-index: 30;
       }
+      .chart-fullscreen-card {
+        position: fixed !important;
+        inset: 12px !important;
+        z-index: 60 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow-y: auto !important;
+        margin: 0 !important;
+      }
+      .chart-fullscreen-card .chart-canvas-wrap {
+        flex: 1 1 auto !important;
+        min-height: 66vh !important;
+        height: auto !important;
+      }
   </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -574,6 +588,139 @@
     </div>
   </div>
 
+  <!-- Version Changelog Modal -->
+  <div id="changelog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.7.5</span>
+          <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
+          <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
+        </div>
+        <button id="btn-close-changelog" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.5</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>Botón de versión interactivo:</strong> Toca el número en rojo para ver siempre qué trae la actualización y qué se quitó.</li>
+            <li><strong>Gráficas más limpias (quincenales):</strong> En <em>Mi Inversión vs. IBC</em> y <em>Simular Mercado</em>, las fechas con más de 1 semana de antigüedad se muestran 1 vez cada 15 días (en <em>Todo</em> ves todos los puntos).</li>
+            <li><strong>Pantalla completa en gráficas:</strong> Nuevo botón <strong>⛶ Ampliar / Replegar</strong> en ambas gráficas para analizarlas en toda la pantalla.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-sky-300">🚀 Novedades recientes (v1.7.0 – v1.7.4)</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-300">
+            <li><strong>Favoritos y Ficha en vivo:</strong> Estrella <code>★</code> + filtro de favoritas en la pizarra, y subpágina de detalle al tocar cualquier empresa.</li>
+            <li><strong>Gráficas alineadas desde junio + ventana 8M:</strong> Histórico real del IBC desde junio 2026, sin saltos por depósitos nuevos, y navegación rodante por tramos de 2 meses.</li>
+            <li><strong>Simulador con 3 líneas:</strong> Ahora proyecta tu cartera, el IBC y la inflación del paralelo en 3 pasos suaves.</li>
+            <li><strong>Pizarra y órdenes mejoradas:</strong> Encabezado y símbolo fijos al deslizar, autocompletado exacto de comprobantes, tasa histórica sin límite de 3 años y botón de <em>Soporte / Sugerencias</em>.</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-rose-300">🗑️ Eliminado o simplificado</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-300">
+            <li>Se eliminó la restricción de 3 años para buscar tasas históricas del dólar paralelo.</li>
+            <li>Se quitó el recuadro de Puntas BVC dentro de <em>Inversión &amp; Órdenes</em> para simplificar el registro.</li>
+            <li>Se eliminó el segundo buscador duplicado en <em>Mercado Vivo &amp; Cierre</em>.</li>
+            <li>Se quitaron los días numéricos en cuentas vitalicias (ahora muestra <strong>PRO · VITA</strong>).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock Detail Modal (Subpágina de Acción en Vivo) -->
+  <div id="stock-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-2xl rounded-2xl border-[#2563EB]/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="sd-logo" class="shrink-0"></div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 id="sd-ticker" class="text-lg font-extrabold text-white">—</h3>
+              <span id="sd-sector" class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">Sector</span>
+              <button id="sd-fav-btn" type="button" title="Agregar o quitar de favoritos" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-bold text-slate-400 hover:border-amber-400">☆ Favorito</button>
+            </div>
+            <p id="sd-name" class="truncate text-xs text-slate-400">—</p>
+          </div>
+        </div>
+        <button id="btn-close-stock-detail" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <i data-lucide="x" class="h-4 w-4"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Último Precio (BVC en vivo ±2 min)</div>
+          <div class="mt-0.5 flex flex-wrap items-baseline gap-2.5">
+            <span id="sd-price-bs" class="text-2xl font-extrabold text-white">Bs. 0,00</span>
+            <span id="sd-chg-pct" class="text-sm font-extrabold text-sky-300">0,00%</span>
+          </div>
+        </div>
+        <div class="text-right text-[11px] text-slate-400">
+          <div id="sd-price-par">Par: $0,00</div>
+          <div id="sd-price-bcv">BCV: $0,00</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 text-xs">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Bid (Compra)</div>
+          <div id="sd-bid" class="mt-1 font-extrabold text-[#10B981]">—</div>
+          <div id="sd-bid-vol" class="text-[10px] text-slate-400">Vol: —</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Ask (Venta)</div>
+          <div id="sd-ask" class="mt-1 font-extrabold text-rose-400">—</div>
+          <div id="sd-ask-vol" class="text-[10px] text-slate-400">Vol: —</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Spread</div>
+          <div id="sd-spread" class="mt-1 font-extrabold text-white">—</div>
+          <div id="sd-spread-lbl" class="text-[10px] text-slate-400">Liquidez</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div id="sd-sma-title" class="text-[10px] font-bold uppercase text-slate-400">SMA20</div>
+          <div id="sd-sma-val" class="mt-1 font-extrabold text-sky-300">—</div>
+          <div id="sd-sma-diff" class="text-[10px] text-slate-400">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Volumen Hoy</div>
+          <div id="sd-vol-bs" class="mt-1 font-extrabold text-white">Bs. 0,00</div>
+          <div id="sd-vol-sh" class="text-[10px] text-slate-400">0 títulos</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Tu Posición</div>
+          <div id="sd-pos-val" class="mt-1 font-extrabold text-white">Sin posición</div>
+          <div id="sd-pos-sub" class="text-[10px] text-slate-400">—</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-slate-300">Historial de Precio vs. SMA20</span>
+          <span id="sd-chart-sub" class="text-[10px] text-slate-400">Últimos cierres disponibles</span>
+        </div>
+        <div class="relative h-44">
+          <canvas id="chart-stock-detail"></canvas>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span class="text-[10px] text-slate-400">Actualización automática en vivo cada 60s (±2 min BVC).</span>
+        <button id="sd-btn-trade" type="button" class="rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
+          Registrar Compra / Venta
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Support / Suggestion Ticket Modal -->
   <div id="ticket-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
     <div class="glass-card w-full max-w-md rounded-2xl border-sky-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
@@ -717,7 +864,8 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.3</span>
+                <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.5</button>
+                <span onclick="document.getElementById('btn-version-changelog')?.click()" class="sidebar-label cursor-pointer text-[9px] font-bold text-rose-400 hover:underline">← Dale clic</span>
               </div>
             </div>
           </div>
@@ -1037,13 +1185,16 @@
 
         <!-- Right Column: 2-Line Chart (Mi Inversión vs IBC) + Contrast Chart -->
         <div class="lg:col-span-7 space-y-6">
-          <div class="glass-card rounded-2xl p-5">
+          <div id="home-chart-card" class="glass-card rounded-2xl p-5">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 class="text-base font-bold text-white">Mi Inversión vs. IBC e Inflación (3 Líneas)</h2>
                 <p class="text-xs text-slate-400">Crecimiento porcentual (%): tu rendimiento vs. IBC vs. devaluación real del Paralelo</p>
               </div>
-              <span id="alpha-badge-home" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Esperando datos</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="alpha-badge-home" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Esperando datos</span>
+                <button id="btn-fs-home-chart" type="button" title="Ampliar a pantalla completa" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:border-[#2563EB]">⛶ Ampliar</button>
+              </div>
             </div>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1" id="home-chart-range-btns">
@@ -1059,7 +1210,7 @@
                 <button id="btn-chart-next-2m" type="button" title="Avanzar 2 meses" class="hidden rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 font-bold text-slate-300 hover:border-[#2563EB] disabled:opacity-35">2M ›</button>
               </div>
             </div>
-            <div class="relative mt-2.5 h-56">
+            <div class="chart-canvas-wrap relative mt-2.5 h-56">
               <canvas id="chart-ibc-home"></canvas>
             </div>
           </div>
@@ -1480,15 +1631,18 @@
             </div>
           </div>
 
-          <div class="glass-card rounded-2xl p-5 space-y-3">
+          <div id="sim-chart-card" class="glass-card rounded-2xl p-5 space-y-3">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 class="text-sm font-bold text-white">Proyección sobre Tu Cartera Real (%)</h3>
                 <p class="text-xs text-slate-400">Evolución real y proyección simulada de tu cartera, el IBC y el dólar paralelo (%)</p>
               </div>
-              <div id="sim-chart-badges" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div id="sim-chart-badges" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
+                <button id="btn-fs-sim-chart" type="button" title="Ampliar a pantalla completa" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:border-[#2563EB]">⛶ Ampliar</button>
+              </div>
             </div>
-            <div class="relative h-80">
+            <div class="chart-canvas-wrap relative h-80">
               <canvas id="chart-projection"></canvas>
             </div>
           </div>
@@ -1839,7 +1993,12 @@
       <div id="cierre-table-card" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Resumen por Título (Mercado BVC)</h3>
-          <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-cierre-fav-filter" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-amber-400">
+              ★ Favoritos (0)
+            </button>
+            <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
+          </div>
         </div>
         <div class="max-h-[70vh] overflow-auto">
           <table class="w-full min-w-[640px] text-left text-xs">
@@ -2151,9 +2310,14 @@
         const cfg = getSbConfig();
         if (cfg.url && cfg.key) {
           try {
-            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol`, {
+            let res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol,sma20,history_20`, {
               headers: { 'apikey': cfg.key }
             });
+            if (!res.ok) {
+              res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol`, {
+                headers: { 'apikey': cfg.key }
+              });
+            }
             if (!res.ok) {
               res = await fetch(`${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares`, {
                 headers: { 'apikey': cfg.key }
@@ -3310,14 +3474,13 @@
                   </div>
                   <div class="text-xs text-slate-400">${r.shares} títulos · $${fmtNum(r.valUsdParallel, 2)}</div>
                   ${(() => {
-                    const hist = (state.priceHistory && Array.isArray(state.priceHistory[r.ticker])) ? state.priceHistory[r.ticker] : [];
-                    const win = hist.slice(-20);
-                    const n = win.length || 1;
-                    const sma = win.length > 0
-                      ? (win.reduce((a, b) => a + Number(b.p || 0), 0) / win.length)
-                      : Number(r.currentPrice || 0);
+                    const { n, sma } = getTickerSmaInfo(r.ticker, r.currentPrice);
                     const sugBs = sma * 0.95;
-                    return `<div class="text-[10px] text-slate-400">SMA${n}: Bs. ${fmtNum(sma, 2)} · Compra sug. (-5%): <strong class="text-sky-300">Bs. ${fmtNum(sugBs, 2)}</strong></div>`;
+                    const diffSma = sma > 0 ? (((r.currentPrice - sma) / sma) * 100) : 0;
+                    const smaTag = sma > 0
+                      ? (diffSma >= 0 ? `<span class="text-[#10B981]">(+${fmtNum(diffSma, 1)}% sobre SMA)</span>` : `<span class="text-amber-400">(${fmtNum(diffSma, 1)}% bajo SMA)</span>`)
+                      : '';
+                    return `<div class="text-[10px] text-slate-400">SMA${n}: Bs. ${fmtNum(sma, 2)} ${smaTag} · Sug. (-5%): <strong class="text-sky-300">Bs. ${fmtNum(sugBs, 2)}</strong></div>`;
                   })()}
                 </div>
               </div>
@@ -3564,7 +3727,28 @@
         const dates = filtered.length >= 2 ? filtered : allDates;
         const canPrev = dates[0] > minDate;
         const canNext = offset > 0 && dates[dates.length - 1] < maxDate;
-        return { dates, canPrev, canNext };
+        return { dates: thinDatesForDisplay(dates, rangeMonths), canPrev, canNext };
+      }
+
+      function thinDatesForDisplay(dates, rangeMonths) {
+        if (!dates || dates.length <= 2 || !rangeMonths || rangeMonths === 0) return dates;
+        const lastDate = dates[dates.length - 1];
+        const lastMs = new Date(lastDate + 'T00:00:00').getTime();
+        const oneWeekAgoMs = lastMs - (7 * 86400000);
+        const out = [dates[0]];
+        let lastKeptMs = new Date(dates[0] + 'T00:00:00').getTime();
+        for (let i = 1; i < dates.length; i++) {
+          const d = dates[i];
+          const dMs = new Date(d + 'T00:00:00').getTime();
+          if (dMs >= oneWeekAgoMs) {
+            out.push(d);
+            lastKeptMs = dMs;
+          } else if (dMs - lastKeptMs >= 14 * 86400000) {
+            out.push(d);
+            lastKeptMs = dMs;
+          }
+        }
+        return out;
       }
 
       function updateChartRangeButtonsUI(canPrev, canNext, dates) {
@@ -5587,14 +5771,142 @@
       });
 
 
+      let onlyFavoritesFilter = false;
+      let activeStockDetailTicker = null;
+
+      function isFavTicker(tk) {
+        return Array.isArray(state.favorites) && state.favorites.includes(String(tk || '').toUpperCase());
+      }
+
+      function toggleFavTicker(tk) {
+        const clean = String(tk || '').toUpperCase().trim();
+        if (!clean) return;
+        if (!Array.isArray(state.favorites)) state.favorites = [];
+        if (state.favorites.includes(clean)) {
+          state.favorites = state.favorites.filter(x => x !== clean);
+          showToast(`${clean} quitada de favoritos.`);
+        } else {
+          state.favorites.push(clean);
+          showToast(`★ ${clean} agregada a favoritos.`);
+        }
+        saveState();
+        renderCierreBvc();
+        if (activeStockDetailTicker === clean) openStockDetailModal(clean);
+      }
+
       function getTickerSmaInfo(ticker, currentPrice) {
+        const sbRow = (state.marketPricesList || []).find(r => r.ticker === ticker);
+        const sbHist = (sbRow && Array.isArray(sbRow.history_20)) ? sbRow.history_20 : [];
+        if (sbRow && Number(sbRow.sma20) > 0) {
+          return { n: sbHist.length >= 20 ? 20 : (sbHist.length || 20), sma: Number(sbRow.sma20), hist: sbHist };
+        }
+        if (sbHist.length > 0) {
+          const win = sbHist.slice(-20);
+          const sma = win.reduce((a, b) => a + Number(b.close || b.p || 0), 0) / win.length;
+          return { n: win.length, sma, hist: win };
+        }
         const hist = (state.priceHistory && Array.isArray(state.priceHistory[ticker])) ? state.priceHistory[ticker] : [];
         const win = hist.slice(-20);
         const n = win.length || 1;
         const sma = win.length > 0
           ? (win.reduce((a, b) => a + Number(b.p || 0), 0) / win.length)
           : Number(currentPrice || 0);
-        return { n, sma };
+        return { n, sma, hist: win.map(x => ({ date: x.d, close: x.p })) };
+      }
+
+      function openStockDetailModal(ticker) {
+        const tk = String(ticker || '').toUpperCase().trim();
+        const rows = getNormalizedMarketRows();
+        const r = rows.find(x => x.ticker === tk);
+        if (!r) return;
+        activeStockDetailTicker = tk;
+
+        const m = document.getElementById('stock-detail-modal');
+        if (!m) return;
+
+        const bcv = Math.max(1, Number(state.macro.bcv || 1));
+        const par = Math.max(1, Number(state.macro.parallel || 1));
+        const fav = isFavTicker(tk);
+
+        document.getElementById('sd-logo').innerHTML = getCompanyLogoHtml(tk);
+        document.getElementById('sd-ticker').textContent = tk;
+        document.getElementById('sd-name').textContent = KNOWN_NAMES[tk] || tk;
+        document.getElementById('sd-sector').textContent = getTickerSector(tk);
+
+        const favBtn = document.getElementById('sd-fav-btn');
+        if (favBtn) {
+          favBtn.textContent = fav ? '★ En Favoritos' : '☆ Favorito';
+          favBtn.className = fav
+            ? 'rounded-lg border border-amber-400 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-300'
+            : 'rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-slate-400 hover:border-amber-400';
+        }
+
+        document.getElementById('sd-price-bs').textContent = `Bs. ${fmtNum(r.price_bs, 2)}`;
+        const chgEl = document.getElementById('sd-chg-pct');
+        chgEl.textContent = `${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%`;
+        chgEl.className = `text-sm font-extrabold ${r.change_pct > 0 ? 'text-[#10B981]' : (r.change_pct < 0 ? 'text-rose-400' : 'text-sky-300')}`;
+        document.getElementById('sd-price-par').textContent = `Par: $${fmtNum(r.price_bs / par, 2)}`;
+        document.getElementById('sd-price-bcv').textContent = `BCV: $${fmtNum(r.price_bs / bcv, 2)}`;
+
+        document.getElementById('sd-bid').textContent = r.bid_price > 0 ? `Bs. ${fmtNum(r.bid_price, 2)}` : '—';
+        document.getElementById('sd-bid-vol').textContent = r.bid_vol > 0 ? `Vol: ${fmtNum(r.bid_vol, 0)} tít.` : 'Sin punta';
+        document.getElementById('sd-ask').textContent = r.ask_price > 0 ? `Bs. ${fmtNum(r.ask_price, 2)}` : '—';
+        document.getElementById('sd-ask-vol').textContent = r.ask_vol > 0 ? `Vol: ${fmtNum(r.ask_vol, 0)} tít.` : 'Sin punta';
+
+        const sp = getSpreadInfo(r.bid_price, r.ask_price);
+        document.getElementById('sd-spread').textContent = sp ? `${fmtNum(sp.pct, 2)}%` : '—';
+        document.getElementById('sd-spread-lbl').textContent = sp ? sp.label : 'Sin puntas completas';
+
+        const { n, sma, hist } = getTickerSmaInfo(tk, r.price_bs);
+        document.getElementById('sd-sma-title').textContent = `SMA${n}`;
+        document.getElementById('sd-sma-val').textContent = `Bs. ${fmtNum(sma, 2)}`;
+        const diffSma = sma > 0 ? (((r.price_bs - sma) / sma) * 100) : 0;
+        document.getElementById('sd-sma-diff').textContent = `${diffSma >= 0 ? '+' : ''}${fmtNum(diffSma, 2)}% (${diffSma >= 0 ? 'Sobre SMA' : 'Bajo SMA'})`;
+
+        document.getElementById('sd-vol-bs').textContent = `Bs. ${fmtNum(r.volume_bs, 2)}`;
+        document.getElementById('sd-vol-sh').textContent = `${fmtNum(r.volume_shares, 0)} títulos`;
+
+        const port = computePortfolio();
+        const pos = port.rows.find(x => x.ticker === tk);
+        if (pos) {
+          document.getElementById('sd-pos-val').textContent = `${pos.shares} tít. ($${fmtNum(pos.valUsdParallel, 2)})`;
+          document.getElementById('sd-pos-sub').textContent = `Retorno: ${pos.returnPct >= 0 ? '+' : ''}${fmtNum(pos.returnPct, 2)}% · Peso ${fmtNum(pos.weightPct, 1)}%`;
+        } else {
+          document.getElementById('sd-pos-val').textContent = 'Sin posición';
+          document.getElementById('sd-pos-sub').textContent = 'No tienes títulos aún';
+        }
+
+        const cHist = (hist && hist.length > 0) ? hist : [{ date: getLocalTodayStr(), close: r.price_bs }];
+        document.getElementById('sd-chart-sub').textContent = `${cHist.length} cierres registrados`;
+        const ctxSd = document.getElementById('chart-stock-detail');
+        if (ctxSd) {
+          if (charts.stockDetail) charts.stockDetail.destroy();
+          const sdLabels = cHist.map(x => String(x.date || x.d || '').slice(5));
+          const sdPrices = cHist.map(x => Number(x.close || x.p || r.price_bs));
+          const sdSmaArr = cHist.map(() => Number(sma.toFixed(2)));
+          charts.stockDetail = new Chart(ctxSd, {
+            type: 'line',
+            data: {
+              labels: sdLabels,
+              datasets: [
+                { label: 'Precio (Bs.)', data: sdPrices, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.25, borderWidth: 2, pointRadius: 2.5 },
+                { label: `SMA${n}`, data: sdSmaArr, borderColor: '#38BDF8', borderDash: [5, 4], backgroundColor: 'transparent', borderWidth: 1.75, pointRadius: 0 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { boxWidth: 12, color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 10 } } } },
+              scales: {
+                x: { ticks: { maxTicksLimit: 7, color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { display: false } },
+                y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => 'Bs. ' + fmtNum(v, 0) }, grid: { color: 'rgba(148,163,184,0.08)' } }
+              }
+            }
+          });
+        }
+
+        m.classList.remove('hidden');
+        m.classList.add('flex');
       }
 
       function renderCierreBvc() {
@@ -5693,8 +6005,17 @@
 
         const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
         const q = normTxt(document.getElementById('cierre-search')?.value || '');
+        const favCount = Array.isArray(state.favorites) ? state.favorites.length : 0;
+        const favBtn = document.getElementById('btn-cierre-fav-filter');
+        if (favBtn) {
+          favBtn.textContent = `★ Favoritos (${favCount})`;
+          favBtn.className = onlyFavoritesFilter
+            ? 'rounded-lg border border-amber-400 bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-300'
+            : 'rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-amber-400';
+        }
+
         const sorted = [...rows]
-          .filter(r => !q || normTxt(r.ticker).includes(q) || normTxt(KNOWN_NAMES[r.ticker] || '').includes(q))
+          .filter(r => (!onlyFavoritesFilter || isFavTicker(r.ticker)) && (!q || normTxt(r.ticker).includes(q) || normTxt(KNOWN_NAMES[r.ticker] || '').includes(q)))
           .sort((a, b) => (b.volume_bs - a.volume_bs) || (b.price_bs - a.price_bs));
 
         const quickResEl = document.getElementById('cierre-search-results');
@@ -5712,7 +6033,7 @@
                   const chg = r.change_pct;
                   const chgCls = chg > 0 ? 'text-[#10B981]' : (chg < 0 ? 'text-rose-400' : 'text-sky-300');
                   const sp = getSpreadInfo(r.bid_price, r.ask_price);
-                  return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-2 text-xs">
+                  return `<div data-detail-ticker="${r.ticker}" class="cursor-pointer flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-2 text-xs hover:border-[#2563EB]/50">
                     <div class="flex items-center gap-2 min-w-0">${getCompanyLogoHtml(r.ticker)}<span class="font-extrabold text-white">${r.ticker}</span><span class="truncate text-[11px] text-slate-400">${KNOWN_NAMES[r.ticker] || r.ticker}</span></div>
                     <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
                       <span class="font-bold text-white">Bs. ${fmtNum(r.price_bs, 2)}</span>
@@ -5735,10 +6056,15 @@
           const chg = r.change_pct;
           const chgCls = chg > 0 ? 'text-[#10B981]' : (chg < 0 ? 'text-rose-400' : 'text-sky-300');
           const { n, sma } = getTickerSmaInfo(r.ticker, r.price_bs);
+          const isFav = isFavTicker(r.ticker);
           return `
-            <tr class="hover:bg-slate-800/40">
+            <tr data-detail-ticker="${r.ticker}" class="cursor-pointer hover:bg-slate-800/40">
               <td class="sticky-col-symbol py-2 pr-3 pl-1 font-extrabold text-white whitespace-nowrap">
-                <div class="flex items-center gap-2">${getCompanyLogoHtml(r.ticker)}<span>${r.ticker}</span></div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-fav-ticker="${r.ticker}" title="${isFav ? 'Quitar de favoritos' : 'Marcar como favorita'}" class="text-sm leading-none transition ${isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}">${isFav ? '★' : '☆'}</button>
+                  ${getCompanyLogoHtml(r.ticker)}
+                  <span>${r.ticker}</span>
+                </div>
               </td>
               <td class="py-2 pr-2 text-slate-300 max-w-[200px] truncate">${name}</td>
               <td class="py-2 pr-2 text-right font-bold text-white whitespace-nowrap">Bs. ${fmtNum(r.price_bs, 2)}</td>
@@ -5757,6 +6083,49 @@
       }
 
       document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
+      document.getElementById('btn-cierre-fav-filter')?.addEventListener('click', () => {
+        onlyFavoritesFilter = !onlyFavoritesFilter;
+        renderCierreBvc();
+      });
+      document.getElementById('cierre-tbody')?.addEventListener('click', (e) => {
+        const favBtn = e.target.closest('[data-fav-ticker]');
+        if (favBtn) {
+          e.stopPropagation();
+          toggleFavTicker(favBtn.dataset.favTicker);
+          return;
+        }
+        const row = e.target.closest('[data-detail-ticker]');
+        if (row) openStockDetailModal(row.dataset.detailTicker);
+      });
+      document.getElementById('cierre-search-results')?.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-detail-ticker]');
+        if (row) openStockDetailModal(row.dataset.detailTicker);
+      });
+      document.getElementById('btn-close-stock-detail')?.addEventListener('click', () => {
+        document.getElementById('stock-detail-modal')?.classList.add('hidden');
+        document.getElementById('stock-detail-modal')?.classList.remove('flex');
+      });
+      document.getElementById('stock-detail-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'stock-detail-modal') {
+          e.target.classList.add('hidden');
+          e.target.classList.remove('flex');
+        }
+      });
+      document.getElementById('sd-fav-btn')?.addEventListener('click', () => {
+        if (activeStockDetailTicker) toggleFavTicker(activeStockDetailTicker);
+      });
+      document.getElementById('sd-btn-trade')?.addEventListener('click', () => {
+        if (!activeStockDetailTicker) return;
+        const tk = activeStockDetailTicker;
+        document.getElementById('stock-detail-modal')?.classList.add('hidden');
+        document.getElementById('stock-detail-modal')?.classList.remove('flex');
+        switchTab('registro');
+        const sel = document.getElementById('trade-ticker');
+        if (sel) {
+          sel.value = tk;
+          sel.dispatchEvent(new Event('change'));
+        }
+      });
 
 
       const THEME_KEY = 'corpinv_bvc_theme_v1';
@@ -6570,6 +6939,47 @@
       });
 
 
+      function toggleChartFullscreen(cardId, btnId, chartKey) {
+        const card = document.getElementById(cardId);
+        const btn = document.getElementById(btnId);
+        if (!card || !btn) return;
+        const isFs = card.classList.toggle('chart-fullscreen-card');
+        btn.textContent = isFs ? '✕ Replegar' : '⛶ Ampliar';
+        setTimeout(() => {
+          if (charts[chartKey]) {
+            charts[chartKey].resize();
+            charts[chartKey].update('none');
+          }
+        }, 60);
+      }
+      document.getElementById('btn-fs-home-chart')?.addEventListener('click', () => toggleChartFullscreen('home-chart-card', 'btn-fs-home-chart', 'ibcHome'));
+      document.getElementById('btn-fs-sim-chart')?.addEventListener('click', () => toggleChartFullscreen('sim-chart-card', 'btn-fs-sim-chart', 'projection'));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (document.getElementById('home-chart-card')?.classList.contains('chart-fullscreen-card')) {
+            toggleChartFullscreen('home-chart-card', 'btn-fs-home-chart', 'ibcHome');
+          }
+          if (document.getElementById('sim-chart-card')?.classList.contains('chart-fullscreen-card')) {
+            toggleChartFullscreen('sim-chart-card', 'btn-fs-sim-chart', 'projection');
+          }
+        }
+      });
+
+      document.getElementById('btn-version-changelog')?.addEventListener('click', () => {
+        const m = document.getElementById('changelog-modal');
+        if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+      });
+      document.getElementById('btn-close-changelog')?.addEventListener('click', () => {
+        document.getElementById('changelog-modal')?.classList.add('hidden');
+        document.getElementById('changelog-modal')?.classList.remove('flex');
+      });
+      document.getElementById('changelog-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'changelog-modal') {
+          e.target.classList.add('hidden');
+          e.target.classList.remove('flex');
+        }
+      });
+
       function openTicketModal() {
         const m = document.getElementById('ticket-modal');
         if (!m) return;
@@ -6610,7 +7020,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.3'
+              version: 'v1.7.5'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
