@@ -2854,10 +2854,17 @@
         const landing = document.getElementById('public-landing');
         const shell = document.getElementById('app-shell');
         const isLoggedIn = Boolean(sbUser);
+        const wasHidden = shell ? shell.classList.contains('hidden') : false;
         if (landing) landing.classList.toggle('hidden', isLoggedIn);
         if (shell) {
           shell.classList.toggle('hidden', !isLoggedIn);
           shell.classList.toggle('flex', isLoggedIn);
+        }
+        if (isLoggedIn && wasHidden) {
+          requestAnimationFrame(() => {
+            window.dispatchEvent(new Event('resize'));
+            if (typeof renderAll === 'function') renderAll();
+          });
         }
       }
 
@@ -5459,6 +5466,8 @@
         m.classList.add('hidden');
         m.classList.remove('flex');
       };
+      window.openAuthModal = openAuthModal;
+      window.closeAuthModal = closeAuthModal;
       document.getElementById('btn-auth-open').addEventListener('click', () => openAuthModal('signin'));
       document.getElementById('btn-auth-mobile').addEventListener('click', () => openAuthModal('signin'));
       document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
