@@ -717,7 +717,7 @@
               <h1 class="whitespace-nowrap text-sm font-bold uppercase tracking-widest text-slate-100">CORPINV<span class="text-slate-400">.BVC</span></h1>
               <div class="mt-0.5 flex items-center gap-1.5">
                 <span class="text-[10px] text-slate-400">Terminal de Análisis BVC</span>
-                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.0</span>
+                <span class="rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA]">v1.7.1</span>
               </div>
             </div>
           </div>
@@ -1469,7 +1469,7 @@
           <div class="glass-card rounded-2xl p-5 space-y-2">
             <div>
               <h3 class="text-sm font-bold text-white">Proyección sobre Tu Cartera Real (%)</h3>
-              <p class="text-xs text-slate-400">Evolución real de tu cartera hasta hoy y cómo se movería según la variación que elijas</p>
+              <p class="text-xs text-slate-400">Evolución real y proyección simulada de tu cartera, el IBC y el dólar paralelo (%)</p>
             </div>
             <div class="relative h-72">
               <canvas id="chart-projection"></canvas>
@@ -3933,29 +3933,135 @@
         }
 
         const todayStr = getLocalTodayStr();
-        const snapDates = [...state.snapshots].filter(s => Number(s.ibc) >= 1000).map(s => s.date);
-        if (!snapDates.includes(todayStr)) snapDates.push(todayStr);
-        snapDates.sort();
-        const baseLabels = snapDates.length >= 2 ? snapDates : ['Inicio', todayStr];
-        const labels = [...baseLabels, `Simulación (${mktPct >= 0 ? '+' : ''}${mktPct}%)`];
+        const IBC_SEED_SIM = {
+          '2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
+          '2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
+          '2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
+          '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-22': 7247.61,
+          '2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
+          '2026-10-13': 9385.56, '2026-10-16': 9907.90, '2026-10-30': 8483.27,
+          '2026-11-06': 8351.09, '2026-11-13': 8745.52, '2026-11-17': 9009.34,
+          '2026-11-20': 9157.61, '2026-11-25': 9584.94, '2026-11-26': 9667.93
+        };
+        const ibcMap = new Map(Object.entries(IBC_SEED_SIM));
+        state.snapshots.forEach(s => { if (s?.date && Number(s.ibc) >= 1000) ibcMap.set(s.date, Number(s.ibc)); });
+        if (Number(state.macro.ibc) >= 1000) ibcMap.set(todayStr, Number(state.macro.ibc));
+
+        const validTr = (state.trades || []).filter(t => t && t.date && t.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
+        const firstTrDate = validTr.length > 0 ? validTr[0].date : null;
+        const dateSetSim = new Set();
+        ibcMap.forEach((_, d) => { if (!firstTrDate || d >= firstTrDate) dateSetSim.add(d); });
+        validTr.forEach(t => dateSetSim.add(t.date));
+        dateSetSim.add(todayStr);
+        const baseLabels = Array.from(dateSetSim).sort();
+        const labels = [...baseLabels, `Simulación (${mktPct >= 0 ? '+' : ''}${mktPct}% BVC / ${fxPct >= 0 ? '+' : ''}${fxPct}% Par.)`];
+
+        const sortedIbcKeys = Array.from(ibcMap.keys()).sort();
+        const getIbcAt = (d) => {
+          if (ibcMap.has(d)) return ibcMap.get(d);
+          let best = null;
+          for (const k of sortedIbcKeys) { if (k <= d) best = ibcMap.get(k); else break; }
+          return best;
+        };
+
+        const curPSim = {};
+        state.holdings.forEach(h => { curPSim[h.ticker] = Number(h.currentPrice || 0); });
+        const todayMsSim = new Date(todayStr + 'T00:00:00').getTime();
+
+        const portRatioAt = (dateStr) => {
+          if (dateStr === todayStr && real.totalInvestedBs > 0 && real.totalCurrentBs > 0) {
+            return real.totalCurrentBs / real.totalInvestedBs;
+          }
+          const dMs = new Date(dateStr + 'T00:00:00').getTime();
+          const lotsByTk = {}, invByTk = {}, fSplit = {};
+          validTr.forEach(t => {
+            const tk = t.ticker;
+            if (t.date > dateStr) {
+              const f = Math.max(1, Number(t.price || 1));
+              if (t.type === 'REVERSE_SPLIT') fSplit[tk] = (fSplit[tk] || 1) / f;
+              else if (t.type === 'SPLIT') fSplit[tk] = (fSplit[tk] || 1) * f;
+              return;
+            }
+            if (!lotsByTk[tk]) { lotsByTk[tk] = []; invByTk[tk] = 0; }
+            if (t.type === 'BUY') {
+              const sh = Number(t.shares || 0);
+              lotsByTk[tk].push({ sh, buyPrice: Number(t.price || 0), ms: new Date(t.date + 'T00:00:00').getTime() });
+              invByTk[tk] += Number(t.totalBs || (sh * Number(t.price || 0)));
+            } else if (t.type === 'STOCK_DIV') {
+              lotsByTk[tk].push({ sh: Number(t.shares || 0), buyPrice: 0, ms: new Date(t.date + 'T00:00:00').getTime(), isDiv: true });
+            } else if (t.type === 'SPLIT') {
+              const f = Math.max(1, Number(t.price || 1));
+              lotsByTk[tk].forEach(l => { l.sh *= f; l.buyPrice /= f; });
+            } else if (t.type === 'REVERSE_SPLIT') {
+              const f = Math.max(1, Number(t.price || 1));
+              lotsByTk[tk].forEach(l => { l.sh /= f; l.buyPrice *= f; });
+            } else if (t.type === 'SELL') {
+              const totSh = lotsByTk[tk].reduce((s, l) => s + l.sh, 0);
+              const ratio = totSh > 0 ? Math.min(1, Number(t.shares || 0) / totSh) : 1;
+              lotsByTk[tk].forEach(l => { l.sh *= (1 - ratio); });
+              invByTk[tk] = Math.max(0, invByTk[tk] * (1 - ratio));
+            }
+          });
+          let cBs = 0, iBs = 0;
+          Object.entries(lotsByTk).forEach(([tk, lots]) => {
+            if (lots.reduce((s, l) => s + l.sh, 0) <= 0) return;
+            iBs += invByTk[tk] || 0;
+            const liveP = (curPSim[tk] || 0) * (fSplit[tk] || 1);
+            lots.forEach(l => {
+              if (l.sh <= 0) return;
+              const span = Math.max(1, todayMsSim - l.ms);
+              const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+              if (l.isDiv || l.buyPrice <= 0) cBs += l.sh * (liveP * prog);
+              else {
+                const endP = liveP > 0 ? liveP : l.buyPrice;
+                cBs += l.sh * (l.buyPrice + (endP - l.buyPrice) * prog);
+              }
+            });
+          });
+          return (iBs > 0 && cBs > 0) ? (cBs / iBs) : null;
+        };
+
+        const rawRatiosSim = baseLabels.map(d => portRatioAt(d));
+        const firstSimIdx = rawRatiosSim.findIndex(r => r !== null);
+        const baseSimIdx = firstSimIdx >= 0 ? firstSimIdx : 0;
 
         const realCurve = baseLabels.map((d, idx) => {
-          if (idx === baseLabels.length - 1) return Number(realPct.toFixed(2));
-          const st = computePortfolioStatsAtDate(d);
-          const snap = state.snapshots.find(s => s.date === d);
-          const snapPar = Number((snap && snap.parallel) || state.macro.parallel || 1);
-          const curUsdAtD = st.currentBs / snapPar;
-          return (st.investedUsd > 0 && curUsdAtD > 0)
-            ? Number((((curUsdAtD - st.investedUsd) / st.investedUsd) * 100).toFixed(2))
-            : null;
+          const r = rawRatiosSim[idx];
+          if (r === null) return null;
+          if (idx === baseSimIdx) return 0;
+          return Number(((r - 1) * 100).toFixed(2));
         });
+        const todayPortBsPct = realCurve[baseLabels.length - 1] ?? 0;
+        const todayPortRatio = rawRatiosSim[baseLabels.length - 1] ?? 1;
+        const simPortBsPct = Number((((todayPortRatio * (1 + mktPct / 100)) - 1) * 100).toFixed(2));
         realCurve.push(null);
 
         const simCurve = labels.map((_, idx) => {
           if (idx < baseLabels.length - 1) return null;
-          if (idx === baseLabels.length - 1) return Number(realPct.toFixed(2));
-          return Number(simPct.toFixed(2));
+          if (idx === baseLabels.length - 1) return todayPortBsPct;
+          return simPortBsPct;
         });
+
+        const baseIbcSim = getIbcAt(baseLabels[baseSimIdx]);
+        const lastIbcSim = getIbcAt(todayStr) || baseIbcSim;
+        const ibcHistCurve = baseLabels.map((d, idx) => {
+          if (idx < baseSimIdx || !baseIbcSim) return null;
+          const v = getIbcAt(d);
+          return v ? Number((((v - baseIbcSim) / baseIbcSim) * 100).toFixed(2)) : null;
+        });
+        const todayIbcPctSim = ibcHistCurve[baseLabels.length - 1] ?? 0;
+        const simIbcPct = baseIbcSim ? Number(((((lastIbcSim * (1 + mktPct / 100)) - baseIbcSim) / baseIbcSim) * 100).toFixed(2)) : null;
+        ibcHistCurve.push(simIbcPct);
+
+        const baseParSim = getCachedParallelRateAtDate(baseLabels[baseSimIdx]);
+        const lastParSim = getCachedParallelRateAtDate(todayStr) || Number(state.macro.parallel || 0) || baseParSim;
+        const parHistCurve = baseLabels.map((d, idx) => {
+          if (idx < baseSimIdx || !baseParSim) return null;
+          const v = getCachedParallelRateAtDate(d);
+          return v ? Number((((v - baseParSim) / baseParSim) * 100).toFixed(2)) : null;
+        });
+        const simParPct = baseParSim && lastParSim ? Number(((((lastParSim * (1 + fxPct / 100)) - baseParSim) / baseParSim) * 100).toFixed(2)) : null;
+        parHistCurve.push(simParPct);
 
         const ctx = document.getElementById('chart-projection');
         if (!ctx) return;
@@ -3966,7 +4072,9 @@
             labels,
             datasets: [
               { label: 'Mi Cartera Real (%)', data: realCurve, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.10)', fill: true, tension: 0.3, borderWidth: 1.75, spanGaps: true },
-              { label: 'Escenario Simulado (%)', data: simCurve, borderColor: mktPct >= 0 ? '#2563EB' : '#EF4444', backgroundColor: mktPct >= 0 ? 'rgba(56,189,248,0.12)' : 'rgba(239,68,68,0.10)', borderDash: [6, 4], fill: true, tension: 0.2, borderWidth: 1.75, pointRadius: 3 }
+              { label: 'Mi Cartera Simulada (%)', data: simCurve, borderColor: mktPct >= 0 ? '#34D399' : '#EF4444', backgroundColor: mktPct >= 0 ? 'rgba(52,211,153,0.12)' : 'rgba(239,68,68,0.10)', borderDash: [6, 4], fill: true, tension: 0.2, borderWidth: 2, pointRadius: 3 },
+              { label: 'IBC Caracas + Sim. (%)', data: ibcHistCurve, borderColor: '#2563EB', backgroundColor: 'transparent', tension: 0.3, borderWidth: 2, spanGaps: true, segment: { borderDash: ctxSeg => ctxSeg.p1DataIndex === labels.length - 1 ? [6, 4] : undefined } },
+              { label: 'Inflación / Paralelo + Sim. (%)', data: parHistCurve, borderColor: '#F59E0B', backgroundColor: 'transparent', borderDash: [5, 4], tension: 0.3, borderWidth: 2, pointRadius: 2, spanGaps: true }
             ]
           },
           options: {
@@ -6367,7 +6475,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.0'
+              version: 'v1.7.1'
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
