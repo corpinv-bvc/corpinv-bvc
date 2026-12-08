@@ -649,6 +649,13 @@
 
       <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.10</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>Landing Page pública para Google (SEO):</strong> Nueva portada informativa abierta antes de iniciar sesión con resumen de funciones, preguntas frecuentes y planes claros, manteniendo tus datos y la terminal protegidos tras el registro.</li>
+            <li><strong>Marca unificada a PORTAFOLIO.BVC:</strong> Títulos del terminal, modal PRO, notificaciones push y reportes diarios alineados bajo el nuevo nombre y <strong>portafoliobvc.com</strong>.</li>
+          </ul>
+        </div>
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
           <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.9</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-200">
             <li><strong>Registro dedicado y acceso obligatorio:</strong> Pestaña separada para <em>Registrarse</em> (con nombre de usuario y repetir contraseña) e inicio de sesión requerido para usar la plataforma.</li>
@@ -811,7 +818,7 @@
     <div class="glass-card w-full max-w-lg rounded-2xl border-[#2563EB]/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 ring-1 ring-amber-500/30">CORPINV.BVC PRO</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 ring-1 ring-amber-500/30">PORTAFOLIO.BVC PRO</span>
           <h3 class="mt-1.5 text-lg font-extrabold text-white">Desbloquea Todo el Terminal</h3>
           <p id="pro-modal-status-desc" class="text-xs text-slate-400">30 días gratis al registrarte · Luego elige tu plan en USDT (BNB Smart Chain · BEP20).</p>
         </div>
@@ -900,7 +907,235 @@
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/70 backdrop-blur-sm lg:hidden"></div>
 
-  <div id="app-shell" class="flex min-h-screen">
+  <!-- Public SEO Landing Page (visible only when logged out; keeps terminal gated) -->
+  <div id="public-landing" class="min-h-screen bg-[#020617] text-slate-100">
+    <!-- Top Public Nav -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#020617]/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <a href="#top" class="flex items-center gap-2.5 min-w-0">
+          <img src="./icon-192.png" alt="Logo PORTAFOLIO.BVC" class="h-9 w-9 rounded-full ring-1 ring-slate-700/80 shrink-0" />
+          <div class="min-w-0">
+            <div class="truncate text-sm font-extrabold uppercase tracking-wider text-white">PORTAFOLIO<span class="text-sky-400">.BVC</span></div>
+            <div class="truncate text-[10px] text-slate-400">by CORPINV · Análisis BVC</div>
+          </div>
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-300">
+          <a href="#funciones" class="hover:text-white transition">Funciones</a>
+          <a href="#como-funciona" class="hover:text-white transition">Cómo funciona</a>
+          <a href="#planes" class="hover:text-white transition">Planes</a>
+          <a href="#faq" class="hover:text-white transition">Preguntas frecuentes</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openAuthModal('signin')" class="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-bold text-slate-200 hover:border-slate-500 hover:text-white transition">
+            Iniciar Sesión
+          </button>
+          <button type="button" onclick="openAuthModal('signup')" class="rounded-lg bg-[#10B981] px-3.5 py-2 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/20">
+            Crear Cuenta Gratis
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section id="top" class="relative overflow-hidden border-b border-slate-800/70">
+      <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-20">
+        <div class="lg:col-span-7 space-y-5">
+          <span class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
+            Bolsa de Valores de Caracas · Terminal de Portafolio
+          </span>
+          <h1 class="text-3xl font-black tracking-tight text-white sm:text-5xl leading-tight">
+            Controla tu portafolio de la <span class="text-[#10B981]">Bolsa de Valores de Caracas</span> en dólares reales
+          </h1>
+          <p class="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            <strong>PORTAFOLIO.BVC</strong> calcula automáticamente el rendimiento real de tus acciones venezolanas frente a la tasa <strong>BCV</strong> y <strong>Paralelo</strong>, compara tu cartera contra el índice <strong>IBC</strong>, monitorea puntas <strong>Bid/Ask</strong>, dividendos y alertas diarias desde cualquier dispositivo.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" onclick="openAuthModal('signup')" class="rounded-xl bg-[#10B981] px-5 py-3 text-sm font-extrabold text-emerald-950 hover:bg-emerald-400 transition shadow-lg shadow-emerald-500/25">
+              Crear Cuenta Gratis (30 días PRO)
+            </button>
+            <button type="button" onclick="openAuthModal('signin')" class="rounded-xl border border-slate-700 bg-slate-900/90 px-5 py-3 text-sm font-bold text-slate-100 hover:border-sky-500/60 hover:text-white transition">
+              Ya tengo cuenta · Entrar
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            Sin tarjetas de crédito para empezar · Sincronización segura en la nube · Funciona en PC y móvil (PWA)
+          </p>
+        </div>
+
+        <!-- Visual Preview Card (Static illustrative snapshot for SEO & UX) -->
+        <div class="lg:col-span-5">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vista previa del terminal</div>
+                <div class="text-sm font-extrabold text-white">Resumen en Dólares Reales</div>
+              </div>
+              <span class="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30">BCV &amp; Paralelo</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Valuación Real</div>
+                <div class="mt-1 text-lg font-black text-white">USD + Bs.</div>
+                <div class="text-[10px] text-emerald-400">Tasa histórica por operación</div>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Benchmark</div>
+                <div class="mt-1 text-lg font-black text-sky-400">Cartera vs. IBC</div>
+                <div class="text-[10px] text-slate-400">Ventana 8M, 2M y Todo</div>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Pizarra BVC</div>
+                <div class="mt-1 text-lg font-black text-amber-300">Bid / Ask + SMA20</div>
+                <div class="text-[10px] text-slate-400">Favoritas ★ y mapa de calor</div>
+              </div>
+              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Alertas Push</div>
+                <div class="mt-1 text-lg font-black text-rose-300">Calendario BVC</div>
+                <div class="text-[10px] text-slate-400">Recordatorios diarios en vivo</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="funciones" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 space-y-8">
+      <div class="max-w-2xl space-y-2">
+        <h2 class="text-2xl font-black text-white sm:text-3xl">Todo lo que necesitas para gestionar acciones de la BVC</h2>
+        <p class="text-sm text-slate-400">Diseñado específicamente para el mercado de valores venezolano y sus particularidades cambiarias y corporativas.</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-emerald-400">1. Dolarización Real (BCV y Paralelo)</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Cada compra y venta en bolívares se convierte con la tasa histórica exacta de su fecha. Conoce tu costo promedio real y ganancia neta en dólares sin distorsiones por devaluación.</p>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-sky-400">2. Pizarra BVC y Puntas Bid/Ask</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Consulta precios de cierre, variación porcentual, volumen negociado, promedio móvil SMA20, mapa de calor y marca tus emisores favoritos con ★ para seguirlos al instante.</p>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-amber-300">3. Gráfica vs. IBC y Simulador</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Mide si tu portafolio supera al Índice Bursátil de Caracas (IBC) desde el primer día y proyecta escenarios futuros frente al IBC y la inflación del paralelo.</p>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-purple-300">4. Dividendos, Splits y Comprobantes</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Registra dividendos en efectivo o en acciones, splits corporativos y carga tus órdenes rápidamente con autocompletado desde comprobantes.</p>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-rose-300">5. Calendario y Alertas Push</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Programa recordatorios de asambleas, fechas ex-dividendo u objetivos de compra y recibe notificaciones push automáticas en tu teléfono o computadora.</p>
+        </article>
+        <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+          <h3 class="text-base font-extrabold text-cyan-300">6. Respaldo en la Nube y Exportación</h3>
+          <p class="text-xs leading-relaxed text-slate-300">Tu cartera se guarda de forma privada en tu cuenta con acceso desde cualquier navegador, exportación a CSV/JSON y modo claro/oscuro.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="como-funciona" class="border-y border-slate-800/80 bg-slate-950/60">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 space-y-8">
+        <div class="max-w-2xl space-y-2">
+          <h2 class="text-2xl font-black text-white sm:text-3xl">Cómo empezar en menos de 2 minutos</h2>
+          <p class="text-sm text-slate-400">Flujo simple para organizar tus inversiones bursátiles en Venezuela.</p>
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#10B981]/20 text-xs font-black text-[#10B981]">1</span>
+            <h3 class="text-sm font-extrabold text-white">Crea tu cuenta</h3>
+            <p class="text-xs text-slate-300">Regístrate con tu correo y contraseña y activa automáticamente 30 días de acceso completo PRO sin costo.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/20 text-xs font-black text-sky-400">2</span>
+            <h3 class="text-sm font-extrabold text-white">Carga tus órdenes</h3>
+            <p class="text-xs text-slate-300">Ingresa tus compras, ventas, dividendos o splits en bolívares; la plataforma busca la tasa histórica automáticamente.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 text-xs font-black text-amber-300">3</span>
+            <h3 class="text-sm font-extrabold text-white">Analiza y decide</h3>
+            <p class="text-xs text-slate-300">Revisa tu peso por emisor, rendimiento real en USD frente al IBC, puntas del mercado y alertas en tiempo real.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plans -->
+    <section id="planes" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 space-y-8">
+      <div class="max-w-2xl space-y-2">
+        <h2 class="text-2xl font-black text-white sm:text-3xl">Planes simples y accesibles</h2>
+        <p class="text-sm text-slate-400">Empieza con 30 días PRO gratis al registrarte. Después puedes continuar con el plan gratuito o activar PRO en USDT (BNB Smart Chain · BEP20).</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Plan Free</span>
+            <div class="mt-1 text-2xl font-black text-white">0 USDT</div>
+          </div>
+          <ul class="space-y-2 text-xs text-slate-300">
+            <li>✓ Registro de portafolio y órdenes BVC</li>
+            <li>✓ Pizarra de precios y tasas BCV / Paralelo</li>
+            <li>✓ Sincronización en la nube con tu cuenta</li>
+          </ul>
+          <button type="button" onclick="openAuthModal('signup')" class="w-full rounded-xl border border-slate-700 bg-slate-800/80 py-2.5 text-xs font-bold text-white hover:border-slate-500 transition">
+            Comenzar Gratis
+          </button>
+        </div>
+        <div class="rounded-2xl border-2 border-[#10B981]/60 bg-emerald-950/20 p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#10B981]">PORTAFOLIO.BVC PRO</span>
+              <div class="mt-1 text-2xl font-black text-white">Desde 1,50 USDT <span class="text-xs font-normal text-slate-400">/ trimestre</span></div>
+            </div>
+            <span class="rounded-full bg-[#10B981]/20 px-2.5 py-1 text-[10px] font-extrabold text-[#10B981]">30 días gratis</span>
+          </div>
+          <ul class="space-y-2 text-xs text-slate-200">
+            <li>✓ Todo lo del Plan Free + Simulador vs. IBC y Paralelo</li>
+            <li>✓ Alertas Push del Calendario BVC y mapa de calor completo</li>
+            <li>✓ Planes Trimestral (1,50 USDT), Semestral (2,70 USDT) y Anual (4,50 USDT)</li>
+          </ul>
+          <button type="button" onclick="openAuthModal('signup')" class="w-full rounded-xl bg-[#10B981] py-2.5 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400 transition">
+            Probar 30 Días Gratis
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="border-t border-slate-800/80 bg-slate-950/60">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 space-y-6">
+        <h2 class="text-2xl font-black text-white sm:text-3xl">Preguntas frecuentes</h2>
+        <div class="grid gap-4 md:grid-cols-2">
+          <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-1.5">
+            <h3 class="text-sm font-extrabold text-white">¿Qué es PORTAFOLIO.BVC?</h3>
+            <p class="text-xs leading-relaxed text-slate-300">Es una plataforma web independiente de análisis y gestión de carteras enfocada en acciones listadas en la Bolsa de Valores de Caracas (BVC), desarrollada por CORPINV.</p>
+          </article>
+          <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-1.5">
+            <h3 class="text-sm font-extrabold text-white">¿Cómo calcula la ganancia real en dólares?</h3>
+            <p class="text-xs leading-relaxed text-slate-300">Convierte cada flujo de compra, venta o dividendo usando la tasa oficial BCV o paralela correspondiente a la fecha de la operación, evitando errores por inflación en bolívares.</p>
+          </article>
+          <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-1.5">
+            <h3 class="text-sm font-extrabold text-white">¿Tienen afiliación oficial con la Bolsa de Valores de Caracas?</h3>
+            <p class="text-xs leading-relaxed text-slate-300">No. PORTAFOLIO.BVC es una herramienta analítica independiente sin afiliación oficial con la Bolsa de Valores de Caracas ni con casas de bolsa.</p>
+          </article>
+          <article class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-1.5">
+            <h3 class="text-sm font-extrabold text-white">¿Mis operaciones y datos son privados?</h3>
+            <p class="text-xs leading-relaxed text-slate-300">Sí. Cada usuario accede únicamente a su propio portafolio protegido por autenticación y políticas de seguridad por fila en la base de datos.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Public Footer -->
+    <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-400">
+      <div class="mx-auto max-w-6xl px-4 space-y-2">
+        <p><strong class="text-slate-200">PORTAFOLIO.BVC</strong> (by CORPINV) · <a href="https://portafoliobvc.com/" class="text-sky-400 hover:underline">portafoliobvc.com</a></p>
+        <p class="text-[11px] text-slate-500">Herramienta independiente de seguimiento bursátil sin afiliación oficial con la Bolsa de Valores de Caracas. Uso informativo y analítico.</p>
+      </div>
+    </footer>
+  </div>
+
+  <div id="app-shell" class="hidden min-h-screen">
     <!-- Collapsible Mercosur-Style Left Sidebar -->
     <aside id="app-sidebar" class="merco-sidebar fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col justify-between transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
       <div class="flex-1 overflow-y-auto flex flex-col gap-2 p-3.5">
@@ -909,7 +1144,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.9</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.10</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1108,7 +1343,7 @@
       <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
     <div id="print-summary-header" class="hidden items-center justify-between border-b border-slate-300 pb-2 mb-4 text-slate-900">
       <div>
-        <h1 class="text-base font-extrabold tracking-tight">CORPINV.BVC · Resumen de Cartera</h1>
+        <h1 class="text-base font-extrabold tracking-tight">PORTAFOLIO.BVC · Resumen de Cartera</h1>
         <p id="print-summary-meta" class="text-xs text-slate-600">Reporte generado</p>
       </div>
       <span class="text-xs font-bold text-[#2563EB]">Terminal de Análisis BVC</span>
@@ -2615,7 +2850,19 @@
         modal.classList.remove('flex');
       }
 
+      function syncAuthLandingVisibility() {
+        const landing = document.getElementById('public-landing');
+        const shell = document.getElementById('app-shell');
+        const isLoggedIn = Boolean(sbUser);
+        if (landing) landing.classList.toggle('hidden', isLoggedIn);
+        if (shell) {
+          shell.classList.toggle('hidden', !isLoggedIn);
+          shell.classList.toggle('flex', isLoggedIn);
+        }
+      }
+
       function updateAuthUI() {
+        syncAuthLandingVisibility();
         const lbl = document.getElementById('lbl-auth-btn');
         const lblMob = document.getElementById('lbl-auth-btn-mobile');
         const loggedOut = document.getElementById('auth-logged-out-box');
@@ -5194,12 +5441,11 @@
         const closeBtn = document.getElementById('btn-close-auth');
         const tabsEl = document.getElementById('auth-mode-tabs');
         const boxUp = document.getElementById('auth-signup-box');
+        closeBtn?.classList.remove('hidden');
         if (sbUser) {
-          closeBtn?.classList.remove('hidden');
           tabsEl?.classList.add('hidden');
           boxUp?.classList.add('hidden');
         } else {
-          closeBtn?.classList.add('hidden');
           tabsEl?.classList.remove('hidden');
           switchAuthTab(defaultTab);
         }
@@ -5209,7 +5455,6 @@
         if (window.lucide) lucide.createIcons();
       };
       const closeAuthModal = () => {
-        if (!sbUser && !window._sbRecoveryToken) return;
         const m = document.getElementById('auth-modal');
         m.classList.add('hidden');
         m.classList.remove('flex');
@@ -5665,7 +5910,7 @@
           calNotifiedToday = true;
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             try {
-              new Notification('CORPINV.BVC · Recordatorio de hoy', {
+              new Notification('PORTAFOLIO.BVC · Recordatorio de hoy', {
                 body: todayNotes.map(n => '• ' + n.text).join('\n')
               });
             } catch (e) {}
@@ -7082,7 +7327,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.7.9';
+      const CURRENT_APP_VER = 'v1.7.10';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
@@ -7334,8 +7579,9 @@
       document.getElementById('split-date').value = today;
       document.getElementById('div-date').value = today;
       renderAll();
+      syncAuthLandingVisibility();
       if (!sbUser && !window._sbRecoveryToken) {
-        openAuthModal('signin');
+        // Public SEO landing is visible; user clicks Iniciar Sesión or Crear Cuenta Gratis
       } else if (!state.mode && !window._sbRecoveryToken) {
         openModeModal(false);
       }
