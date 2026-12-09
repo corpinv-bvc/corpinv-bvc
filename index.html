@@ -14,9 +14,11 @@
   <meta property="og:title" content="Portafolio BVC | Gestión y Control de Acciones — Bolsa de Valores de Caracas" />
   <meta property="og:description" content="Sigue tu cartera de acciones de la BVC en dólares reales (BCV y Paralelo), puntas Bid/Ask en vivo, spread, rendimiento vs. IBC e inflación." />
   <meta property="og:url" content="https://portafoliobvc.com/" />
+  <meta property="og:image" content="https://portafoliobvc.com/icon-192.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Portafolio BVC | Cartera Bolsa de Valores de Caracas" />
   <meta name="twitter:description" content="Terminal web para gestionar acciones de la Bolsa de Valores de Caracas en dólares reales, Bid/Ask en vivo y alertas." />
+  <meta name="twitter:image" content="https://portafoliobvc.com/icon-192.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -35,10 +37,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="shortcut icon" type="image/png" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://portafoliobvc.com/icon-192.png" />
+  <link rel="shortcut icon" type="image/png" href="https://portafoliobvc.com/icon-192.png" />
   <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="https://portafoliobvc.com/icon-192.png" />
   <meta name="theme-color" content="#2563EB" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -6201,7 +6203,7 @@
               'apikey': cfg.key,
               'Authorization': `Bearer ${data.access_token || cfg.key}`
             },
-            body: JSON.stringify({ trigger: 'new_user', email: `${username} <${email}>` })
+            body: JSON.stringify({ type: 'new_user', email: `${username} <${email}>` })
           }).catch(() => {});
           if (data.access_token && data.user) {
             persistSavedLoginFields(email, password);
@@ -7854,7 +7856,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: 'v1.7.9'
+              version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.3')
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
