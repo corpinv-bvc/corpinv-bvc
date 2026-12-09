@@ -1155,7 +1155,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.0</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.1</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1188,6 +1188,10 @@
 
         <!-- Navigation Menu -->
         <nav class="flex flex-col gap-1.5">
+          <button data-tab="perfil" title="Mi Perfil &amp; Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+            <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Mi Perfil</span>
+          </button>
           <button data-tab="resumen" title="Resumen &amp; Asesor" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Resumen &amp; Asesor</span>
@@ -1207,10 +1211,6 @@
           <button data-tab="cierre" title="Mercado Vivo & Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Mercado Vivo &amp; Cierre</span>
-          </button>
-          <button data-tab="perfil" title="Mi Perfil &amp; Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-            <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
-            <span class="sidebar-label truncate">Mi Perfil</span>
           </button>
         </nav>
 
@@ -2343,8 +2343,11 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-1">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Análisis de Perfil de Inversionista</div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Análisis de Perfil de Inversionista</div>
+              <div id="prof-investor-type-line" class="text-xs font-extrabold text-sky-300">Tipo de inversionista: —</div>
+            </div>
             <p id="prof-investor-desc" class="text-xs leading-relaxed text-slate-400">Cargando análisis según tu diversificación y frecuencia de operaciones...</p>
           </div>
         </div>
@@ -2355,8 +2358,8 @@
               <h2 class="text-base font-extrabold text-white">Tu Enlace de Referido</h2>
               <p class="text-xs text-slate-400">Invita amigos y desbloquea tiempo PRO gratis.</p>
             </div>
-            <button id="btn-refresh-ref" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-500">
-              Actualizar
+            <button id="btn-refresh-ref" type="button" title="Verificar referidos pendientes y nuevos tickets" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-500">
+              Actualizar referidos
             </button>
           </div>
 
@@ -5710,8 +5713,10 @@
 
         const inv = computeInvestorProfile();
         const badgeEl = document.getElementById('prof-investor-badge');
+        const typeLineEl = document.getElementById('prof-investor-type-line');
         const descEl = document.getElementById('prof-investor-desc');
-        if (badgeEl) { badgeEl.textContent = inv.label; badgeEl.className = inv.badgeCls; }
+        if (badgeEl) { badgeEl.textContent = `Perfil ${inv.label}`; badgeEl.className = inv.badgeCls; }
+        if (typeLineEl) typeLineEl.textContent = `Tipo de inversionista: ${inv.label}`;
         if (descEl) descEl.textContent = inv.desc;
 
         const refCode = referralState?.profile?.ref_code || 'Generando...';
@@ -7754,7 +7759,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.8.0';
+      const CURRENT_APP_VER = 'v1.8.1';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
