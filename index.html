@@ -192,6 +192,16 @@
       background: #FFFFFF !important;
       border-color: #CBD5E1 !important;
     }
+    body.theme-light #public-landing {
+      color: #0F172A;
+    }
+    body.theme-light #public-landing .landing-header {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.35) !important;
+    }
+    body.theme-light #public-landing .landing-pro-card {
+      background: rgba(16, 185, 129, 0.08) !important;
+    }
     body.theme-light .glass-card {
       background: #FFFFFF !important;
       border-color: #CBD5E1 !important;
@@ -919,9 +929,9 @@
   <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/70 backdrop-blur-sm lg:hidden"></div>
 
   <!-- Public SEO Landing Page (visible only when logged out; keeps terminal gated) -->
-  <div id="public-landing" class="min-h-screen bg-[#020617] text-slate-100">
+  <div id="public-landing" class="min-h-screen text-slate-100">
     <!-- Top Public Nav -->
-    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-[#020617]/90 backdrop-blur-md">
+    <header class="landing-header sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <a href="#top" class="flex items-center gap-2.5 min-w-0">
           <img src="./icon-192.png" alt="Logo PORTAFOLIO.BVC" class="h-9 w-9 rounded-full ring-1 ring-slate-700/80 shrink-0" />
@@ -937,6 +947,9 @@
           <a href="#faq" class="hover:text-white transition">Preguntas frecuentes</a>
         </nav>
         <div class="flex items-center gap-2">
+          <button id="btn-theme-landing" type="button" title="Cambiar entre modo claro y oscuro" class="rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-xs font-bold text-slate-200 hover:border-sky-500 transition">
+            🌙
+          </button>
           <button type="button" onclick="openAuthModal('signin')" class="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-bold text-slate-200 hover:border-slate-500 hover:text-white transition">
             Iniciar Sesión
           </button>
@@ -975,7 +988,7 @@
 
         <!-- Visual Preview Card (Static illustrative snapshot for SEO & UX) -->
         <div class="lg:col-span-5">
-          <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-2xl space-y-4">
+          <div class="glass-card rounded-2xl p-5 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Vista previa del terminal</div>
@@ -1092,7 +1105,7 @@
             Comenzar Gratis
           </button>
         </div>
-        <div class="rounded-2xl border-2 border-[#10B981]/60 bg-emerald-950/20 p-6 space-y-4">
+        <div class="landing-pro-card rounded-2xl border-2 border-[#10B981]/60 bg-emerald-950/20 p-6 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="text-xs font-bold uppercase tracking-wider text-[#10B981]">PORTAFOLIO.BVC PRO</span>
@@ -1155,7 +1168,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.1</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.2</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -6945,6 +6958,8 @@
         }
         if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
         if (topBtn) topBtn.textContent = light ? '🌙' : '☀️';
+        const landBtn = document.getElementById('btn-theme-landing');
+        if (landBtn) landBtn.textContent = light ? '🌙 Oscuro' : '☀️ Claro';
         try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
       }
       function toggleTheme() {
@@ -6953,8 +6968,9 @@
       }
       document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
       document.getElementById('btn-theme-top')?.addEventListener('click', toggleTheme);
+      document.getElementById('btn-theme-landing')?.addEventListener('click', toggleTheme);
       try {
-        const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
         applyTheme(savedTheme);
       } catch (e) {}
 
@@ -7759,7 +7775,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.8.1';
+      const CURRENT_APP_VER = 'v1.8.2';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
