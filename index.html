@@ -564,7 +564,7 @@
       <form id="auth-signup-box" class="hidden space-y-3" onsubmit="return false;">
         <div>
           <label class="block text-xs font-medium text-slate-300">Nombre de usuario</label>
-          <input id="auth-signup-username" type="text" maxlength="40" autocomplete="name" placeholder="Ej. Pedro Dallar" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
+          <input id="auth-signup-username" type="text" maxlength="40" autocomplete="name" placeholder="Ej. InversionistaBVC" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300">Correo electrónico</label>
@@ -587,6 +587,10 @@
               <i id="icon-signup-eye2" data-lucide="eye" class="h-4 w-4"></i>
             </button>
           </div>
+        </div>
+                <div>
+          <label class="block text-xs font-medium text-slate-300">ID de quien te recomendó la app <span class="text-slate-500">(opcional)</span></label>
+          <input id="auth-signup-ref" type="text" maxlength="20" placeholder="Ej. BVC-8F3A12" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs uppercase text-white focus:border-[#10B981] focus:outline-none" />
         </div>
         <div id="auth-signup-msg" class="hidden rounded-lg border px-3 py-2 text-xs font-medium"></div>
         <button id="btn-auth-signup" type="button" class="w-full rounded-xl bg-[#10B981] py-2.5 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400">
@@ -648,6 +652,13 @@
       </div>
 
       <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.0</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>Apartado Mi Perfil:</strong> Consulta tu correo, usuario, fecha de registro, fecha de tu primera compra, acciones en posesión y tu perfil de inversionista automático (Pasivo, Moderado, Balanceado o Agresivo).</li>
+            <li><strong>Programa de Referidos &amp; Tickets PRO:</strong> Obtén tu ID único y enlace para compartir (<code>?ref=</code>). Al acumular <strong>10, 25 o 50 referidos válidos</strong> desbloqueas tickets de <strong>3 meses, 6 meses o 1 año PRO</strong> (canjeables una sola vez por nivel, con filtro anti-multicuentas).</li>
+          </ul>
+        </div>
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
           <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.7.10</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -1144,7 +1155,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.7.10</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.0</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1196,6 +1207,10 @@
           <button data-tab="cierre" title="Mercado Vivo & Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
             <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
             <span class="sidebar-label truncate">Mercado Vivo &amp; Cierre</span>
+          </button>
+          <button data-tab="perfil" title="Mi Perfil &amp; Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+            <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Mi Perfil</span>
           </button>
         </nav>
 
@@ -2286,6 +2301,121 @@
       <p><strong class="text-slate-400">Portafolio BVC (by CORPINV)</strong> — Plataforma independiente para la gestión de portafolio y control de acciones de la Bolsa de Valores de Caracas (BVC) en dólares reales (BCV y Paralelo), puntas Bid/Ask en vivo, dividendos y promedio móvil SMA20.</p>
       <p class="mt-0.5 text-[10px] text-slate-600">Herramienta informativa independiente · Sin afiliación oficial ni patrocinio de la Bolsa de Valores de Caracas.</p>
     </footer>
+
+    <!-- TAB 6: MI PERFIL & REFERIDOS -->
+    <section id="tab-perfil" class="tab-panel hidden mt-6 space-y-6">
+      <div class="grid gap-4 lg:grid-cols-12">
+        <div class="glass-card rounded-2xl p-5 lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Información de tu Cuenta</h2>
+              <p class="text-xs text-slate-400">Resumen de tu registro y tenencia actual en la BVC.</p>
+            </div>
+            <span id="prof-investor-badge" class="rounded-full bg-sky-500/20 px-3 py-1 text-xs font-extrabold text-sky-300 ring-1 ring-sky-500/30">Calculando...</span>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-2 text-xs">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Nombre de usuario</div>
+              <div id="prof-username" class="mt-1 text-sm font-extrabold text-white truncate">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Correo electrónico</div>
+              <div id="prof-email" class="mt-1 text-sm font-bold text-slate-200 truncate">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Registro en PORTAFOLIO.BVC</div>
+              <div id="prof-joined-at" class="mt-1 text-sm font-bold text-slate-200">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Comprando acciones desde</div>
+              <div id="prof-first-trade-at" class="mt-1 text-sm font-bold text-emerald-300">—</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 sm:col-span-2 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-slate-400">Acciones en posesión</div>
+                <div id="prof-total-shares" class="mt-1 text-lg font-black text-white">0 títulos</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Empresas en cartera</div>
+                <div id="prof-tickers-count" class="mt-1 text-sm font-extrabold text-sky-400">0 emisores</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-1">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Análisis de Perfil de Inversionista</div>
+            <p id="prof-investor-desc" class="text-xs leading-relaxed text-slate-400">Cargando análisis según tu diversificación y frecuencia de operaciones...</p>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 lg:col-span-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Tu Enlace de Referido</h2>
+              <p class="text-xs text-slate-400">Invita amigos y desbloquea tiempo PRO gratis.</p>
+            </div>
+            <button id="btn-refresh-ref" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:border-sky-500">
+              Actualizar
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase text-emerald-300">Tu ID único</span>
+              <button id="btn-copy-ref-code" type="button" class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/30">Copiar ID</button>
+            </div>
+            <div id="prof-ref-code" class="font-mono text-lg font-black tracking-wider text-white">Cargando...</div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-400">Link directo de invitación</label>
+            <div class="flex gap-2">
+              <input id="prof-ref-link" type="text" readonly value="https://portafoliobvc.com/" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-[11px] text-slate-200 focus:outline-none" />
+              <button id="btn-copy-ref-link" type="button" class="shrink-0 rounded-lg bg-[#10B981] px-3 py-2 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400">Copiar</button>
+            </div>
+            <button id="btn-share-ref-link" type="button" class="w-full rounded-xl border border-sky-500/40 bg-sky-500/15 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/25">
+              Compartir enlace por WhatsApp / Apps
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-[11px] text-slate-400 space-y-1">
+            <div class="font-bold text-slate-300">Regla anti-multicuentas</div>
+            <p>Un referido pasa a <strong class="text-emerald-300">Válido</strong> tras confirmar uso real: mínimo <strong>48 horas</strong> registrado y al menos <strong>1 operación</strong> en su portafolio (máximo 1 cuenta por dispositivo y 2 por IP).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Progreso de Referidos &amp; Canje de Tickets</h2>
+            <p id="prof-ref-next-msg" class="text-xs text-slate-400">Calculando tu progreso hacia el siguiente premio...</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-bold text-emerald-300">Válidos: <strong id="prof-ref-verified">0</strong></span>
+            <span class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-bold text-amber-300">En validación: <strong id="prof-ref-pending">0</strong></span>
+            <span class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-bold text-rose-300">Bloqueados: <strong id="prof-ref-rejected">0</strong></span>
+          </div>
+        </div>
+
+        <div class="w-full overflow-hidden rounded-full bg-slate-800 h-3">
+          <div id="prof-ref-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#10B981] to-sky-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <div id="prof-tiers-grid" class="grid gap-3 md:grid-cols-3"></div>
+
+        <div class="border-t border-slate-800 pt-4 flex flex-col sm:flex-row sm:items-end gap-3">
+          <div class="flex-1">
+            <label class="block text-xs font-bold text-slate-300">Canjear código de ticket manualmente (1 sola vez por nivel)</label>
+            <input id="prof-ticket-input" type="text" maxlength="24" placeholder="Ej. BVC10-A1B2C3" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs uppercase text-white focus:border-[#10B981] focus:outline-none" />
+          </div>
+          <button id="btn-redeem-ticket" type="button" class="rounded-xl bg-[#10B981] px-5 py-2.5 text-xs font-extrabold text-emerald-950 hover:bg-emerald-400">
+            Canjear Ticket PRO
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
     </div>
   </div>
@@ -3046,7 +3176,8 @@
         proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
         dividendos: ['Dividendos y Splits', 'Registro de dividendos en efectivo o acciones y eventos corporativos (splits).'],
         noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
-        cierre: ['Mercado Vivo & Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.']
+        cierre: ['Mercado Vivo & Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.'],
+        perfil: ['Mi Perfil & Referidos', 'Tu cuenta, estadísticas de cartera, perfil de inversionista y premios por referidos.']
       };
 
       function switchTab(tabName) {
@@ -3062,6 +3193,7 @@
         if (tabName === 'resumen') { renderIbcHomeChart(); renderContrastChart(); }
         if (tabName === 'proyeccion') renderProjection();
         if (tabName === 'cierre') renderCierreBvc();
+        if (tabName === 'perfil') { renderPerfilTab(); syncReferralProfile(); }
       }
 
       function openModeModal(canClose) {
@@ -5468,6 +5600,286 @@
       };
       window.openAuthModal = openAuthModal;
       window.closeAuthModal = closeAuthModal;
+
+      const PENDING_REF_KEY = 'bvc_pending_ref_v1';
+      const DEVICE_FP_KEY = 'bvc_device_fp_v1';
+      let referralState = null;
+
+      function getDeviceFingerprintId() {
+        try {
+          let id = localStorage.getItem(DEVICE_FP_KEY);
+          if (!id) {
+            id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+            localStorage.setItem(DEVICE_FP_KEY, id);
+          }
+          return id;
+        } catch (e) {
+          return 'dev-fallback';
+        }
+      }
+
+      function captureUrlRefCode() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const ref = (params.get('ref') || '').trim().toUpperCase();
+          if (ref && /^BVC-[A-Z0-9]{4,12}$/i.test(ref)) {
+            localStorage.setItem(PENDING_REF_KEY, ref);
+          }
+          const saved = localStorage.getItem(PENDING_REF_KEY) || '';
+          const inp = document.getElementById('auth-signup-ref');
+          if (inp && saved && !inp.value) inp.value = saved;
+        } catch (e) {}
+      }
+      captureUrlRefCode();
+
+      function computeInvestorProfile() {
+        const portfolio = computePortfolio();
+        const rows = (portfolio && Array.isArray(portfolio.rows)) ? portfolio.rows : [];
+        const trades = Array.isArray(state.trades) ? state.trades : [];
+        const totalTrades = trades.length;
+        const sells = trades.filter(t => String(t.type || '').toUpperCase() === 'SELL').length;
+        const tickers = rows.length;
+        const maxWeight = rows.reduce((m, r) => Math.max(m, Number(r.weightPct || 0)), 0);
+
+        if (totalTrades === 0) {
+          return {
+            label: 'Nuevo Inversionista',
+            badgeCls: 'rounded-full bg-slate-700/60 px-3 py-1 text-xs font-extrabold text-slate-200',
+            desc: 'Aún no has registrado operaciones. Carga tu primera compra o venta en Inversión & Órdenes para clasificar tu estilo.'
+          };
+        }
+        if (sells >= 4 || (totalTrades >= 12 && sells / totalTrades >= 0.3) || (maxWeight >= 70 && totalTrades >= 5)) {
+          return {
+            label: 'Agresivo',
+            badgeCls: 'rounded-full bg-rose-500/20 px-3 py-1 text-xs font-extrabold text-rose-300 ring-1 ring-rose-500/30',
+            desc: `Alta rotación o concentración fuerte (${fmtNum(maxWeight, 1)}% en tu mayor posición, ${sells} venta(s) registrada(s)). Buscas aprovechar movimientos de corto/mediano plazo.`
+          };
+        }
+        if (tickers >= 4 && maxWeight < 45) {
+          return {
+            label: 'Balanceado',
+            badgeCls: 'rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-[#10B981] ring-1 ring-emerald-500/30',
+            desc: `Cartera bien diversificada en ${tickers} empresas con peso máximo controlado (${fmtNum(maxWeight, 1)}%). Equilibras crecimiento y control de riesgo.`
+          };
+        }
+        if (tickers >= 2) {
+          return {
+            label: 'Moderado',
+            badgeCls: 'rounded-full bg-sky-500/20 px-3 py-1 text-xs font-extrabold text-sky-300 ring-1 ring-sky-500/30',
+            desc: `Mantienes ${tickers} emisores en cartera con ${sells} venta(s) y acumulación gradual. Combinas estabilidad con crecimiento selectivo.`
+          };
+        }
+        return {
+          label: 'Pasivo',
+          badgeCls: 'rounded-full bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-500/30',
+          desc: 'Enfoque de tenencia de largo plazo (buy & hold) con baja o nula rotación de ventas.'
+        };
+      }
+
+      function renderPerfilTab() {
+        const username = (sbUser && sbUser.user_metadata && (sbUser.user_metadata.username || sbUser.user_metadata.full_name)) || (sbUser?.email || 'Usuario').split('@')[0];
+        const email = sbUser?.email || '—';
+        const elUser = document.getElementById('prof-username');
+        const elEmail = document.getElementById('prof-email');
+        if (elUser) elUser.textContent = username;
+        if (elEmail) elEmail.textContent = email;
+
+        const joinedRaw = referralState?.account_created_at || sbUser?.created_at || '';
+        const elJoined = document.getElementById('prof-joined-at');
+        if (elJoined) {
+          elJoined.textContent = joinedRaw
+            ? new Date(joinedRaw).toLocaleDateString('es-VE', { year: 'numeric', month: 'short', day: '2-digit' })
+            : '—';
+        }
+
+        const tradeDates = (state.trades || []).map(t => String(t.date || '').slice(0, 10)).filter(Boolean).sort();
+        const elFirst = document.getElementById('prof-first-trade-at');
+        if (elFirst) {
+          elFirst.textContent = tradeDates.length > 0
+            ? tradeDates[0].split('-').reverse().join('/')
+            : 'Sin operaciones aún';
+        }
+
+        const portfolio = computePortfolio();
+        const rows = (portfolio && Array.isArray(portfolio.rows)) ? portfolio.rows : [];
+        const totalShares = rows.reduce((s, r) => s + Number(r.shares || 0), 0);
+        const elShares = document.getElementById('prof-total-shares');
+        const elTickers = document.getElementById('prof-tickers-count');
+        if (elShares) elShares.textContent = `${totalShares.toLocaleString('es-VE')} títulos`;
+        if (elTickers) elTickers.textContent = `${rows.length} emisor${rows.length === 1 ? '' : 'es'}`;
+
+        const inv = computeInvestorProfile();
+        const badgeEl = document.getElementById('prof-investor-badge');
+        const descEl = document.getElementById('prof-investor-desc');
+        if (badgeEl) { badgeEl.textContent = inv.label; badgeEl.className = inv.badgeCls; }
+        if (descEl) descEl.textContent = inv.desc;
+
+        const refCode = referralState?.profile?.ref_code || 'Generando...';
+        const codeEl = document.getElementById('prof-ref-code');
+        const linkEl = document.getElementById('prof-ref-link');
+        if (codeEl) codeEl.textContent = refCode;
+        if (linkEl) linkEl.value = refCode.startsWith('BVC-') ? `https://portafoliobvc.com/?ref=${refCode}` : 'https://portafoliobvc.com/';
+
+        const stats = referralState?.stats || { verified: 0, pending: 0, rejected: 0 };
+        const elVer = document.getElementById('prof-ref-verified');
+        const elPen = document.getElementById('prof-ref-pending');
+        const elRej = document.getElementById('prof-ref-rejected');
+        if (elVer) elVer.textContent = String(stats.verified || 0);
+        if (elPen) elPen.textContent = String(stats.pending || 0);
+        if (elRej) elRej.textContent = String(stats.rejected || 0);
+
+        const v = Number(stats.verified || 0);
+        const nextMsgEl = document.getElementById('prof-ref-next-msg');
+        const barEl = document.getElementById('prof-ref-progress-bar');
+        let nextTarget = 50;
+        let nextLabel = '1 año PRO';
+        if (v < 10) { nextTarget = 10; nextLabel = '1 trimestre PRO (90 días)'; }
+        else if (v < 25) { nextTarget = 25; nextLabel = '6 meses PRO (180 días)'; }
+        else if (v < 50) { nextTarget = 50; nextLabel = '1 año PRO (365 días)'; }
+
+        if (nextMsgEl) {
+          nextMsgEl.textContent = v >= 50
+            ? '¡Alcanzaste todos los niveles de referidos! Gracias por impulsar PORTAFOLIO.BVC.'
+            : `Te faltan ${nextTarget - v} referido(s) válido(s) para desbloquear ${nextLabel}.`;
+        }
+        if (barEl) {
+          const pct = Math.min(100, Math.round((v / 50) * 100));
+          barEl.style.width = `${pct}%`;
+        }
+
+        const rewards = Array.isArray(referralState?.rewards) ? referralState.rewards : [];
+        const tierDefs = [
+          { tier: 10, title: 'Nivel 10 · 1 Trimestre PRO', desc: '+90 días de acceso completo' },
+          { tier: 25, title: 'Nivel 25 · 6 Meses PRO', desc: '+180 días de acceso completo' },
+          { tier: 50, title: 'Nivel 50 · 1 Año PRO', desc: '+365 días de acceso completo' },
+        ];
+        const grid = document.getElementById('prof-tiers-grid');
+        if (grid) {
+          grid.innerHTML = tierDefs.map(td => {
+            const rw = rewards.find(x => Number(x.tier) === td.tier);
+            let statusHtml = `<span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-slate-400">Faltan ${Math.max(0, td.tier - v)}</span>`;
+            let actionHtml = '';
+            if (rw && rw.status === 'redeemed') {
+              statusHtml = `<span class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-[#10B981]">Canjeado ✓</span>`;
+              actionHtml = `<div class="mt-2 font-mono text-[11px] text-slate-400">Ticket: ${rw.ticket_code}</div>`;
+            } else if (rw && rw.status === 'issued') {
+              statusHtml = `<span class="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-300">¡Disponible!</span>`;
+              actionHtml = `
+                <div class="mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5">
+                  <span class="font-mono text-xs font-extrabold text-amber-200">${rw.ticket_code}</span>
+                  <button type="button" onclick="redeemReferralTicket('${rw.ticket_code}')" class="rounded-md bg-[#10B981] px-2.5 py-1 text-[10px] font-extrabold text-emerald-950 hover:bg-emerald-400">Canjear</button>
+                </div>`;
+            }
+            return `
+              <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-white">${td.title}</span>
+                  ${statusHtml}
+                </div>
+                <div class="text-[11px] text-slate-400">${td.desc}</div>
+                ${actionHtml}
+              </div>`;
+          }).join('');
+        }
+      }
+
+      async function syncReferralProfile(explicitRef = '') {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbToken) return null;
+        try {
+          const pendingRef = explicitRef || (localStorage.getItem(PENDING_REF_KEY) || '');
+          const res = await fetch(`${cfg.url}/functions/v1/referral-engine`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`
+            },
+            body: JSON.stringify({
+              action: 'sync_profile',
+              ref_code: pendingRef,
+              device_id: getDeviceFingerprintId()
+            })
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data?.ok) {
+            referralState = data;
+            if (pendingRef) {
+              try { localStorage.removeItem(PENDING_REF_KEY); } catch (e) {}
+            }
+            renderPerfilTab();
+          }
+          return data;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      async function redeemReferralTicket(code) {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+        const cleanCode = String(code || '').trim().toUpperCase();
+        if (!cleanCode) {
+          showToast('Ingresa un código de ticket válido.', 'error');
+          return;
+        }
+        try {
+          const res = await fetch(`${cfg.url}/functions/v1/referral-engine`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': cfg.key,
+              'Authorization': `Bearer ${sbToken}`
+            },
+            body: JSON.stringify({
+              action: 'redeem_ticket',
+              ticket_code: cleanCode
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.ok) {
+            showToast(data?.error || 'No se pudo canjear el ticket.', 'error');
+            return;
+          }
+          const inp = document.getElementById('prof-ticket-input');
+          if (inp) inp.value = '';
+          if (typeof loadUserSubscription === 'function') await loadUserSubscription();
+          if (typeof syncReferralProfile === 'function') syncReferralProfile();
+          await syncReferralProfile();
+          showToast(`¡Ticket canjeado! Se sumaron ${data.days_granted} días PRO a tu cuenta.`);
+        } catch (e) {
+          showToast('Error de conexión al canjear el ticket.', 'error');
+        }
+      }
+      window.redeemReferralTicket = redeemReferralTicket;
+
+      document.getElementById('btn-refresh-ref')?.addEventListener('click', () => {
+        syncReferralProfile();
+        showToast('Estado de referidos actualizado.');
+      });
+      document.getElementById('btn-copy-ref-code')?.addEventListener('click', async () => {
+        const code = document.getElementById('prof-ref-code')?.textContent?.trim() || '';
+        if (!code || !code.startsWith('BVC-')) return;
+        try { await navigator.clipboard.writeText(code); showToast('ID de referido copiado.'); } catch (e) {}
+      });
+      document.getElementById('btn-copy-ref-link')?.addEventListener('click', async () => {
+        const link = document.getElementById('prof-ref-link')?.value || '';
+        if (!link) return;
+        try { await navigator.clipboard.writeText(link); showToast('Enlace de invitación copiado.'); } catch (e) {}
+      });
+      document.getElementById('btn-share-ref-link')?.addEventListener('click', async () => {
+        const link = document.getElementById('prof-ref-link')?.value || 'https://portafoliobvc.com/';
+        const text = `Lleva el control real de tus acciones de la Bolsa de Valores de Caracas en dólares (BCV y Paralelo) con PORTAFOLIO.BVC. Regístrate aquí con 30 días PRO gratis: ${link}`;
+        if (navigator.share) {
+          try { await navigator.share({ title: 'PORTAFOLIO.BVC', text, url: link }); return; } catch (e) {}
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      });
+      document.getElementById('btn-redeem-ticket')?.addEventListener('click', () => {
+        const val = document.getElementById('prof-ticket-input')?.value || '';
+        redeemReferralTicket(val);
+      });
+
       document.getElementById('btn-auth-open').addEventListener('click', () => openAuthModal('signin'));
       document.getElementById('btn-auth-mobile').addEventListener('click', () => openAuthModal('signin'));
       document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
@@ -5631,6 +6043,7 @@
           updateAuthUI();
           await pullFromCloud(true);
           if (typeof loadUserSubscription === 'function') await loadUserSubscription();
+          if (typeof syncReferralProfile === 'function') syncReferralProfile();
           closeAuthModal();
           showToast('¡Contraseña actualizada! Ya estás conectado.');
         } catch (e) {
@@ -5671,6 +6084,7 @@
           updateAuthUI();
           await pullFromCloud();
           if (typeof loadUserSubscription === 'function') await loadUserSubscription();
+          if (typeof syncReferralProfile === 'function') syncReferralProfile();
           closeAuthModal();
           if (!state.mode) openModeModal(false);
           showToast('¡Sesión iniciada!');
@@ -5721,6 +6135,8 @@
           return;
         }
         const username = (document.getElementById('auth-signup-username')?.value || '').trim();
+        const refInputVal = (document.getElementById('auth-signup-ref')?.value || '').trim().toUpperCase();
+        if (refInputVal) { try { localStorage.setItem(PENDING_REF_KEY, refInputVal); } catch (e) {} }
         const email = (document.getElementById('auth-signup-email')?.value || '').trim().toLowerCase();
         const password = document.getElementById('auth-signup-password')?.value || '';
         const password2 = document.getElementById('auth-signup-password2')?.value || '';
@@ -5771,6 +6187,7 @@
             updateAuthUI();
             await pushToCloud();
             if (typeof loadUserSubscription === 'function') await loadUserSubscription();
+          if (typeof syncReferralProfile === 'function') syncReferralProfile();
             closeAuthModal();
             if (!state.mode) openModeModal(false);
             showToast(`¡Bienvenido, ${username}! Tienes 30 días PRO gratis.`);
@@ -5790,6 +6207,7 @@
       document.getElementById('btn-auth-signout').addEventListener('click', () => {
         sbUser = null;
         sbToken = null;
+        referralState = null;
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         try {
           localStorage.removeItem(SB_SESSION_KEY);
@@ -7336,7 +7754,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.7.10';
+      const CURRENT_APP_VER = 'v1.8.0';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
@@ -7589,6 +8007,9 @@
       document.getElementById('div-date').value = today;
       renderAll();
       syncAuthLandingVisibility();
+      if (sbUser && sbToken && typeof syncReferralProfile === 'function') {
+        syncReferralProfile();
+      }
       if (!sbUser && !window._sbRecoveryToken) {
         // Public SEO landing is visible; user clicks Iniciar Sesión or Crear Cuenta Gratis
       } else if (!state.mode && !window._sbRecoveryToken) {
