@@ -41,15 +41,11 @@
   <link rel="shortcut icon" type="image/png" href="https://portafoliobvc.com/icon-192.png" />
   <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="https://portafoliobvc.com/icon-192.png" />
-  <meta name="theme-color" content="#2563EB" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script>
@@ -656,7 +652,7 @@
     <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.3</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.4</span>
           <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
           <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
         </div>
@@ -666,6 +662,14 @@
       </div>
 
       <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.4</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>VS Multi-Acción (Plan PRO):</strong> Nuevo tercer modo en <em>Simular Mercado</em> para poner a competir todas las acciones BVC que quieras en una sola curva y ranking porcentual.</li>
+            <li><strong>Recordatorios con hora exacta:</strong> Añade la hora en cada evento del Calendario para recibir la notificación push en el momento programado.</li>
+            <li><strong>Cierres oficiales BVC y carga optimizada:</strong> Lectura directa por encabezado en la BVC y limpieza de recursos en el encabezado.</li>
+          </ul>
+        </div>
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
           <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.3</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -898,7 +902,7 @@
             <li>✓ Alarmas Push al tlf (app cerrada)</li>
             <li>✓ Eventos ilimitados en Calendario</li>
             <li>✓ Autocompletado de órdenes ilimitado</li>
-            <li>✓ Duelo #2 + Mapa de Calor BVC</li>
+            <li>✓ Duelos #2 y #3 (Multi-VS) + Mapa de Calor</li>
           </ul>
         </div>
       </div>
@@ -1178,7 +1182,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.3</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.4</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1265,9 +1269,12 @@
               <button id="cal-close-day" type="button" class="text-[10px] text-slate-400 hover:text-white">Cerrar</button>
             </div>
             <div id="cal-day-notes-list" class="max-h-24 space-y-1 overflow-y-auto text-[10px]"></div>
-            <form id="cal-note-form" class="flex gap-1">
-              <input id="cal-note-input" type="text" required placeholder="Ej: Comprar $30..." class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] text-white focus:border-[#2563EB] focus:outline-none" />
-              <button type="submit" class="rounded bg-[#2563EB] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#60A5FA]">+</button>
+            <form id="cal-note-form" class="space-y-1">
+              <div class="flex gap-1">
+                <input id="cal-note-time" type="time" value="08:00" title="Hora exacta de la alarma" class="w-20 shrink-0 rounded border border-slate-700 bg-slate-950 px-1.5 py-1 text-[10px] text-sky-300 focus:border-[#2563EB] focus:outline-none" />
+                <input id="cal-note-input" type="text" required placeholder="Ej: Comprar $30..." class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] text-white focus:border-[#2563EB] focus:outline-none" />
+                <button type="submit" class="rounded bg-[#2563EB] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#60A5FA]">+</button>
+              </div>
             </form>
           </div>
         </div>
@@ -2164,6 +2171,71 @@
           </div>
         </div>
       </div>
+      <!-- VS #3: Batalla Multi-Acción BVC (Exclusivo PRO) -->
+      <div id="vsm-card-wrap" class="glass-card relative rounded-2xl p-4 sm:p-5 space-y-4">
+        <div id="vsm-pro-lock" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-slate-950/85 p-4 text-center backdrop-blur-sm">
+          <span class="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-extrabold text-amber-300 ring-1 ring-amber-500/40">Exclusivo Plan PRO</span>
+          <p class="mt-2 max-w-md text-xs text-slate-200">Enfrenta 3, 5 o todas las acciones de la BVC que desees al mismo tiempo con ranking y curva comparativa. Activa PRO para desbloquearlo.</p>
+          <button id="btn-unlock-vsm" type="button" class="mt-3 rounded-xl bg-[#10B981] px-4 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Desbloquear PRO (desde 1,50 USDT)</button>
+        </div>
+
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-black tracking-wider text-slate-950">VS MULTI</span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white">Duelo #3 · Batalla Multi-Acción BVC</h2>
+              <p class="text-[11px] sm:text-xs text-slate-400">Añade la cantidad de acciones que desees y compáralas en tiempo real</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="vsm-session-status" class="rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300">Sin iniciar</span>
+            <span id="vsm-winner-badge" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300">Añade 2 o más acciones</span>
+            <button id="btn-vsm-start" type="button" class="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-400">
+              ▶ Iniciar Multi-VS
+            </button>
+            <button id="btn-vsm-stop" type="button" class="hidden rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25">
+              ⏹ Reiniciar Multi-VS
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div class="lg:col-span-5 space-y-3">
+            <div id="vsm-add-bar" class="rounded-xl border border-amber-500/35 bg-slate-900/70 p-3.5 space-y-2.5">
+              <div class="text-xs font-extrabold text-amber-300">AGREGAR ACCIÓN AL DUELO</div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <select id="vsm-add-ticker" class="bvc-ticker-select sm:col-span-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white focus:border-amber-400 focus:outline-none"></select>
+                <div>
+                  <label class="block text-[10px] text-slate-400">Cantidad</label>
+                  <input id="vsm-add-shares" type="number" step="any" min="0.0001" value="10" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400">Precio Compra (Bs.)</label>
+                  <input id="vsm-add-price" type="number" step="0.01" min="0.01" placeholder="Precio hoy" class="mt-0.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:outline-none" />
+                </div>
+                <div class="flex items-end">
+                  <button id="btn-vsm-add" type="button" class="w-full rounded-lg bg-amber-500 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400">
+                    + Añadir
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="vsm-items-list" class="max-h-72 space-y-2 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="lg:col-span-7 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5 sm:p-4 flex flex-col justify-between">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Curva Comparativa Multi-VS (% de Rendimiento)</h3>
+              <p class="text-[11px] text-slate-400">Evolución porcentual simultánea de todas las acciones seleccionadas</p>
+            </div>
+            <div class="relative mt-3 h-64 sm:h-72">
+              <canvas id="chart-vs-multi"></canvas>
+            </div>
+            <div id="vsm-ranking-box" class="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-300 space-y-2"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 5: NOTICIAS BVC & ALERTAS TELEGRAM -->
@@ -2920,12 +2992,14 @@
         const badge = document.getElementById('lbl-pro-badge');
         const desc = document.getElementById('pro-modal-status-desc');
         const vs2Lock = document.getElementById('vs2-pro-lock');
+        const vsmLock = document.getElementById('vsm-pro-lock');
         const hmLock = document.getElementById('cierre-heatmap-pro-lock');
         const now = Date.now();
         if (!sbUser) {
           if (badge) badge.textContent = '30d Gratis al entrar';
           if (desc) desc.textContent = 'Inicia sesión para activar tus 30 días gratis PRO o vincular tu suscripción.';
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (vsmLock) vsmLock.classList.add('hidden');
           if (hmLock) hmLock.classList.add('hidden');
           return;
         }
@@ -2937,17 +3011,20 @@
           if (badge) badge.textContent = isVita ? 'PRO · VITA' : `PRO · ${dLeft}d`;
           if (desc) desc.textContent = isVita ? 'Plan PRO Vitalicio activo (VITA).' : `Plan PRO activo hasta ${new Date(proMs).toLocaleDateString('es-VE')}.`;
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (vsmLock) vsmLock.classList.add('hidden');
           if (hmLock) hmLock.classList.add('hidden');
         } else if (trialMs > now || userSubState.status === 'trial_pending') {
           const dLeft = trialMs > now ? Math.ceil((trialMs - now) / 86400000) : 30;
           if (badge) badge.textContent = `Prueba PRO · ${dLeft}d`;
           if (desc) desc.textContent = `Estás en tu mes de prueba gratis PRO (${dLeft} días restantes).`;
           if (vs2Lock) vs2Lock.classList.add('hidden');
+          if (vsmLock) vsmLock.classList.add('hidden');
           if (hmLock) hmLock.classList.add('hidden');
         } else {
           if (badge) badge.textContent = 'Plan Free · Hazte PRO';
           if (desc) desc.textContent = 'Tu mes de prueba terminó. Estás en Plan Free (límites activos). Pásate a PRO en 3 segundos.';
           if (vs2Lock) vs2Lock.classList.remove('hidden');
+          if (vsmLock) vsmLock.classList.remove('hidden');
           if (hmLock) hmLock.classList.remove('hidden');
         }
         if (typeof updatePushBellUI === 'function') updatePushBellUI();
@@ -3504,6 +3581,7 @@
         renderProjection();
         renderVsStocks();
         renderVs2Stocks();
+        renderVsMulti();
         renderDividends();
         renderSidebarCalendar();
         renderMarketTicker();
@@ -5309,6 +5387,288 @@
         showToast('VS 2 reiniciado. Ya puedes elegir otras dos acciones.');
       });
 
+      const VSM_COLORS = ['#10B981', '#2563EB', '#F59E0B', '#EC4899', '#8B5CF6', '#06B6D4', '#F97316', '#84CC16', '#E11D48', '#14B8A6'];
+
+      function getVsMultiDraft() {
+        if (!Array.isArray(state.vsMultiDraft) || state.vsMultiDraft.length === 0) {
+          state.vsMultiDraft = [
+            { ticker: 'BVCC', shares: 10, entryPrice: 0 },
+            { ticker: 'BPV', shares: 10, entryPrice: 0 },
+            { ticker: 'RST.B', shares: 10, entryPrice: 0 }
+          ];
+        }
+        return state.vsMultiDraft;
+      }
+
+      function renderVsMulti() {
+        const sess = state.vsMultiSession && state.vsMultiSession.active ? state.vsMultiSession : null;
+        const addBar = document.getElementById('vsm-add-bar');
+        const btnStart = document.getElementById('btn-vsm-start');
+        const btnStop = document.getElementById('btn-vsm-stop');
+        const statusEl = document.getElementById('vsm-session-status');
+        const listEl = document.getElementById('vsm-items-list');
+        const badge = document.getElementById('vsm-winner-badge');
+        const rankBox = document.getElementById('vsm-ranking-box');
+        const parallel = Math.max(1, Number(state.macro.parallel || 1));
+
+        const addTk = document.getElementById('vsm-add-ticker')?.value || 'BVCC';
+        const addPriceInp = document.getElementById('vsm-add-price');
+        if (addPriceInp) {
+          const liveAdd = getVsMktRow(addTk).pBs;
+          addPriceInp.placeholder = liveAdd > 0 ? `Hoy: Bs. ${fmtNum(liveAdd, 2)}` : 'Precio hoy';
+        }
+
+        if (sess) {
+          if (addBar) addBar.classList.add('hidden');
+          if (btnStart) btnStart.classList.add('hidden');
+          if (btnStop) btnStop.classList.remove('hidden');
+          if (statusEl) {
+            const startD = new Date(sess.startedAt + 'T00:00:00');
+            const nowD = new Date(getLocalTodayStr() + 'T00:00:00');
+            const days = Math.max(1, Math.round((nowD - startD) / 86400000) + 1);
+            statusEl.textContent = `En curso (${sess.items.length} acc.) · Día ${days}`;
+            statusEl.className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-[#10B981]';
+          }
+        } else {
+          if (addBar) addBar.classList.remove('hidden');
+          if (btnStart) btnStart.classList.remove('hidden');
+          if (btnStop) btnStop.classList.add('hidden');
+          if (statusEl) {
+            statusEl.textContent = 'Vista previa (presiona Iniciar Multi-VS)';
+            statusEl.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
+          }
+        }
+
+        const rawItems = sess ? sess.items : getVsMultiDraft();
+        const evaluated = rawItems.map((it, idx) => {
+          const m = getVsMktRow(it.ticker);
+          const entry = Number(it.entryPrice || 0) > 0 ? Number(it.entryPrice) : m.pBs;
+          const retPct = entry > 0 && m.pBs > 0 ? (((m.pBs - entry) / entry) * 100) : m.chg;
+          const sh = Math.max(0.0001, Number(it.shares || 1));
+          const invUsd = (sh * entry) / parallel;
+          const valUsd = (sh * m.pBs) / parallel;
+          return {
+            ...it,
+            color: VSM_COLORS[idx % VSM_COLORS.length],
+            entryPrice: entry,
+            livePrice: m.pBs,
+            chgToday: m.chg,
+            retPct: Number(retPct.toFixed(2)),
+            invUsd,
+            valUsd,
+            diffUsd: valUsd - invUsd
+          };
+        });
+
+        const todayStr = getLocalTodayStr();
+        if (sess) {
+          if (!Array.isArray(sess.history)) sess.history = [];
+          const snapRates = {};
+          evaluated.forEach(e => { snapRates[e.ticker] = e.retPct; });
+          const idxH = sess.history.findIndex(h => h.date === todayStr);
+          if (idxH >= 0) {
+            if (JSON.stringify(sess.history[idxH].rates) !== JSON.stringify(snapRates)) {
+              sess.history[idxH] = { date: todayStr, rates: snapRates };
+              saveState();
+            }
+          } else {
+            sess.history.push({ date: todayStr, rates: snapRates });
+            sess.history.sort((a, b) => a.date.localeCompare(b.date));
+            saveState();
+          }
+        }
+
+        if (listEl) {
+          listEl.innerHTML = evaluated.map(e => `
+            <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-2.5 text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:${e.color}"></span>
+                  ${getCompanyLogoHtml(e.ticker, 'sm')}
+                  <strong class="text-white">${e.ticker}</strong>
+                  <span class="text-[10px] text-slate-400">(${e.shares} tít.)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold ${e.retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">${e.retPct >= 0 ? '+' : ''}${fmtNum(e.retPct, 2)}%</span>
+                  ${!sess ? `<button type="button" data-vsm-del="${e.ticker}" title="Quitar acción" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/30">×</button>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-wrap justify-between text-[10px] text-slate-400">
+                <span>Entrada: Bs. ${fmtNum(e.entryPrice, 2)} · Hoy: Bs. ${fmtNum(e.livePrice, 2)}</span>
+                <span>$${fmtNum(e.invUsd, 2)} → <strong class="text-slate-200">$${fmtNum(e.valUsd, 2)}</strong></span>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const ranked = [...evaluated].sort((a, b) => (b.retPct - a.retPct) || (b.chgToday - a.chgToday));
+        if (badge) {
+          if (ranked.length < 2) {
+            badge.textContent = 'Añade 2 o más acciones';
+            badge.className = 'rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
+          } else {
+            const top = ranked[0];
+            badge.textContent = `Líder: ${top.ticker} (${top.retPct >= 0 ? '+' : ''}${fmtNum(top.retPct, 2)}%)`;
+            badge.className = 'rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300';
+          }
+        }
+
+        const ctx = document.getElementById('chart-vs-multi');
+        if (ctx) {
+          let ptsLabels;
+          if (sess && Array.isArray(sess.history) && sess.history.length >= 2) {
+            ptsLabels = [`Inicio (${sess.startedAt})`, ...sess.history.map(h => h.date)];
+          } else if (sess) {
+            ptsLabels = [`Inicio (${sess.startedTime || 'Hoy'})`, 'Hoy (En vivo)'];
+          } else {
+            ptsLabels = ['Entrada', 'Hoy (En vivo)'];
+          }
+
+          const datasets = evaluated.map(e => {
+            let series;
+            if (sess && Array.isArray(sess.history) && sess.history.length >= 2) {
+              series = [0, ...sess.history.map(h => Number(h.rates?.[e.ticker] ?? 0))];
+            } else {
+              series = [0, e.retPct];
+            }
+            return {
+              label: `${e.ticker} (%)`,
+              data: series,
+              borderColor: e.color,
+              backgroundColor: 'transparent',
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2.5
+            };
+          });
+
+          if (charts.vsMulti) charts.vsMulti.destroy();
+          charts.vsMulti = new Chart(ctx, {
+            type: 'line',
+            data: { labels: ptsLabels, datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: { legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
+              scales: {
+                x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
+                y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => `${v >= 0 ? '+' : ''}${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+              }
+            }
+          });
+        }
+
+        if (rankBox) {
+          rankBox.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="font-extrabold uppercase tracking-wider text-amber-300">Ranking Multi-VS (${ranked.length} acciones)</span>
+              <span class="text-[10px] text-slate-400">Ordenado por rendimiento %</span>
+            </div>
+            <div class="space-y-1.5">
+              ${ranked.map((r, i) => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/80 px-2.5 py-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="font-black text-slate-400">#${i + 1}</span>
+                    <span class="h-2 w-2 rounded-full" style="background:${r.color}"></span>
+                    <strong class="text-white">${r.ticker}</strong>
+                    <span class="text-[10px] text-slate-400">${KNOWN_NAMES[r.ticker] || ''}</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="text-[11px] text-slate-300">$${fmtNum(r.valUsd, 2)} (${r.diffUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(r.diffUsd), 2)})</span>
+                    <strong class="${r.retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">${r.retPct >= 0 ? '+' : ''}${fmtNum(r.retPct, 2)}%</strong>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+      }
+
+      document.getElementById('btn-unlock-vsm')?.addEventListener('click', () => {
+        openProModal('El Duelo Multi-Acción (VS #3) es exclusivo del Plan PRO.');
+      });
+      document.getElementById('vsm-add-ticker')?.addEventListener('change', renderVsMulti);
+      document.getElementById('btn-vsm-add')?.addEventListener('click', () => {
+        if (!isProActive()) {
+          openProModal('El Duelo Multi-Acción es exclusivo del Plan PRO.');
+          return;
+        }
+        const tk = document.getElementById('vsm-add-ticker')?.value;
+        const sh = Math.max(0.0001, Number(document.getElementById('vsm-add-shares')?.value || 10));
+        const pr = Math.max(0, Number(document.getElementById('vsm-add-price')?.value || 0));
+        if (!tk) return;
+        const draft = getVsMultiDraft();
+        if (draft.some(x => x.ticker === tk)) {
+          showToast(`${tk} ya está agregada en el Multi-VS.`, 'error');
+          return;
+        }
+        draft.push({ ticker: tk, shares: sh, entryPrice: pr });
+        if (document.getElementById('vsm-add-price')) document.getElementById('vsm-add-price').value = '';
+        saveState();
+        renderVsMulti();
+        showToast(`${tk} añadida al Multi-VS.`);
+      });
+      document.getElementById('vsm-items-list')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-vsm-del]');
+        if (!btn) return;
+        const draft = getVsMultiDraft();
+        if (draft.length <= 2) {
+          showToast('Debes mantener al menos 2 acciones en el duelo.', 'error');
+          return;
+        }
+        state.vsMultiDraft = draft.filter(x => x.ticker !== btn.dataset.vsmDel);
+        saveState();
+        renderVsMulti();
+      });
+      document.getElementById('btn-vsm-start')?.addEventListener('click', () => {
+        if (!isProActive()) {
+          openProModal('El Duelo Multi-Acción es exclusivo del Plan PRO.');
+          return;
+        }
+        const draft = getVsMultiDraft();
+        if (draft.length < 2) {
+          showToast('Añade al menos 2 acciones para iniciar el Multi-VS.', 'error');
+          return;
+        }
+        const now = new Date();
+        const todayStr = getLocalTodayStr();
+        const timeStr = now.toTimeString().slice(0, 5);
+        const items = draft.map(it => {
+          const live = getVsMktRow(it.ticker).pBs;
+          return {
+            ticker: it.ticker,
+            shares: Math.max(0.0001, Number(it.shares || 1)),
+            entryPrice: Number(it.entryPrice || 0) > 0 ? Number(it.entryPrice) : live
+          };
+        });
+        if (items.some(x => x.entryPrice <= 0)) {
+          showToast('Verifica que todas las acciones tengan precio válido.', 'error');
+          return;
+        }
+        const initRates = {};
+        items.forEach(it => {
+          const live = getVsMktRow(it.ticker).pBs;
+          initRates[it.ticker] = Number((((live - it.entryPrice) / it.entryPrice) * 100).toFixed(2));
+        });
+        state.vsMultiSession = {
+          active: true,
+          startedAt: todayStr,
+          startedTime: timeStr,
+          items,
+          history: [{ date: todayStr, rates: initRates }]
+        };
+        saveState();
+        renderVsMulti();
+        showToast(`Multi-VS iniciado con ${items.length} acciones desde hoy (${todayStr}).`);
+      });
+      document.getElementById('btn-vsm-stop')?.addEventListener('click', () => {
+        state.vsMultiSession = { active: false };
+        saveState();
+        renderVsMulti();
+        showToast('Multi-VS reiniciado. Ya puedes modificar la lista de acciones.');
+      });
+
       function updateSimTradePreview() {
         const ticker = document.getElementById('sim-ticker')?.value || 'BVCC';
         const shares = Number(document.getElementById('sim-shares')?.value || 0);
@@ -6356,7 +6716,7 @@
           if (todayNotes.length === 0) {
             banner.classList.add('hidden');
           } else {
-            const items = todayNotes.map(n => `<li class="flex items-center justify-between gap-2"><span>• <strong class="text-white">${n.text}</strong></span><button type="button" data-cal-done-today="${n.id}" class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/30">Listo</button></li>`).join('');
+            const items = todayNotes.map(n => `<li class="flex items-center justify-between gap-2"><span>• ${n.time ? `<span class="font-bold text-sky-300">[${n.time}]</span> ` : ''}<strong class="text-white">${n.text}</strong></span><button type="button" data-cal-done-today="${n.id}" class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/30">Listo</button></li>`).join('');
             banner.innerHTML = `<div class="font-extrabold text-[#60A5FA] mb-1">📅 Recordatorio para hoy (${todayStr}):</div><ul class="space-y-1">${items}</ul>`;
             banner.classList.remove('hidden');
           }
@@ -6410,7 +6770,7 @@
           const dayNotes = Array.isArray(notesMap[calSelectedDate]) ? notesMap[calSelectedDate] : [];
           notesList.innerHTML = dayNotes.length === 0
             ? '<p class="text-slate-500">Sin notas para este día.</p>'
-            : dayNotes.map(n => `<div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"><span class="truncate">${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></div>`).join('');
+            : dayNotes.map(n => `<div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"><span class="truncate">${n.time ? `<strong class="text-sky-300">[${n.time}]</strong> ` : ''}${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold">×</button></div>`).join('');
         }
         const hint = document.getElementById('cal-sync-hint');
         if (hint) {
@@ -6449,7 +6809,9 @@
       document.getElementById('cal-note-form')?.addEventListener('submit', e => {
         e.preventDefault();
         const inp = document.getElementById('cal-note-input');
+        const timeInp = document.getElementById('cal-note-time');
         const text = inp?.value.trim();
+        const timeVal = (timeInp?.value || '08:00').trim();
         if (!text || !calSelectedDate) return;
         const notesMap = getCalendarNotesMap();
         const totalCalEvents = Object.values(notesMap).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
@@ -6459,11 +6821,11 @@
           return;
         }
         if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
-        notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text });
+        notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text, time: timeVal });
         saveState();
         if (inp) inp.value = '';
         renderSidebarCalendar();
-        showToast(`Nota guardada para ${calSelectedDate}.`);
+        showToast(`Nota guardada para ${calSelectedDate} a las ${timeVal}.`);
       });
       document.getElementById('cal-day-notes-list')?.addEventListener('click', e => {
         const btn = e.target.closest('[data-del-cal-note]');
@@ -7785,7 +8147,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.8.3';
+      const CURRENT_APP_VER = 'v1.8.4';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
@@ -7856,7 +8218,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.3')
+              version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.4')
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
