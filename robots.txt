@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.google.com/search?q=https://portafoliobvc.com/sitemap.xml
+Sitemap: https://portafoliobvc.com/sitemap.xml
