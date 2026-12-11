@@ -5153,13 +5153,13 @@
 
         if (listEl) {
           listEl.innerHTML = evaluated.map(e => `
-            <div class="rounded-xl border border-slate-800 bg-slate-900/75 p-2.5 text-xs space-y-1">
+            <div class="vsm-action-card rounded-xl border border-slate-800 bg-slate-900/75 p-2.5 text-xs space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:${e.color}"></span>
                   ${getCompanyLogoHtml(e.ticker, 'sm')}
-                  <strong class="text-white">${e.ticker}</strong>
-                  <span class="text-[10px] text-slate-400">(${e.shares} tít.)</span>
+                  <strong class="vsm-card-title text-white">${e.ticker}</strong>
+                  <span class="vsm-card-sub text-[10px] text-slate-400">(${e.shares} tít.)</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="font-bold ${e.retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">${e.retPct >= 0 ? '+' : ''}${fmtNum(e.retPct, 2)}%</span>
@@ -5167,8 +5167,8 @@
                 </div>
               </div>
               <div class="flex flex-wrap justify-between text-[10px] text-slate-400">
-                <span>Entrada: Bs. ${fmtNum(e.entryPrice, 2)} · Hoy: Bs. ${fmtNum(e.livePrice, 2)}</span>
-                <span>$${fmtNum(e.invUsd, 2)} → <strong class="text-slate-200">$${fmtNum(e.valUsd, 2)}</strong></span>
+                <span class="vsm-card-sub">Entrada: Bs. ${fmtNum(e.entryPrice, 2)} · Hoy: Bs. ${fmtNum(e.livePrice, 2)}</span>
+                <span class="vsm-card-usd">$${fmtNum(e.invUsd, 2)} → <strong class="vsm-card-title text-slate-200">$${fmtNum(e.valUsd, 2)}</strong></span>
               </div>
             </div>
           `).join('');
