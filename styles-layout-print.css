@@ -1,109 +1,118 @@
+/* PORTAFOLIO.BVC · Layout Sticky, Fullscreen Charts & Print */
 @media print {
-      @page { margin: 10mm; size: A4 portrait; }
-      html, body {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
-      }
-      #app-shell,
-      #app-main-col,
-      main,
-      #tab-resumen {
-        display: block !important;
-        overflow: visible !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: auto !important;
-        min-height: 0 !important;
-      }
-      #auth-modal, #sync-modal, #mode-modal, #confirm-modal, #pro-modal, #toast-container,
-      #app-sidebar, #sidebar-backdrop, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
-      #btn-mobile-menu, #btn-auth-mobile, #btn-export-summary-pdf,
-      #btn-go-invest, #advisor-budget-usd,
-      .tab-panel:not(#tab-resumen) {
-        display: none !important;
-      }
-      header {
-        position: static !important;
-        background: #ffffff !important;
-        border-color: #cbd5e1 !important;
-      }
-      main {
-        padding: 6px 0 !important;
-      }
-      main > section.grid {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 8px !important;
-        margin-bottom: 12px !important;
-      }
-      #tab-resumen .grid {
-        display: block !important;
-      }
-      #tab-resumen .grid > * {
-        margin-bottom: 12px !important;
-        width: 100% !important;
-      }
-      .glass-card {
-        background: #ffffff !important;
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-        break-inside: avoid;
-        page-break-inside: avoid;
-        overflow: visible !important;
-      }
-      canvas {
-        max-width: 100% !important;
-        width: 100% !important;
-        height: auto !important;
-      }
-      #print-summary-header {
-        display: flex !important;
-      }
-    }
-      .sticky-col-symbol {
-        position: sticky;
-        left: 0;
-        z-index: 10;
-        background-color: #ffffff;
-        box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
-      }
-      html.dark .sticky-col-symbol {
-        background-color: #1E293B;
-        box-shadow: 2px 0 8px -2px rgba(0, 0, 0, 0.45);
-      }
-      .sticky-thead th {
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background-color: #ffffff;
-      }
-      html.dark .sticky-thead th {
-        background-color: #1E293B;
-      }
-      .sticky-thead th.sticky-col-symbol {
-        z-index: 30;
-      }
-      body.theme-light .sticky-col-symbol,
-      body.theme-light .sticky-thead th {
-        background-color: #FFFFFF !important;
-        box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
-      }
-      .chart-fullscreen-card {
-        position: fixed !important;
-        inset: 12px !important;
-        z-index: 60 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        overflow-y: auto !important;
-        margin: 0 !important;
-      }
-      .chart-fullscreen-card .chart-canvas-wrap {
-        flex: 1 1 auto !important;
-        min-height: 66vh !important;
-        height: auto !important;
-      }
+  @page { margin: 10mm; size: A4 portrait; }
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #app-shell,
+  #app-main-col,
+  main,
+  #tab-resumen {
+    display: block !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  #auth-modal, #sync-modal, #mode-modal, #confirm-modal, #pro-modal, #toast-container,
+  #app-sidebar, #sidebar-backdrop, #mobile-sidebar-backdrop, .bvc-ticker-wrap,
+  #btn-mobile-menu, #btn-auth-mobile, #btn-export-summary-pdf,
+  #btn-go-invest, #advisor-budget-usd,
+  .tab-panel:not(#tab-resumen) {
+    display: none !important;
+  }
+  header {
+    position: static !important;
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+  main {
+    padding: 6px 0 !important;
+  }
+  main > section.grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+  }
+  #tab-resumen .grid {
+    display: block !important;
+  }
+  #tab-resumen .grid > * {
+    margin-bottom: 12px !important;
+    width: 100% !important;
+  }
+  .glass-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    overflow: visible !important;
+  }
+  canvas {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+  #print-summary-header {
+    display: flex !important;
+  }
+}
+
+.sticky-col-symbol {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: #ffffff;
+  box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .sticky-col-symbol {
+  background-color: #1E293B;
+  box-shadow: 2px 0 8px -2px rgba(0, 0, 0, 0.45);
+}
+
+.sticky-thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #ffffff;
+}
+
+html.dark .sticky-thead th {
+  background-color: #1E293B;
+}
+
+.sticky-thead th.sticky-col-symbol {
+  z-index: 30;
+}
+
+body.theme-light .sticky-col-symbol,
+body.theme-light .sticky-thead th {
+  background-color: #FFFFFF !important;
+  box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+}
+
+.chart-fullscreen-card {
+  position: fixed !important;
+  inset: 12px !important;
+  z-index: 60 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+}
+
+.chart-fullscreen-card .chart-canvas-wrap {
+  flex: 1 1 auto !important;
+  min-height: 66vh !important;
+  height: auto !important;
+}
