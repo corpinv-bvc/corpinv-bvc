@@ -14,11 +14,11 @@
   <meta property="og:title" content="Portafolio BVC | Gestión y Control de Acciones — Bolsa de Valores de Caracas" />
   <meta property="og:description" content="Sigue tu cartera de acciones de la BVC en dólares reales (BCV y Paralelo), puntas Bid/Ask en vivo, spread, rendimiento vs. IBC e inflación." />
   <meta property="og:url" content="https://portafoliobvc.com/" />
-  <meta property="og:image" content="https://portafoliobvc.com/icon-192.png" />
+  <meta property="og:image" content="https://portafoliobvc.com/logo.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Portafolio BVC | Cartera Bolsa de Valores de Caracas" />
   <meta name="twitter:description" content="Terminal web para gestionar acciones de la Bolsa de Valores de Caracas en dólares reales, Bid/Ask en vivo y alertas." />
-  <meta name="twitter:image" content="https://portafoliobvc.com/icon-192.png" />
+  <meta name="twitter:image" content="https://portafoliobvc.com/logo.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -26,6 +26,8 @@
     "name": "Portafolio BVC",
     "alternateName": ["CORPINV.BVC", "Portafolio Bolsa de Valores de Caracas"],
     "url": "https://portafoliobvc.com/",
+    "image": "https://portafoliobvc.com/logo.png",
+    "logo": "https://portafoliobvc.com/logo.png",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "Web",
     "inLanguage": "es-VE",
@@ -37,10 +39,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="icon" type="image/png" sizes="192x192" href="https://portafoliobvc.com/icon-192.png" />
-  <link rel="shortcut icon" type="image/png" href="https://portafoliobvc.com/icon-192.png" />
+  <link rel="icon" type="image/png" href="https://portafoliobvc.com/logo.png" />
+  <link rel="shortcut icon" type="image/png" href="https://portafoliobvc.com/logo.png" />
   <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="https://portafoliobvc.com/icon-192.png" />
+  <link rel="apple-touch-icon" href="https://portafoliobvc.com/logo.png" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -371,7 +374,7 @@
         box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
       }
       html.dark .sticky-col-symbol {
-        background-color: #0f172a;
+        background-color: #1E293B;
         box-shadow: 2px 0 8px -2px rgba(0, 0, 0, 0.45);
       }
       .sticky-thead th {
@@ -381,10 +384,15 @@
         background-color: #ffffff;
       }
       html.dark .sticky-thead th {
-        background-color: #0f172a;
+        background-color: #1E293B;
       }
       .sticky-thead th.sticky-col-symbol {
         z-index: 30;
+      }
+      body.theme-light .sticky-col-symbol,
+      body.theme-light .sticky-thead th {
+        background-color: #FFFFFF !important;
+        box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
       }
       .chart-fullscreen-card {
         position: fixed !important;
@@ -652,7 +660,7 @@
     <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.4</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.5</span>
           <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
           <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
         </div>
@@ -662,6 +670,14 @@
       </div>
 
       <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+          <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.5</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>Exportación PNG dual de la tabla de cierre:</strong> Descarga el cierre BVC en formato <em>PNG Completo</em> (tabla entera sin recortes) o <em>PNG Compacto / Móvil</em> listo para compartir en redes.</li>
+            <li><strong>Estandarización de identidad visual:</strong> Rutas listas para <code>https://portafoliobvc.com/logo.png</code> en metadatos SEO, favicon, Apple Touch Icon y JSON-LD.</li>
+            <li><strong>Ajustes visuales en pizarra BVC:</strong> Sincronización de fondo en columna y encabezado fijo tanto en modo oscuro como claro.</li>
+          </ul>
+        </div>
         <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
           <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.4</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -948,7 +964,7 @@
     <header class="landing-header sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2.5 py-3 sm:gap-4 sm:px-6 sm:py-3.5">
         <a href="#top" class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
-          <img src="./icon-192.png" alt="Logo PORTAFOLIO.BVC" class="h-8 w-8 sm:h-9 sm:w-9 rounded-full ring-1 ring-slate-700/80 shrink-0" />
+          <img src="https://portafoliobvc.com/logo.png" onerror="this.onerror=null;this.src='./icon-192.png';" alt="Logo PORTAFOLIO.BVC" class="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover ring-1 ring-slate-700/80 shrink-0" />
           <div class="min-w-0">
             <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wide sm:tracking-wider text-white whitespace-nowrap">PORTAFOLIO<span class="text-sky-400">.BVC</span></div>
             <div class="text-[9.5px] sm:text-[10px] text-slate-400 whitespace-nowrap"><span class="sm:hidden">by CORPINV</span><span class="hidden sm:inline">by CORPINV · Análisis BVC</span></div>
@@ -1182,7 +1198,7 @@
           <div class="sidebar-brand-text min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.4</button>
+              <button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.5</button>
             </div>
             <div class="mt-0.5 flex items-center gap-1.5">
               <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1435,7 +1451,7 @@
     </section>
 
       <!-- Today's Calendar Event Reminder Banner -->
-      <div id="today-calendar-alerts-banner" class="hidden rounded-2xl border border-[#2563EB]/45 bg-[#2563EB]/10 p-4 text-xs text-amber-100"></div>
+      <div id="today-calendar-alerts-banner" class="hidden rounded-2xl border border-[#2563EB]/45 bg-[#2563EB]/10 p-4 text-xs text-slate-100"></div>
 
       <!-- Opportunity (-5% / SMA20) Alerts Banner -->
       <div id="opportunity-alerts-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200"></div>
@@ -2363,9 +2379,12 @@
       <div id="cierre-table-card" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white">Resumen por Título (Mercado BVC)</h3>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button id="btn-cierre-fav-filter" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-amber-400">
               ★ Favoritos (0)
+            </button>
+            <button id="btn-export-cierre-png-both" type="button" title="Exportar tabla de cierre en ambos formatos PNG" class="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-[#10B981] hover:bg-emerald-500/25">
+              <i data-lucide="image-down" class="h-3.5 w-3.5"></i> Exportar PNG (2 Formatos)
             </button>
             <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
           </div>
@@ -7262,6 +7281,98 @@
       }
 
       document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
+      async function exportCierreTableBothPng() {
+        const card = document.getElementById('cierre-table-card');
+        if (!card || typeof html2canvas === 'undefined') {
+          showToast('No se pudo inicializar el generador de imágenes PNG.');
+          return;
+        }
+
+        const todayStr = getLocalTodayStr();
+        const isLight = document.body.classList.contains('theme-light');
+        const bgColor = isLight ? '#FFFFFF' : '#1E293B';
+        const scrollBox = card.querySelector('.overflow-x-auto');
+        const tableEl = card.querySelector('table');
+
+        showToast('Generando imágenes PNG (Completa y Compacta)...');
+
+        try {
+          // 1. Formato PNG Completo (despliega el ancho total de la tabla sin recortes horizontales)
+          const prevOverflow = scrollBox ? scrollBox.style.overflow : '';
+          const prevWidth = card.style.width;
+          const fullW = Math.max(card.scrollWidth, tableEl ? tableEl.scrollWidth + 40 : 860);
+
+          if (scrollBox) scrollBox.style.overflow = 'visible';
+          card.style.width = fullW + 'px';
+
+          const canvasFull = await html2canvas(card, {
+            backgroundColor: bgColor,
+            scale: 2,
+            useCORS: true,
+            windowWidth: fullW
+          });
+
+          card.style.width = prevWidth;
+          if (scrollBox) scrollBox.style.overflow = prevOverflow;
+
+          const linkFull = document.createElement('a');
+          linkFull.download = `cierre-bvc-completo-${todayStr}.png`;
+          linkFull.href = canvasFull.toDataURL('image/png');
+          linkFull.click();
+
+          // 2. Formato PNG Compacto / Vertical (optimizado para WhatsApp / Telegram / Instagram)
+          const rows = getNormalizedMarketRows().slice(0, 20);
+          const compactWrap = document.createElement('div');
+          compactWrap.style.cssText = `position:fixed;left:-9999px;top:0;width:540px;padding:20px;background:${isLight ? '#F8FAFC' : '#0F172A'};color:${isLight ? '#0F172A' : '#F8FAFC'};font-family:Inter,system-ui,sans-serif;border-radius:12px;`;
+          compactWrap.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${isLight ? '#CBD5E1' : '#334155'};padding-bottom:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-size:15px;font-weight:800;">PORTAFOLIO.BVC · Cierre del Día</div>
+                <div style="font-size:11px;color:#94A3B8;">Jornada ${todayStr} · IBC ${fmtNum(Number(state.macro.ibc || 0), 2)}</div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:#10B981;">portafoliobvc.com</div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="color:#94A3B8;border-bottom:1px solid ${isLight ? '#CBD5E1' : '#334155'};text-align:left;">
+                  <th style="padding:5px 4px;">Símbolo</th>
+                  <th style="padding:5px 4px;text-align:right;">Cierre Bs.</th>
+                  <th style="padding:5px 4px;text-align:right;">Var. %</th>
+                  <th style="padding:5px 4px;text-align:right;">Monto Bs.</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => {
+                  const chg = Number(r.change_pct || 0);
+                  const color = chg > 0.004 ? '#10B981' : (chg < -0.004 ? '#EF4444' : '#94A3B8');
+                  return `<tr style="border-bottom:1px solid ${isLight ? '#E2E8F0' : '#1E293B'};">
+                    <td style="padding:5px 4px;font-weight:700;">${r.ticker}</td>
+                    <td style="padding:5px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">${fmtNum(r.price_bs, 2)}</td>
+                    <td style="padding:5px 4px;text-align:right;font-weight:700;color:${color};font-family:'JetBrains Mono',monospace;">${chg > 0 ? '+' : ''}${fmtNum(chg, 2)}%</td>
+                    <td style="padding:5px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">${fmtNum(r.volume_bs, 0)}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          `;
+          document.body.appendChild(compactWrap);
+          const canvasCompact = await html2canvas(compactWrap, { backgroundColor: isLight ? '#F8FAFC' : '#0F172A', scale: 2 });
+          document.body.removeChild(compactWrap);
+
+          setTimeout(() => {
+            const linkCompact = document.createElement('a');
+            linkCompact.download = `cierre-bvc-compacto-${todayStr}.png`;
+            linkCompact.href = canvasCompact.toDataURL('image/png');
+            linkCompact.click();
+            showToast('Descargados ambos formatos PNG (Completo y Compacto).');
+          }, 350);
+        } catch (err) {
+          console.error(err);
+          showToast('Error al exportar las imágenes PNG.');
+        }
+      }
+
+      document.getElementById('btn-export-cierre-png-both')?.addEventListener('click', exportCierreTableBothPng);
       document.getElementById('btn-cierre-fav-filter')?.addEventListener('click', () => {
         onlyFavoritesFilter = !onlyFavoritesFilter;
         renderCierreBvc();
@@ -8147,7 +8258,7 @@
         }
       });
 
-      const CURRENT_APP_VER = 'v1.8.4';
+      const CURRENT_APP_VER = 'v1.8.5';
       function syncVersionBadgeSeenUI() {
         const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
         const btn = document.getElementById('btn-version-changelog');
@@ -8218,7 +8329,7 @@
               email: sbUser?.email || '',
               contact,
               message,
-              version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.4')
+              version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.5')
             })
           });
           if (!res.ok) throw new Error('Error ' + res.status);
