@@ -1,11 +1,17 @@
 // bvc-breakeven-alerts.js
 // Modulo externo: Precio de equilibrio (breakeven) neto por accion en Bs. y USD,
 // Ganancia Realizada (caja) vs. No Realizada (papel) y Alertas ampliadas (caidas, precio objetivo, SMA20 y spread).
+// Adaptado a Modo Oscuro y Modo Claro (theme-light).
 
 (function () {
   function num(v, fallback) {
     const n = Number(v);
     return Number.isFinite(n) ? n : (fallback || 0);
+  }
+
+  function isLight() {
+    if (typeof isLightTheme === 'function') return Boolean(isLightTheme());
+    return Boolean(document.body && document.body.classList && document.body.classList.contains('theme-light'));
   }
 
   function fNum(n, dec) {
@@ -64,9 +70,10 @@
     const a = num(askPrice, 0);
     if (b <= 0 || a <= 0 || a < b) return null;
     const pct = ((a - b) / a) * 100;
-    if (pct < 2) return { pct, label: 'Sano', cls: 'text-[#10B981]' };
-    if (pct <= 5) return { pct, label: 'Moderado', cls: 'text-amber-300' };
-    return { pct, label: 'Caro', cls: 'text-rose-400' };
+    const light = isLight();
+    if (pct < 2) return { pct, label: 'Sano', cls: light ? 'text-emerald-700' : 'text-[#10B981]' };
+    if (pct <= 5) return { pct, label: 'Moderado', cls: light ? 'text-amber-700' : 'text-amber-300' };
+    return { pct, label: 'Caro', cls: light ? 'text-rose-600' : 'text-rose-400' };
   }
 
   function computeNetBreakevenAndRealized() {
@@ -302,6 +309,17 @@
     const holdings = (typeof state !== 'undefined' && Array.isArray(state.holdings)) ? state.holdings : [];
     const myTickers = new Set(holdings.map((h) => String(h.ticker || '').toUpperCase().trim()));
     const targets = getPriceTargetsMap();
+    const light = isLight();
+
+    const chipCls = light
+      ? 'border-slate-300 bg-white text-slate-900 shadow-xs'
+      : 'border-amber-400/40 bg-slate-950/75 text-white';
+    const titleAmber = light ? 'text-amber-800' : 'text-amber-300';
+    const titleGreen = light ? 'text-emerald-700' : 'text-[#10B981]';
+    const titleSky = light ? 'text-sky-800' : 'text-sky-300';
+    const titleMuted = light ? 'text-slate-800' : 'text-slate-200';
+    const subMuted = light ? 'text-slate-600' : 'text-slate-400';
+    const redCls = light ? 'text-rose-600' : 'text-rose-400';
 
     const dips = marketRows
       .filter((r) => num(r.change_pct, 0) <= -5)
@@ -343,34 +361,34 @@
 
     if (dips.length > 0) {
       const chips = dips.slice(0, 6).map((r) => {
-        const mine = myTickers.has(r.ticker) ? ' <span class="text-[#10B981]">★ Tu cartera</span>' : '';
+        const mine = myTickers.has(r.ticker) ? ` <span class="${titleGreen}">★ Tu cartera</span>` : '';
         const sp = getSpreadTag(r.bid_price, r.ask_price);
         const spNote = sp ? ` · <span class="${sp.cls}">Spread ${fNum(sp.pct, 1)}% (${sp.label})</span>` : '';
-        return `<span class="inline-flex flex-wrap items-center gap-1 rounded-lg border border-amber-400/40 bg-slate-950/75 px-2 py-1 text-[11px] font-bold text-white">${r.ticker} <span class="text-rose-400">${fNum(r.change_pct, 2)}%</span> (Bs. ${fNum(r.price_bs, 2)})${spNote}${mine}</span>`;
+        return `<span class="inline-flex flex-wrap items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${r.ticker} <span class="${redCls}">${fNum(r.change_pct, 2)}%</span> (Bs. ${fNum(r.price_bs, 2)})${spNote}${mine}</span>`;
       }).join(' ');
-      sections.push(`<div><div class="font-extrabold text-amber-300 mb-1">🎯 Alerta de Oportunidad (-5% o más hoy):</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`);
+      sections.push(`<div><div class="font-extrabold ${titleAmber} mb-1">🎯 Alerta de Oportunidad (-5% o más hoy):</div><div class="flex flex-wrap gap-1.5">${chips}</div></div>`);
     }
 
     if (targetHits.length > 0) {
       const tChips = targetHits.slice(0, 6).map((t) =>
-        `<span class="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-slate-950/75 px-2 py-1 text-[11px] font-bold text-white">${t.ticker} <span class="text-[#10B981]">Bs. ${fNum(t.price, 2)}</span> <span class="text-[10px] text-slate-400">(Obj. ≤ Bs. ${fNum(t.target, 2)})</span></span>`
+        `<span class="inline-flex items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${t.ticker} <span class="${titleGreen}">Bs. ${fNum(t.price, 2)}</span> <span class="text-[10px] ${subMuted}">(Obj. ≤ Bs. ${fNum(t.target, 2)})</span></span>`
       ).join(' ');
-      sections.push(`<div><div class="font-extrabold text-[#10B981] mb-1">🔔 Precio Objetivo Alcanzado:</div><div class="flex flex-wrap gap-1.5">${tChips}</div></div>`);
+      sections.push(`<div><div class="font-extrabold ${titleGreen} mb-1">🔔 Precio Objetivo Alcanzado:</div><div class="flex flex-wrap gap-1.5">${tChips}</div></div>`);
     }
 
     if (belowSmaHits.length > 0) {
       const mChips = belowSmaHits.slice(0, 5).map((m) =>
-        `<span class="inline-flex items-center gap-1 rounded-lg border border-sky-400/40 bg-slate-950/75 px-2 py-1 text-[11px] font-bold text-white">${m.ticker} <span class="text-sky-300">${fNum(m.diff, 1)}% vs SMA${m.n}</span> <span class="text-[10px] text-slate-400">(SMA Bs. ${fNum(m.sma, 2)})</span></span>`
+        `<span class="inline-flex items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${m.ticker} <span class="${titleSky}">${fNum(m.diff, 1)}% vs SMA${m.n}</span> <span class="text-[10px] ${subMuted}">(SMA Bs. ${fNum(m.sma, 2)})</span></span>`
       ).join(' ');
-      sections.push(`<div><div class="font-extrabold text-sky-300 mb-1">📉 Descuento frente al Promedio Móvil:</div><div class="flex flex-wrap gap-1.5">${mChips}</div></div>`);
+      sections.push(`<div><div class="font-extrabold ${titleSky} mb-1">📉 Descuento frente al Promedio Móvil:</div><div class="flex flex-wrap gap-1.5">${mChips}</div></div>`);
     }
 
     if (spreadSignals.length > 0) {
       const sChips = spreadSignals.slice(0, 5).map((s) => {
         const hint = s.pct > 5 ? ' · Usa orden limitada' : ' · Liquidez aceptable';
-        return `<span class="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950/75 px-2 py-1 text-[11px] font-bold text-white">${s.ticker} <span class="${s.cls}">Spread ${fNum(s.pct, 1)}% (${s.label})</span><span class="text-[10px] font-normal text-slate-300">${hint}</span></span>`;
+        return `<span class="inline-flex items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${s.ticker} <span class="${s.cls}">Spread ${fNum(s.pct, 1)}% (${s.label})</span><span class="text-[10px] font-normal ${light ? 'text-slate-700' : 'text-slate-300'}">${hint}</span></span>`;
       }).join(' ');
-      sections.push(`<div><div class="font-extrabold text-slate-200 mb-1">💧 Lectura de Puntas / Liquidez en tu Cartera:</div><div class="flex flex-wrap gap-1.5">${sChips}</div></div>`);
+      sections.push(`<div><div class="font-extrabold ${titleMuted} mb-1">💧 Lectura de Puntas / Liquidez en tu Cartera:</div><div class="flex flex-wrap gap-1.5">${sChips}</div></div>`);
     }
 
     box.innerHTML = `<div class="space-y-2.5">${sections.join('')}</div>`;
@@ -391,10 +409,10 @@
     card.innerHTML = `
       <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800/80 pb-2.5">
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold text-white">Equilibrio Neto (Breakeven) · Caja vs. Papel</h2>
-          <p class="text-[11px] text-slate-400">Precio mínimo neto de salida (comisiones, impuestos, dividendos y splits) y ganancia realizada vs. flotante</p>
+          <h2 id="be-card-title" class="text-sm sm:text-base font-extrabold text-white">Equilibrio Neto (Breakeven) · Caja vs. Papel</h2>
+          <p id="be-card-sub" class="text-[11px] text-slate-400">Precio mínimo neto de salida (comisiones, impuestos, dividendos y splits) y ganancia realizada vs. flotante</p>
         </div>
-        <span class="self-start sm:self-auto rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30">Comisión Salida: 5,74%</span>
+        <span id="be-exit-pill" class="self-start sm:self-auto rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30">Comisión Salida: 5,74%</span>
       </div>
 
       <div id="be-cash-vs-paper-grid" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
@@ -414,56 +432,99 @@
     const card = ensureBreakevenCard();
     if (!card) return;
 
+    const light = isLight();
+    const titleEl = document.getElementById('be-card-title');
+    const subEl = document.getElementById('be-card-sub');
+    const pillEl = document.getElementById('be-exit-pill');
+
+    if (titleEl) titleEl.className = `text-sm sm:text-base font-extrabold ${light ? 'text-slate-900' : 'text-white'}`;
+    if (subEl) subEl.className = `text-[11px] ${light ? 'text-slate-600' : 'text-slate-400'}`;
+    if (pillEl) {
+      pillEl.className = light
+        ? 'self-start sm:self-auto rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-bold text-sky-800 ring-1 ring-sky-300'
+        : 'self-start sm:self-auto rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30';
+    }
+
     const stats = computeNetBreakevenAndRealized();
     const gridEl = document.getElementById('be-cash-vs-paper-grid');
     const listEl = document.getElementById('be-holdings-container');
     if (!gridEl || !listEl) return;
 
-    const relUsdCls = stats.totalRealizedUsdPar >= 0 ? 'text-[#10B981]' : 'text-rose-400';
-    const unrlUsdCls = stats.totalUnrealizedUsdPar >= 0 ? 'text-[#10B981]' : 'text-rose-400';
+    const relUsdCls = stats.totalRealizedUsdPar >= 0
+      ? (light ? 'text-emerald-700' : 'text-[#10B981]')
+      : (light ? 'text-rose-600' : 'text-rose-400');
+    const unrlUsdCls = stats.totalUnrealizedUsdPar >= 0
+      ? (light ? 'text-emerald-700' : 'text-[#10B981]')
+      : (light ? 'text-rose-600' : 'text-rose-400');
+
+    const boxCls = light
+      ? 'rounded-xl border border-slate-200 bg-slate-50 p-3'
+      : 'rounded-xl border border-slate-800 bg-slate-900/65 p-3';
+    const tagCls = light
+      ? 'rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700'
+      : 'rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300';
+    const relLblCls = light ? 'text-sky-800' : 'text-sky-300';
+    const unrlLblCls = light ? 'text-amber-800' : 'text-amber-300';
+    const metaCls = light ? 'text-slate-600' : 'text-slate-400';
+    const strongMetaCls = light ? 'text-slate-900' : 'text-slate-200';
 
     gridEl.innerHTML = `
-      <div class="rounded-xl border border-slate-800 bg-slate-900/65 p-3">
+      <div class="${boxCls}">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Ganancia Realizada (Caja)</span>
-          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">Ventas + Div.</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider ${relLblCls}">Ganancia Realizada (Caja)</span>
+          <span class="${tagCls}">Ventas + Div.</span>
         </div>
-        <div class="mt-1 text-base sm:text-xl font-black ${relUsdCls}">${fSignedUsd(stats.totalRealizedUsdPar)} <span class="text-xs font-semibold text-slate-400">Par.</span></div>
-        <div class="mt-0.5 text-[10.5px] text-slate-400">BCV: <strong class="text-slate-200">${fSignedUsd(stats.totalRealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalRealizedBs)}</div>
+        <div class="mt-1 text-base sm:text-xl font-black ${relUsdCls}">${fSignedUsd(stats.totalRealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
+        <div class="mt-0.5 text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalRealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalRealizedBs)}</div>
       </div>
 
-      <div class="rounded-xl border border-slate-800 bg-slate-900/65 p-3">
+      <div class="${boxCls}">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Ganancia No Realizada (Papel)</span>
-          <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">Posición Abierta</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider ${unrlLblCls}">Ganancia No Realizada (Papel)</span>
+          <span class="${tagCls}">Posición Abierta</span>
         </div>
-        <div class="mt-1 text-base sm:text-xl font-black ${unrlUsdCls}">${fSignedUsd(stats.totalUnrealizedUsdPar)} <span class="text-xs font-semibold text-slate-400">Par.</span></div>
-        <div class="mt-0.5 text-[10.5px] text-slate-400">BCV: <strong class="text-slate-200">${fSignedUsd(stats.totalUnrealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalUnrealizedBs)}</div>
+        <div class="mt-1 text-base sm:text-xl font-black ${unrlUsdCls}">${fSignedUsd(stats.totalUnrealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
+        <div class="mt-0.5 text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalUnrealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalUnrealizedBs)}</div>
       </div>
     `;
 
     if (!stats.perHolding || stats.perHolding.length === 0) {
-      listEl.innerHTML = '<p class="py-3 text-center text-xs text-slate-500">Añade acciones o dividendos en Inversión para ver tu precio de equilibrio neto.</p>';
+      listEl.innerHTML = `<p class="py-3 text-center text-xs ${metaCls}">Añade acciones o dividendos en Inversión para ver tu precio de equilibrio neto.</p>`;
       return;
     }
 
     const targets = getPriceTargetsMap();
+    const rowCardCls = light
+      ? 'rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1.5 shadow-2xs'
+      : 'rounded-xl border border-slate-800/90 bg-slate-950/65 p-2.5 sm:p-3 space-y-1.5';
+    const tkCls = light ? 'text-slate-900' : 'text-white';
+    const bodyTextCls = light ? 'text-slate-700' : 'text-slate-300';
+    const divGreenCls = light ? 'text-emerald-700' : 'text-[#10B981]';
+    const inputCls = light
+      ? 'w-24 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-right text-[11px] font-bold text-sky-900 focus:border-sky-600 focus:outline-none'
+      : 'w-24 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-right text-[11px] font-bold text-sky-300 focus:border-sky-400 focus:outline-none';
 
     listEl.innerHTML = stats.perHolding.map((h) => {
       const aboveBe = h.currentPriceBs >= h.beBs;
-      const distCls = aboveBe ? 'text-[#10B981]' : 'text-amber-300';
+      const distCls = aboveBe
+        ? (light ? 'text-emerald-700' : 'text-[#10B981]')
+        : (light ? 'text-amber-700' : 'text-amber-300');
       const statusBadge = aboveBe
-        ? '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">Sobre equilibrio</span>'
-        : '<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">Bajo equilibrio</span>';
+        ? (light
+            ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">Sobre equilibrio</span>'
+            : '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">Sobre equilibrio</span>')
+        : (light
+            ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Bajo equilibrio</span>'
+            : '<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">Bajo equilibrio</span>');
       const curTgt = num(targets[h.ticker], 0);
-      const divLine = h.divBs > 0 ? ` · Div. caja: <strong class="text-[#10B981]">Bs. ${fNum(h.divBs, 0)}</strong>` : '';
+      const divLine = h.divBs > 0 ? ` · Div. caja: <strong class="${divGreenCls}">Bs. ${fNum(h.divBs, 0)}</strong>` : '';
 
       return `
-        <div class="rounded-xl border border-slate-800/90 bg-slate-950/65 p-2.5 sm:p-3 space-y-1.5">
+        <div class="${rowCardCls}">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs sm:text-sm font-extrabold text-white">${h.ticker}</span>
-              <span class="text-[10.5px] text-slate-400">${fNum(h.shares, 0)} tít. · Hoy Bs. ${fNum(h.currentPriceBs, 2)}</span>
+              <span class="text-xs sm:text-sm font-extrabold ${tkCls}">${h.ticker}</span>
+              <span class="text-[10.5px] ${metaCls}">${fNum(h.shares, 0)} tít. · Hoy Bs. ${fNum(h.currentPriceBs, 2)}</span>
             </div>
             <div class="flex items-center gap-1.5">
               ${statusBadge}
@@ -471,14 +532,14 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-[11px] text-slate-300">
+          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-[11px] ${bodyTextCls}">
             <div class="leading-snug">
-              Equilibrio Neto: <strong class="text-white">Bs. ${fNum(h.beBs, 2)}</strong>
-              <span class="text-slate-400">($${fNum(h.beUsdPar, 2)} Par. · $${fNum(h.beUsdBcv, 2)} BCV)</span>${divLine}
+              Equilibrio Neto: <strong class="${tkCls}">Bs. ${fNum(h.beBs, 2)}</strong>
+              <span class="${metaCls}">($${fNum(h.beUsdPar, 2)} Par. · $${fNum(h.beUsdBcv, 2)} BCV)</span>${divLine}
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
-              <span class="text-[10px] text-slate-400">Objetivo (Bs.):</span>
-              <input type="number" step="0.01" min="0" data-be-target-ticker="${h.ticker}" value="${curTgt > 0 ? curTgt : ''}" placeholder="${fNum(h.beBs, 2)}" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-right text-[11px] font-bold text-sky-300 focus:border-sky-400 focus:outline-none" />
+              <span class="text-[10px] ${metaCls}">Objetivo (Bs.):</span>
+              <input type="number" step="0.01" min="0" data-be-target-ticker="${h.ticker}" value="${curTgt > 0 ? curTgt : ''}" placeholder="${fNum(h.beBs, 2)}" class="${inputCls}" />
             </div>
           </div>
         </div>
