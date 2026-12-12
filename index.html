@@ -2511,6 +2511,49 @@
         listEl.innerHTML = '<p class="py-4 text-center text-slate-400">No hay comunicados recientes disponibles por ahora.</p>';
       }
 
+      
+      var _sbRealtimeClient = null;
+      var _sbPortfolioChannel = null;
+      var _sbRealtimeUserId = null;
+
+      function subscribePortfolioRealtime() {
+        const cfg = getSbConfig();
+        if (!cfg.url || !cfg.key || !sbUser || !sbUser.id || !sbToken) return;
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
+        if (_sbPortfolioChannel && _sbRealtimeUserId === sbUser.id) return;
+
+        try {
+          if (_sbPortfolioChannel && _sbRealtimeClient) {
+            _sbRealtimeClient.removeChannel(_sbPortfolioChannel);
+            _sbPortfolioChannel = null;
+          }
+          _sbRealtimeClient = window.supabase.createClient(cfg.url, cfg.key, {
+            global: { headers: { Authorization: `Bearer ${sbToken}` } },
+            realtime: { params: { eventsPerSecond: 10 } }
+          });
+          if (_sbRealtimeClient.realtime && typeof _sbRealtimeClient.realtime.setAuth === 'function') {
+            _sbRealtimeClient.realtime.setAuth(sbToken);
+          }
+          _sbRealtimeUserId = sbUser.id;
+          _sbPortfolioChannel = _sbRealtimeClient
+            .channel(`portfolios-sync-${sbUser.id}`)
+            .on(
+              'postgres_changes',
+              {
+                event: '*',
+                schema: 'public',
+                table: 'portfolios',
+                filter: `user_id=eq.${sbUser.id}`
+              },
+              async () => {
+                if (typeof isUserActivelyEditing === 'function' && isUserActivelyEditing()) return;
+                await pullFromCloud(true);
+              }
+            )
+            .subscribe();
+        } catch (e) {}
+      }
+
       function initSupabase() {
         const cfg = getSbConfig();
         document.getElementById('sb-url').value = cfg.url || '';
@@ -2539,6 +2582,7 @@
             updateAuthUI();
             (async () => {
               if (sbRefreshToken) await refreshSbSession();
+              subscribePortfolioRealtime();
               await pullFromCloud(true);
               await loadUserSubscription();
             })();
@@ -2700,6 +2744,7 @@
           loggedIn.classList.add('hidden');
           emailEl.textContent = '';
         }
+        if (sbUser && typeof subscribePortfolioRealtime === 'function') subscribePortfolioRealtime();
         if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
       }
 
@@ -2783,19 +2828,36 @@
           if (res.ok) {
             const rows = await res.json();
             if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
-              const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? state.calendarNotes : {};
+              const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? { ...state.calendarNotes } : {};
+              const localCalTs = Number(state?.calendarUpdatedAt || 0);
               const cloudData = rows[0].data;
-              const cloudCalNotes = (cloudData.calendarNotes && typeof cloudData.calendarNotes === 'object') ? cloudData.calendarNotes : {};
+              const cloudCalNotes = (cloudData.calendarNotes && typeof cloudData.calendarNotes === 'object') ? { ...cloudData.calendarNotes } : {};
+              const cloudCalTs = Number(cloudData?.calendarUpdatedAt || 0);
+
               state = cloudData;
-              state.calendarNotes = { ...cloudCalNotes };
-              let mergedLocal = false;
-              Object.keys(localCalNotes).forEach(dKey => {
-                if (!(dKey in state.calendarNotes) && Array.isArray(localCalNotes[dKey]) && localCalNotes[dKey].length > 0) {
-                  state.calendarNotes[dKey] = localCalNotes[dKey];
-                  mergedLocal = true;
+              let needPushNewerLocalCal = false;
+
+              if (localCalTs > 0 && cloudCalTs > 0) {
+                if (localCalTs > cloudCalTs) {
+                  state.calendarNotes = localCalNotes;
+                  state.calendarUpdatedAt = localCalTs;
+                  needPushNewerLocalCal = true;
+                } else {
+                  state.calendarNotes = cloudCalNotes;
+                  state.calendarUpdatedAt = cloudCalTs;
                 }
-              });
-              if (mergedLocal) pushToCloud(true);
+              } else if (localCalTs > 0 && cloudCalTs === 0) {
+                state.calendarNotes = localCalNotes;
+                state.calendarUpdatedAt = localCalTs;
+                needPushNewerLocalCal = true;
+              } else {
+                state.calendarNotes = cloudCalNotes;
+                if (cloudCalTs > 0) state.calendarUpdatedAt = cloudCalTs;
+              }
+
+              if (needPushNewerLocalCal) {
+                await pushToCloud(true);
+              }
               if (Array.isArray(state.trades) && state.trades.length > 0) {
                 recomputeHoldingsFromTrades();
               }
@@ -2803,7 +2865,7 @@
               if (typeof renderAll === 'function') renderAll();
               if (typeof renderSidebarCalendar === 'function') renderSidebarCalendar();
               if (typeof renderTodayCalendarBanner === 'function') renderTodayCalendarBanner();
-              if (!silent) showToast('Cartera y calendario cargados desde la nube.');
+              if (!silent) showToast('Cartera y calendario sincronizados con la nube.');
             }
           }
         } catch (e) {}
@@ -2817,6 +2879,9 @@
 
       function saveState() {
         try {
+          if (state && typeof state === 'object') {
+            state.stateUpdatedAt = Date.now();
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {}
         pushToCloud();
@@ -4591,6 +4656,7 @@
         }
         if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
         notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text, time: timeVal });
+        state.calendarUpdatedAt = Date.now();
         saveState();
         pushToCloud(true);
         if (inp) inp.value = '';
@@ -4603,6 +4669,7 @@
         const notesMap = getCalendarNotesMap();
         notesMap[calSelectedDate] = (notesMap[calSelectedDate] || []).filter(n => n.id !== btn.dataset.delCalNote);
         if (notesMap[calSelectedDate].length === 0) delete notesMap[calSelectedDate];
+        state.calendarUpdatedAt = Date.now();
         saveState();
         pushToCloud(true);
         renderSidebarCalendar();
