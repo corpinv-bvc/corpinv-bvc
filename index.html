@@ -3244,6 +3244,7 @@
         renderMarketMovers();
         renderMarketSectorsChart();
         if (typeof renderCierreBvc === 'function') renderCierreBvc();
+        if (typeof refreshBreakevenAndAlerts === 'function') refreshBreakevenAndAlerts();
         if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
         if (window.lucide) lucide.createIcons();
       }
@@ -5726,6 +5727,7 @@
   <script src="bvc-sim-vs.js"></script>
   <script src="bvc-auth-pro-ref.js"></script>
   <script src="bvc-cierre-detail.js"></script>
+  <script src="bvc-breakeven-alerts.js"></script>
   <script>
       document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
       populateBvcSelects();
