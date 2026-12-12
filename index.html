@@ -2871,6 +2871,12 @@
         } catch (e) {}
       }
 
+      window.addEventListener('focus', () => {
+        if (sbUser && sbToken && typeof isUserActivelyEditing === 'function' && !isUserActivelyEditing()) {
+          pullFromCloud(true);
+        }
+      });
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && sbUser && sbToken && !isUserActivelyEditing()) {
           pullFromCloud(true);
