@@ -4572,6 +4572,7 @@
         const grid = document.getElementById('cal-days-grid');
         const lbl = document.getElementById('cal-month-label');
         if (!grid || !lbl) return;
+        if (!calViewDate || typeof calViewDate.getFullYear !== 'function') calViewDate = new Date();
         const year = calViewDate.getFullYear();
         const month = calViewDate.getMonth();
         lbl.textContent = `${CAL_MONTHS[month]} ${year}`;
