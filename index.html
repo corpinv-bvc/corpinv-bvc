@@ -2756,7 +2756,12 @@
               showToast('Tu sesión en la nube expiró. Haz clic en tu usuario y vuelve a iniciar sesión para sincronizar.', 'error');
             }
           }
-        } catch (e) {}
+          if (!res.ok && force) {
+            showToast('No se pudo guardar el cambio del calendario en la nube (revisa tu sesión).', 'error');
+          }
+        } catch (e) {
+          if (force) showToast('Error de conexión al subir el calendario a la nube.', 'error');
+        }
       }
 
       async function pullFromCloud(silent) {
