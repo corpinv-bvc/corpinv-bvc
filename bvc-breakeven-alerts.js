@@ -1,7 +1,8 @@
 // bvc-breakeven-alerts.js
-// Modulo externo: Precio de equilibrio (breakeven) neto por accion en Bs. y USD,
-// Ganancia Realizada (caja) vs. No Realizada (papel) y Alertas ampliadas (caidas, precio objetivo, SMA20 y spread).
-// Adaptado a Modo Oscuro y Modo Claro (theme-light).
+// Modulo externo: Precio de salida sin perder (equilibrio neto) por accion en Bs. y USD,
+// Ganancia cobrada en efectivo (caja) vs. ganancia abierta en acciones (papel)
+// y Alertas ampliadas (caidas, precio objetivo, SMA y spread).
+// Adaptado a Modo Oscuro y Modo Claro (theme-light) con lenguaje claro para cualquier lector.
 
 (function () {
   function num(v, fallback) {
@@ -312,7 +313,7 @@
     const light = isLight();
 
     const chipCls = light
-      ? 'border-slate-300 bg-white text-slate-900 shadow-xs'
+      ? 'border-slate-300 bg-white text-slate-900 shadow-2xs'
       : 'border-amber-400/40 bg-slate-950/75 text-white';
     const titleAmber = light ? 'text-amber-800' : 'text-amber-300';
     const titleGreen = light ? 'text-emerald-700' : 'text-[#10B981]';
@@ -371,9 +372,9 @@
 
     if (targetHits.length > 0) {
       const tChips = targetHits.slice(0, 6).map((t) =>
-        `<span class="inline-flex items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${t.ticker} <span class="${titleGreen}">Bs. ${fNum(t.price, 2)}</span> <span class="text-[10px] ${subMuted}">(Obj. ≤ Bs. ${fNum(t.target, 2)})</span></span>`
+        `<span class="inline-flex items-center gap-1 rounded-lg border ${chipCls} px-2 py-1 text-[11px] font-bold">${t.ticker} <span class="${titleGreen}">Bs. ${fNum(t.price, 2)}</span> <span class="text-[10px] ${subMuted}">(Meta ≤ Bs. ${fNum(t.target, 2)})</span></span>`
       ).join(' ');
-      sections.push(`<div><div class="font-extrabold ${titleGreen} mb-1">🔔 Precio Objetivo Alcanzado:</div><div class="flex flex-wrap gap-1.5">${tChips}</div></div>`);
+      sections.push(`<div><div class="font-extrabold ${titleGreen} mb-1">🔔 Precio Meta Alcanzado:</div><div class="flex flex-wrap gap-1.5">${tChips}</div></div>`);
     }
 
     if (belowSmaHits.length > 0) {
@@ -405,19 +406,19 @@
 
     card = document.createElement('div');
     card.id = 'breakeven-realized-card';
-    card.className = 'glass-card rounded-2xl border-sky-500/35 p-3.5 sm:p-5 space-y-3.5';
+    card.className = 'glass-card rounded-2xl border-sky-500/35 p-4 sm:p-5 space-y-4';
     card.innerHTML = `
-      <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800/80 pb-2.5">
-        <div>
-          <h2 id="be-card-title" class="text-sm sm:text-base font-extrabold text-white">Equilibrio Neto (Breakeven) · Caja vs. Papel</h2>
-          <p id="be-card-sub" class="text-[11px] text-slate-400">Precio mínimo neto de salida (comisiones, impuestos, dividendos y splits) y ganancia realizada vs. flotante</p>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
+        <div class="space-y-0.5">
+          <h2 id="be-card-title" class="text-sm sm:text-base font-extrabold text-white">Precio de Salida Sin Perder · Efectivo Cobrado vs. Cartera Actual</h2>
+          <p id="be-card-sub" class="text-[11.5px] leading-snug text-slate-400">Te muestra desde qué precio vendes sin perder (tras descontar comisión de salida del 5,74%, dividendos en efectivo y splits) y cuánto ya cobraste frente a lo que está abierto.</p>
         </div>
-        <span id="be-exit-pill" class="self-start sm:self-auto rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30">Comisión Salida: 5,74%</span>
+        <span id="be-exit-pill" class="self-start sm:self-auto shrink-0 rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30">Comisión de venta: 5,74%</span>
       </div>
 
-      <div id="be-cash-vs-paper-grid" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+      <div id="be-cash-vs-paper-grid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
 
-      <div id="be-holdings-container" class="space-y-2"></div>
+      <div id="be-holdings-container" class="space-y-2.5"></div>
     `;
 
     if (advisorCard && advisorCard.parentNode === resumenSection) {
@@ -438,11 +439,11 @@
     const pillEl = document.getElementById('be-exit-pill');
 
     if (titleEl) titleEl.className = `text-sm sm:text-base font-extrabold ${light ? 'text-slate-900' : 'text-white'}`;
-    if (subEl) subEl.className = `text-[11px] ${light ? 'text-slate-600' : 'text-slate-400'}`;
+    if (subEl) subEl.className = `text-[11.5px] leading-snug ${light ? 'text-slate-600' : 'text-slate-400'}`;
     if (pillEl) {
       pillEl.className = light
-        ? 'self-start sm:self-auto rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-bold text-sky-800 ring-1 ring-sky-300'
-        : 'self-start sm:self-auto rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30';
+        ? 'self-start sm:self-auto shrink-0 rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-bold text-sky-800 ring-1 ring-sky-300'
+        : 'self-start sm:self-auto shrink-0 rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 ring-1 ring-sky-500/30';
     }
 
     const stats = computeNetBreakevenAndRealized();
@@ -458,8 +459,8 @@
       : (light ? 'text-rose-600' : 'text-rose-400');
 
     const boxCls = light
-      ? 'rounded-xl border border-slate-200 bg-slate-50 p-3'
-      : 'rounded-xl border border-slate-800 bg-slate-900/65 p-3';
+      ? 'rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-1'
+      : 'rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-1';
     const tagCls = light
       ? 'rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700'
       : 'rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300';
@@ -471,32 +472,34 @@
     gridEl.innerHTML = `
       <div class="${boxCls}">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider ${relLblCls}">Ganancia Realizada (Caja)</span>
-          <span class="${tagCls}">Ventas + Div.</span>
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider ${relLblCls}">Ya Cobrado (Efectivo)</span>
+          <span class="${tagCls}">Ventas cerradas + Dividendos</span>
         </div>
-        <div class="mt-1 text-base sm:text-xl font-black ${relUsdCls}">${fSignedUsd(stats.totalRealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
-        <div class="mt-0.5 text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalRealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalRealizedBs)}</div>
+        <div class="text-base sm:text-xl font-black ${relUsdCls}">${fSignedUsd(stats.totalRealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
+        <div class="text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalRealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalRealizedBs)}</div>
+        <div class="text-[10px] ${metaCls}">Dinero ya materializado en caja, sin depender del precio de hoy.</div>
       </div>
 
       <div class="${boxCls}">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold uppercase tracking-wider ${unrlLblCls}">Ganancia No Realizada (Papel)</span>
-          <span class="${tagCls}">Posición Abierta</span>
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider ${unrlLblCls}">En Juego Hoy (Acciones Abiertas)</span>
+          <span class="${tagCls}">Posición sin vender</span>
         </div>
-        <div class="mt-1 text-base sm:text-xl font-black ${unrlUsdCls}">${fSignedUsd(stats.totalUnrealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
-        <div class="mt-0.5 text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalUnrealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalUnrealizedBs)}</div>
+        <div class="text-base sm:text-xl font-black ${unrlUsdCls}">${fSignedUsd(stats.totalUnrealizedUsdPar)} <span class="text-xs font-semibold ${metaCls}">Par.</span></div>
+        <div class="text-[10.5px] ${metaCls}">BCV: <strong class="${strongMetaCls}">${fSignedUsd(stats.totalUnrealizedUsdBcv)}</strong> · ${fSignedBs(stats.totalUnrealizedBs)}</div>
+        <div class="text-[10px] ${metaCls}">Variación estimada según el precio actual de tus títulos.</div>
       </div>
     `;
 
     if (!stats.perHolding || stats.perHolding.length === 0) {
-      listEl.innerHTML = `<p class="py-3 text-center text-xs ${metaCls}">Añade acciones o dividendos en Inversión para ver tu precio de equilibrio neto.</p>`;
+      listEl.innerHTML = `<p class="py-3 text-center text-xs ${metaCls}">Añade acciones o dividendos en Inversión para ver desde qué precio vendes sin perder.</p>`;
       return;
     }
 
     const targets = getPriceTargetsMap();
     const rowCardCls = light
-      ? 'rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1.5 shadow-2xs'
-      : 'rounded-xl border border-slate-800/90 bg-slate-950/65 p-2.5 sm:p-3 space-y-1.5';
+      ? 'rounded-xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs'
+      : 'rounded-xl border border-slate-800/90 bg-slate-950/65 p-3 space-y-2';
     const tkCls = light ? 'text-slate-900' : 'text-white';
     const bodyTextCls = light ? 'text-slate-700' : 'text-slate-300';
     const divGreenCls = light ? 'text-emerald-700' : 'text-[#10B981]';
@@ -511,20 +514,20 @@
         : (light ? 'text-amber-700' : 'text-amber-300');
       const statusBadge = aboveBe
         ? (light
-            ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">Sobre equilibrio</span>'
-            : '<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">Sobre equilibrio</span>')
+            ? '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">Ya ganas al vender</span>'
+            : '<span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#10B981]">Ya ganas al vender</span>')
         : (light
-            ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Bajo equilibrio</span>'
-            : '<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">Bajo equilibrio</span>');
+            ? '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Aún bajo salida neta</span>'
+            : '<span class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">Aún bajo salida neta</span>');
       const curTgt = num(targets[h.ticker], 0);
-      const divLine = h.divBs > 0 ? ` · Div. caja: <strong class="${divGreenCls}">Bs. ${fNum(h.divBs, 0)}</strong>` : '';
+      const divLine = h.divBs > 0 ? ` · Dividendos cobrados: <strong class="${divGreenCls}">Bs. ${fNum(h.divBs, 0)}</strong>` : '';
 
       return `
         <div class="${rowCardCls}">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <div class="flex items-center gap-2 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="text-xs sm:text-sm font-extrabold ${tkCls}">${h.ticker}</span>
-              <span class="text-[10.5px] ${metaCls}">${fNum(h.shares, 0)} tít. · Hoy Bs. ${fNum(h.currentPriceBs, 2)}</span>
+              <span class="text-[11px] ${metaCls}">${fNum(h.shares, 0)} acciones · Precio hoy: <strong class="${strongMetaCls}">Bs. ${fNum(h.currentPriceBs, 2)}</strong></span>
             </div>
             <div class="flex items-center gap-1.5">
               ${statusBadge}
@@ -532,13 +535,13 @@
             </div>
           </div>
 
-          <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-[11px] ${bodyTextCls}">
-            <div class="leading-snug">
-              Equilibrio Neto: <strong class="${tkCls}">Bs. ${fNum(h.beBs, 2)}</strong>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t ${light ? 'border-slate-100' : 'border-slate-800/70'} pt-2 text-[11px] ${bodyTextCls}">
+            <div class="leading-relaxed">
+              Vendes sin perder desde: <strong class="${tkCls}">Bs. ${fNum(h.beBs, 2)}</strong>
               <span class="${metaCls}">($${fNum(h.beUsdPar, 2)} Par. · $${fNum(h.beUsdBcv, 2)} BCV)</span>${divLine}
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
-              <span class="text-[10px] ${metaCls}">Objetivo (Bs.):</span>
+              <label class="text-[10.5px] font-medium ${metaCls}">Avisar si baja a (Bs.):</label>
               <input type="number" step="0.01" min="0" data-be-target-ticker="${h.ticker}" value="${curTgt > 0 ? curTgt : ''}" placeholder="${fNum(h.beBs, 2)}" class="${inputCls}" />
             </div>
           </div>
