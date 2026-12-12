@@ -2779,24 +2779,26 @@
             const rows = await res.json();
             if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
               const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? state.calendarNotes : {};
-              state = rows[0].data;
-              if (!state.calendarNotes || typeof state.calendarNotes !== 'object') state.calendarNotes = {};
+              const cloudData = rows[0].data;
+              const cloudCalNotes = (cloudData.calendarNotes && typeof cloudData.calendarNotes === 'object') ? cloudData.calendarNotes : {};
+              state = cloudData;
+              state.calendarNotes = { ...cloudCalNotes };
               let mergedLocal = false;
               Object.keys(localCalNotes).forEach(dKey => {
-                if (!Array.isArray(state.calendarNotes[dKey]) || state.calendarNotes[dKey].length === 0) {
-                  if (Array.isArray(localCalNotes[dKey]) && localCalNotes[dKey].length > 0) {
-                    state.calendarNotes[dKey] = localCalNotes[dKey];
-                    mergedLocal = true;
-                  }
+                if (!(dKey in state.calendarNotes) && Array.isArray(localCalNotes[dKey]) && localCalNotes[dKey].length > 0) {
+                  state.calendarNotes[dKey] = localCalNotes[dKey];
+                  mergedLocal = true;
                 }
               });
               if (mergedLocal) pushToCloud(true);
               if (Array.isArray(state.trades) && state.trades.length > 0) {
                 recomputeHoldingsFromTrades();
               }
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              renderAll();
-              if (!silent) showToast('Cartera cargada desde la nube.');
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              if (typeof renderAll === 'function') renderAll();
+              if (typeof renderSidebarCalendar === 'function') renderSidebarCalendar();
+              if (typeof renderTodayCalendarBanner === 'function') renderTodayCalendarBanner();
+              if (!silent) showToast('Cartera y calendario cargados desde la nube.');
             }
           }
         } catch (e) {}
@@ -4585,6 +4587,7 @@
         if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
         notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text, time: timeVal });
         saveState();
+        pushToCloud(true);
         if (inp) inp.value = '';
         renderSidebarCalendar();
         showToast(`Nota guardada para ${calSelectedDate} a las ${timeVal}.`);
@@ -4596,6 +4599,7 @@
         notesMap[calSelectedDate] = (notesMap[calSelectedDate] || []).filter(n => n.id !== btn.dataset.delCalNote);
         if (notesMap[calSelectedDate].length === 0) delete notesMap[calSelectedDate];
         saveState();
+        pushToCloud(true);
         renderSidebarCalendar();
       });
       document.getElementById('today-calendar-alerts-banner')?.addEventListener('click', e => {
