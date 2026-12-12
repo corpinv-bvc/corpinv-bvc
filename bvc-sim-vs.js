@@ -1033,3 +1033,68 @@
         renderVsMulti();
         showToast('Multi-VS reiniciado. Ya puedes modificar la lista de acciones.');
       });
+
+
+      [
+        ['vs-ticker-a', 'vs-price-a', renderVsStocks],
+        ['vs-ticker-b', 'vs-price-b', renderVsStocks],
+        ['vs2-ticker-a', 'vs2-price-a', renderVs2Stocks],
+        ['vs2-ticker-b', 'vs2-price-b', renderVs2Stocks]
+      ].forEach(([tkId, prId, fn]) => {
+        document.getElementById(tkId)?.addEventListener('change', () => {
+          const pEl = document.getElementById(prId);
+          if (pEl && !pEl.disabled) pEl.value = '';
+          fn();
+        });
+      });
+
+      ['vs-ticker-a', 'vs-ticker-b', 'vs-shares-a', 'vs-shares-b', 'vs-price-a', 'vs-price-b'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', renderVsStocks);
+        document.getElementById(id)?.addEventListener('change', renderVsStocks);
+      });
+
+      document.getElementById('btn-vs-start')?.addEventListener('click', () => {
+        const tA = document.getElementById('vs-ticker-a')?.value || 'BVCC';
+        const tB = document.getElementById('vs-ticker-b')?.value || 'BPV';
+        if (tA === tB) {
+          showToast('Elige dos acciones distintas para iniciar el VS.', 'error');
+          return;
+        }
+        const sA = Math.max(0.0001, Number(document.getElementById('vs-shares-a')?.value || 100));
+        const sB = Math.max(0.0001, Number(document.getElementById('vs-shares-b')?.value || 100));
+        const mA = getVsMktRow(tA);
+        const mB = getVsMktRow(tB);
+        const pA = Number(document.getElementById('vs-price-a')?.value || 0) || mA.pBs;
+        const pB = Number(document.getElementById('vs-price-b')?.value || 0) || mB.pBs;
+        if (pA <= 0 || pB <= 0) {
+          showToast('No hay precio válido para iniciar el VS.', 'error');
+          return;
+        }
+        const now = new Date();
+        const todayStr = getLocalTodayStr();
+        const timeStr = now.toTimeString().slice(0, 5);
+        const rA = Number((((mA.pBs - pA) / pA) * 100).toFixed(2));
+        const rB = Number((((mB.pBs - pB) / pB) * 100).toFixed(2));
+        state.vsSession = {
+          active: true,
+          startedAt: todayStr,
+          startedTime: timeStr,
+          tickerA: tA,
+          tickerB: tB,
+          sharesA: sA,
+          sharesB: sB,
+          entryPriceA: pA,
+          entryPriceB: pB,
+          history: [{ date: todayStr, aPct: rA, bPct: rB, aBs: mA.pBs, bBs: mB.pBs }]
+        };
+        saveState();
+        renderVsStocks();
+        showToast(`VS iniciado: ${tA} vs ${tB} desde hoy (${todayStr}).`);
+      });
+
+      document.getElementById('btn-vs-stop')?.addEventListener('click', () => {
+        state.vsSession = { active: false };
+        saveState();
+        renderVsStocks();
+        showToast('VS reiniciado. Ya puedes elegir dos acciones nuevas.');
+      });
