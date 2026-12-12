@@ -1098,3 +1098,21 @@
         renderVsStocks();
         showToast('VS reiniciado. Ya puedes elegir dos acciones nuevas.');
       });
+
+
+      document.getElementById('mkt-sim-slider')?.addEventListener('input', renderProjection);
+      document.getElementById('mkt-sim-fx-slider')?.addEventListener('input', renderProjection);
+      document.getElementById('btn-mkt-sim-reset')?.addEventListener('click', () => {
+        const s1 = document.getElementById('mkt-sim-slider');
+        const s2 = document.getElementById('mkt-sim-fx-slider');
+        if (s1) s1.value = '0';
+        if (s2) s2.value = '0';
+        renderProjection();
+      });
+      document.querySelectorAll('[data-mkt-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s1 = document.getElementById('mkt-sim-slider');
+          if (s1) s1.value = btn.dataset.mktPreset;
+          renderProjection();
+        });
+      });

@@ -3156,16 +3156,16 @@
         renderIbcHomeChart();
         renderContrastChart();
         renderOrderCalc();
-        renderProjection();
-        renderVsStocks();
-        renderVs2Stocks();
-        renderVsMulti();
+        if (typeof renderProjection === 'function') renderProjection();
+        if (typeof renderVsStocks === 'function') renderVsStocks();
+        if (typeof renderVs2Stocks === 'function') renderVs2Stocks();
+        if (typeof renderVsMulti === 'function') renderVsMulti();
         renderDividends();
         renderSidebarCalendar();
         renderMarketTicker();
         renderMarketMovers();
         renderMarketSectorsChart();
-        renderCierreBvc();
+        if (typeof renderCierreBvc === 'function') renderCierreBvc();
         if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
         if (window.lucide) lucide.createIcons();
       }
@@ -4191,22 +4191,7 @@
 
 
 
-      document.getElementById('mkt-sim-slider')?.addEventListener('input', renderProjection);
-      document.getElementById('mkt-sim-fx-slider')?.addEventListener('input', renderProjection);
-      document.getElementById('btn-mkt-sim-reset')?.addEventListener('click', () => {
-        const s1 = document.getElementById('mkt-sim-slider');
-        const s2 = document.getElementById('mkt-sim-fx-slider');
-        if (s1) s1.value = '0';
-        if (s2) s2.value = '0';
-        renderProjection();
-      });
-      document.querySelectorAll('[data-mkt-preset]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const s1 = document.getElementById('mkt-sim-slider');
-          if (s1) s1.value = btn.dataset.mktPreset;
-          renderProjection();
-        });
-      });
+
 
       document.getElementById('dividend-form').addEventListener('submit', e => {
         e.preventDefault();
