@@ -1,11 +1,10 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.2.1 - actualizacion v1.8.7)
+ * Version: 2026-12-15 (v1.2.2 - actualizacion v1.8.8)
  * Cambio clave:
- * - Restaura la lectura, hidratacion y guardado persistente en nube/localStorage de las sesiones
- *   de duelos VS 1 (state.vsSession), VS 2 (state.vs2Session) y VS Multi (state.vsMultiSession),
- *   incluyendo botones Iniciar/Reiniciar, fechas de inicio, precios de entrada y curvas diarias.
- * - Mantiene la proyeccion interpolada por meses hasta +300% y Multi-VS limpio cuando no hay duelo activo.
+ * - Recupera y preserva cualquier historico previo guardado en sesion (history, points, series, entries)
+ *   y reconstruye la trayectoria desde startedAt hasta hoy usando precios historicos/snapshots/priceHistory
+ *   sin aplastar los datos a 0% cuando entryPrice coincide con el precio actual.
  */
 
 (function () {
@@ -280,6 +279,29 @@
     return state[stateKey] && typeof state[stateKey] === 'object' ? state[stateKey] : null;
   }
 
+  function extractRawSessionHistory(sess, stateKey) {
+    const candidates = [
+      sess?.history,
+      sess?.points,
+      sess?.series,
+      sess?.entries,
+      sess?.snapshots,
+      stateKey === 'vsSession' ? state?.vsHistory : state?.vs2History,
+      stateKey === 'vsSession' ? state?.vs1History : null
+    ];
+    for (const arr of candidates) {
+      if (Array.isArray(arr) && arr.length > 0) {
+        return arr.map((pt) => {
+          const d = String(pt.date || pt.d || '').slice(0, 10);
+          const rA = Number(pt.retA ?? pt.a ?? pt.pctA ?? 0);
+          const rB = Number(pt.retB ?? pt.b ?? pt.pctB ?? 0);
+          return { date: d, retA: Number.isFinite(rA) ? rA : 0, retB: Number.isFinite(rB) ? rB : 0 };
+        }).filter((x) => Boolean(x.date));
+      }
+    }
+    return [];
+  }
+
   function hydrateInputsFromSession(prefix, sess) {
     if (!sess) return;
     const tkAEl = document.getElementById(`${prefix}-ticker-a`);
@@ -312,7 +334,7 @@
     return out;
   }
 
-  function getHistPriceAtOrBefore(ticker, dateStr, fallbackPrice) {
+  function getHistPriceAtOrBefore(ticker, dateStr) {
     const tk = String(ticker || '').toUpperCase().trim();
     const arr = (state?.priceHistory && Array.isArray(state.priceHistory[tk])) ? state.priceHistory[tk] : [];
     let best = null;
@@ -321,41 +343,41 @@
         best = Number(item.p);
       }
     }
-    return best !== null ? best : Number(fallbackPrice || 0);
+    return best;
   }
 
-  function buildSessionSeries(sess, tkA, tkB, entryA, entryB, curA, curB) {
+  function buildSessionSeries(sess, stateKey, tkA, tkB, entryA, entryB, curA, curB) {
     const todayStr = getLocalTodayStr();
-    const startStr = (sess && sess.startedAt) ? String(sess.startedAt).slice(0, 10) : todayStr;
+    const rawHist = extractRawSessionHistory(sess, stateKey);
+    const startStr = (sess && sess.startedAt)
+      ? String(sess.startedAt).slice(0, 10)
+      : (rawHist.length > 0 ? rawHist[0].date : todayStr);
+
     const dates = enumerateDatesRange(startStr, todayStr);
     const prevByDate = new Map();
-    if (sess && Array.isArray(sess.history)) {
-      sess.history.forEach((pt) => {
-        if (pt && pt.date) prevByDate.set(pt.date, pt);
-      });
-    }
+    rawHist.forEach((pt) => prevByDate.set(pt.date, pt));
 
+    const hasNonZeroSaved = rawHist.some((pt) => Math.abs(pt.retA) > 0.001 || Math.abs(pt.retB) > 0.001);
     const totalDays = Math.max(1, dates.length - 1);
+
     const history = dates.map((d, idx) => {
-      const pA = getHistPriceAtOrBefore(tkA, d, null);
-      const pB = getHistPriceAtOrBefore(tkB, d, null);
+      if (prevByDate.has(d) && hasNonZeroSaved) {
+        const saved = prevByDate.get(d);
+        return {
+          date: d,
+          retA: Number(Number(saved.retA || 0).toFixed(2)),
+          retB: Number(Number(saved.retB || 0).toFixed(2))
+        };
+      }
+
+      const pA = getHistPriceAtOrBefore(tkA, d);
+      const pB = getHistPriceAtOrBefore(tkB, d);
       const ratio = idx / totalDays;
       const effPriceA = pA !== null ? pA : (entryA + (curA - entryA) * ratio);
       const effPriceB = pB !== null ? pB : (entryB + (curB - entryB) * ratio);
 
-      let rA = entryA > 0 ? ((effPriceA - entryA) / entryA) * 100 : 0;
-      let rB = entryB > 0 ? ((effPriceB - entryB) / entryB) * 100 : 0;
-
-      if (d === todayStr) {
-        rA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
-        rB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
-      } else if (prevByDate.has(d)) {
-        const saved = prevByDate.get(d);
-        if (Math.abs(Number(saved.retA || 0)) > 0 || Math.abs(Number(saved.retB || 0)) > 0) {
-          rA = Number(saved.retA || 0);
-          rB = Number(saved.retB || 0);
-        }
-      }
+      const rA = entryA > 0 ? ((effPriceA - entryA) / entryA) * 100 : 0;
+      const rB = entryB > 0 ? ((effPriceB - entryB) / entryB) * 100 : 0;
 
       return {
         date: d,
@@ -397,7 +419,6 @@
     const prAEl = document.getElementById(`${prefix}-price-a`);
     const prBEl = document.getElementById(`${prefix}-price-b`);
 
-    // Lock inputs while session is active so saved duel data cannot be accidentally overwritten
     [tkAEl, tkBEl, shAEl, shBEl, prAEl, prBEl].forEach((el) => {
       if (el) el.disabled = isActive;
     });
@@ -408,15 +429,6 @@
 
     if (startBtn) startBtn.classList.toggle('hidden', isActive);
     if (stopBtn) stopBtn.classList.toggle('hidden', !isActive);
-    if (statusBadge) {
-      if (isActive) {
-        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}`;
-        statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
-      } else {
-        statusBadge.textContent = 'Sin iniciar';
-        statusBadge.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
-      }
-    }
 
     const tkA = (isActive ? sess.tickerA : tkAEl?.value) || 'BVCC';
     const tkB = (isActive ? sess.tickerB : tkBEl?.value) || 'BPV';
@@ -451,8 +463,19 @@
 
     let builtSeries = null;
     if (isActive) {
-      builtSeries = buildSessionSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
+      builtSeries = buildSessionSeries(sess, stateKey, tkA, tkB, entryA, entryB, curA, curB);
       recordDailyPoint(sess, retA, retB);
+    }
+
+    if (statusBadge) {
+      if (isActive) {
+        const ptsCount = Array.isArray(sess.history) ? sess.history.length : 0;
+        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}${ptsCount > 0 ? ' · ' + ptsCount + 'd' : ''}`;
+        statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
+      } else {
+        statusBadge.textContent = 'Sin iniciar';
+        statusBadge.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
+      }
     }
 
     const logoA = document.getElementById(`${prefix}-logo-a`);
@@ -586,7 +609,6 @@
   document.getElementById('btn-vs2-start')?.addEventListener('click', () => startSingleVs('vs2', 'vs2Session', renderVs2Stocks));
   document.getElementById('btn-vs2-stop')?.addEventListener('click', () => stopSingleVs('vs2', 'vs2Session', renderVs2Stocks));
 
-  // === VS #3: Batalla Multi-Acción BVC (Preserves saved items if any; starts empty if none!) ===
   function getMultiSession() {
     if (!state) return { active: false, startedAt: null, items: [] };
     if (state.vsMultiSession && typeof state.vsMultiSession === 'object') {
