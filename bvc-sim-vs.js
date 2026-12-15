@@ -1,11 +1,11 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.2.5 - actualizacion v1.8.11)
+ * Version: 2026-12-15 (v1.3.0 - actualizacion v1.8.12)
  * Cambio clave:
- * - Elimina el pre-llenado de BPV vs ENV y BVCC vs PTN para todos los usuarios; usa valores neutros
- *   genericos cuando no hay sesion guardada y respeta estrictamente la sesion guardada de cada usuario.
- * - Revisa y corrige las 3 graficas del simulador VS (VS 1, VS 2 y VS Multi) para que todas
- *   partan en 0,00% el dia de inicio y reflejen el rendimiento porcentual diario de cada accion.
+ * - Restaura el formato visual y de calculo original de las tarjetas VS 1 y VS 2:
+ *   insignia "En curso desde YYYY-MM-DD (Dia N)", "Ganando: ...", desglose Entrada fija /
+ *   Precio hoy / Var. hoy / Simulacion, tarjetas lado a lado en RESUMEN COMPARATIVO VS y
+ *   veredicto con trofeo, manteniendo la curva desde 0% en el inicio y sin forzar pares ajenos.
  */
 
 (function () {
@@ -274,6 +274,14 @@
     renderProjection();
   });
 
+  function getTickerChangePct(ticker) {
+    const tk = String(ticker || '').toUpperCase().trim();
+    const mRow = Array.isArray(state?.marketPricesList)
+      ? state.marketPricesList.find((r) => String(r?.ticker || '').toUpperCase().trim() === tk)
+      : null;
+    return Number(mRow?.change_pct || 0);
+  }
+
   function getTickerPriceTimeline(ticker) {
     const tk = String(ticker || '').toUpperCase().trim();
     const todayStr = getLocalTodayStr();
@@ -386,7 +394,7 @@
 
     const series = dates.map((d, idx) => {
       if (idx === 0) {
-        return { date: d, retA: 0, retB: 0, priceA: basePriceA, priceB: basePriceB };
+        return { date: d, retA: 0, retB: 0 };
       }
       const pA = d === todayStr ? curA : getPriceAtOrBeforeFromTimeline(tlA, d, basePriceA);
       const pB = d === todayStr ? curB : getPriceAtOrBeforeFromTimeline(tlB, d, basePriceB);
@@ -395,16 +403,14 @@
       return {
         date: d,
         retA: Number(rA.toFixed(2)),
-        retB: Number(rB.toFixed(2)),
-        priceA: pA,
-        priceB: pB
+        retB: Number(rB.toFixed(2))
       };
     });
 
     if (sess) {
-      sess.history = series.map(({ date, retA, retB }) => ({ date, retA, retB }));
+      sess.history = series;
     }
-    return { series, basePriceA, basePriceB };
+    return series;
   }
 
   function renderSingleVs(prefix, stateKey, canvasId, existingChart) {
@@ -429,6 +435,7 @@
     const startBtn = document.getElementById(`btn-${prefix}-start`);
     const stopBtn = document.getElementById(`btn-${prefix}-stop`);
     const statusBadge = document.getElementById(`${prefix}-session-status`);
+    const winBadge = document.getElementById(`${prefix}-winner-badge`);
 
     if (startBtn) startBtn.classList.toggle('hidden', isActive);
     if (stopBtn) stopBtn.classList.toggle('hidden', !isActive);
@@ -437,9 +444,8 @@
     const defaultB = prefix === 'vs2' ? 'MVZ.B' : 'BPV';
     const tkA = (isActive ? sess.tickerA : tkAEl?.value) || defaultA;
     const tkB = (isActive ? sess.tickerB : tkBEl?.value) || defaultB;
-    const defaultSh = prefix === 'vs2' ? 1 : 100;
-    const shA = Math.max(0.0001, Number((isActive ? sess.sharesA : shAEl?.value) || defaultSh));
-    const shB = Math.max(0.0001, Number((isActive ? sess.sharesB : shBEl?.value) || defaultSh));
+    const shA = Math.max(0.0001, Number((isActive ? sess.sharesA : shAEl?.value) || 1));
+    const shB = Math.max(0.0001, Number((isActive ? sess.sharesB : shBEl?.value) || 1));
 
     const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
     const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
@@ -451,39 +457,50 @@
     const curA = liveA > 0 ? liveA : (rawEntryA || 1);
     const curB = liveB > 0 ? liveB : (rawEntryB || 1);
 
-    let entryA = rawEntryA > 0 ? rawEntryA : curA;
-    let entryB = rawEntryB > 0 ? rawEntryB : curB;
-    let builtSeries = null;
+    const entryA = rawEntryA > 0 ? rawEntryA : curA;
+    const entryB = rawEntryB > 0 ? rawEntryB : curB;
 
-    if (isActive) {
-      const res = buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
-      builtSeries = res.series;
-      entryA = res.basePriceA;
-      entryB = res.basePriceB;
-    }
+    const varTodayA = getTickerChangePct(tkA);
+    const varTodayB = getTickerChangePct(tkB);
 
     const retA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
     const retB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
+
     const par = Math.max(1, Number(state.macro?.parallel || 1));
     const entryPar = isActive && Number(sess.startParallel) > 0 ? Number(sess.startParallel) : par;
 
-    const startUsdA = (shA * entryA) / entryPar;
+    const invUsdA = (shA * entryA) / entryPar;
     const curUsdA = (shA * curA) / par;
-    const diffUsdA = curUsdA - startUsdA;
+    const diffUsdA = curUsdA - invUsdA;
 
-    const startUsdB = (shB * entryB) / entryPar;
+    const invUsdB = (shB * entryB) / entryPar;
     const curUsdB = (shB * curB) / par;
-    const diffUsdB = curUsdB - startUsdB;
+    const diffUsdB = curUsdB - invUsdB;
+
+    let builtSeries = null;
+    let dayNum = 1;
+    if (isActive) {
+      builtSeries = buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
+      dayNum = Math.max(1, builtSeries.length);
+    }
 
     if (statusBadge) {
       if (isActive) {
-        const ptsCount = Array.isArray(builtSeries) ? builtSeries.length : 0;
-        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}${ptsCount > 0 ? ' · ' + ptsCount + 'd' : ''}`;
+        statusBadge.textContent = `En curso desde ${sess.startedAt || getLocalTodayStr()} (Día ${dayNum})`;
         statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
       } else {
         statusBadge.textContent = 'Sin iniciar';
         statusBadge.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
       }
+    }
+
+    const spreadPct = Math.abs(retA - retB);
+    const leaderTk = retA >= retB ? tkA : tkB;
+    const leaderRet = retA >= retB ? retA : retB;
+
+    if (winBadge) {
+      winBadge.textContent = `Ganando: ${leaderTk} (${leaderRet >= 0 ? '+' : ''}${fmtNum(spreadPct, 2)}% arriba)`;
+      winBadge.className = 'rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-extrabold text-[#10B981] ring-1 ring-emerald-500/30';
     }
 
     const logoA = document.getElementById(`${prefix}-logo-a`);
@@ -493,32 +510,44 @@
 
     const stA = document.getElementById(`${prefix}-stats-a`);
     const stB = document.getElementById(`${prefix}-stats-b`);
-    if (stA) {
-      stA.innerHTML = `<div>Entrada: <strong>Bs. ${fmtNum(entryA, 2)}</strong> · Hoy: <strong>Bs. ${fmtNum(curA, 2)}</strong></div>
-        <div class="${retA >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}% ($${fmtNum(startUsdA, 2)} → $${fmtNum(curUsdA, 2)})</div>`;
-    }
-    if (stB) {
-      stB.innerHTML = `<div>Entrada: <strong>Bs. ${fmtNum(entryB, 2)}</strong> · Hoy: <strong>Bs. ${fmtNum(curB, 2)}</strong></div>
-        <div class="${retB >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}% ($${fmtNum(startUsdB, 2)} → $${fmtNum(curUsdB, 2)})</div>`;
-    }
-
-    const winBadge = document.getElementById(`${prefix}-winner-badge`);
-    if (winBadge) {
-      if (Math.abs(retA - retB) < 0.01) winBadge.textContent = `Empate (${fmtNum(retA, 2)}%)`;
-      else if (retA > retB) winBadge.textContent = `Líder: ${tkA} (${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%)`;
-      else winBadge.textContent = `Líder: ${tkB} (${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%)`;
-    }
+    const renderLegStats = (el, entryBs, curBs, curUsd, varToday, retPct, diffUsd) => {
+      if (!el) return;
+      const varCls = varToday >= 0 ? 'text-[#10B981]' : 'text-rose-400';
+      const retCls = retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400';
+      el.innerHTML = `
+        <div class="flex items-center justify-between"><span class="text-slate-400">Entrada fija:</span><strong class="text-white">Bs. ${fmtNum(entryBs, 2)}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Precio hoy:</span><strong class="text-white">Bs. ${fmtNum(curBs, 2)} ($${fmtNum(curUsd, 2)})</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Var. hoy:</span><strong class="${varCls}">${varToday >= 0 ? '+' : ''}${fmtNum(varToday, 2)}%</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Simulación (${shA} tít.):</span><strong class="${retCls}">$${fmtNum(curUsd, 2)} (${retPct >= 0 ? '+' : ''}${fmtNum(retPct, 2)}%)</strong></div>
+      `;
+    };
+    renderLegStats(stA, entryA, curA, curUsdA, varTodayA, retA, diffUsdA);
+    renderLegStats(stB, entryB, curB, curUsdB, varTodayB, retB, diffUsdB);
 
     const sumBox = document.getElementById(`${prefix}-summary-box`);
     if (sumBox) {
+      const titleSuffix = prefix === 'vs2' ? ' 2' : '';
+      const rightNote = prefix === 'vs2' ? 'Rendimiento % independiente de la cantidad' : 'El % mide el rendimiento del precio (independiente de la cantidad)';
+      const cardA = (tk, sh, invU, curU, diffU, rPct, colCls) => `
+        <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-1">
+          <div class="flex items-center justify-between">
+            <strong class="${colCls}">${tk} <span class="text-[11px] font-normal text-slate-400">(${sh} tít.)</span></strong>
+            <span class="font-bold text-slate-200">${rPct >= 0 ? '+' : ''}${fmtNum(rPct, 2)}%</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Invertido: $${fmtNum(invU, 2)} → Hoy: <strong class="text-white">$${fmtNum(curU, 2)}</strong></div>
+          <div class="text-[11px] font-bold ${diffU >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">Resultado: ${diffU >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffU), 2)} (${rPct >= 0 ? '+' : ''}${fmtNum(rPct, 2)}%)</div>
+        </div>`;
       sumBox.innerHTML = `
-        <div class="flex items-center justify-between">
-          <span><strong>${tkA}</strong> (${shA} tít. · Inv. $${fmtNum(startUsdA, 2)})</span>
-          <span class="font-bold text-[#10B981]">$${fmtNum(curUsdA, 2)} (${diffUsdA >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsdA), 2)} · ${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%)</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">RESUMEN COMPARATIVO VS${titleSuffix}</span>
+          <span class="text-[10px] text-slate-400">${rightNote}</span>
         </div>
-        <div class="flex items-center justify-between">
-          <span><strong>${tkB}</strong> (${shB} tít. · Inv. $${fmtNum(startUsdB, 2)})</span>
-          <span class="font-bold text-sky-400">$${fmtNum(curUsdB, 2)} (${diffUsdB >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsdB), 2)} · ${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%)</span>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          ${cardA(tkA, shA, invUsdA, curUsdA, diffUsdA, retA, 'text-[#10B981]')}
+          ${cardA(tkB, shB, invUsdB, curUsdB, diffUsdB, retB, 'text-sky-400')}
+        </div>
+        <div class="pt-1 text-[11px] font-semibold text-amber-300">
+          🏆 Va ganando ${leaderTk} con ${retA >= retB ? (retA >= 0 ? '+' : '') + fmtNum(retA, 2) : (retB >= 0 ? '+' : '') + fmtNum(retB, 2)}% (+${fmtNum(spreadPct, 2)}% por encima de ${retA >= retB ? tkB : tkA}).
         </div>`;
     }
 
@@ -568,9 +597,8 @@
   function startSingleVs(prefix, stateKey, renderFn) {
     const tkA = document.getElementById(`${prefix}-ticker-a`)?.value || 'BVCC';
     const tkB = document.getElementById(`${prefix}-ticker-b`)?.value || 'BPV';
-    const defaultSh = prefix === 'vs2' ? 1 : 100;
-    const shA = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-a`)?.value || defaultSh));
-    const shB = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-b`)?.value || defaultSh));
+    const shA = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-a`)?.value || 1));
+    const shB = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-b`)?.value || 1));
     const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
     const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
     const rawPrA = Number(document.getElementById(`${prefix}-price-a`)?.value || 0);
@@ -664,7 +692,7 @@
     if (stopBtn) stopBtn.classList.toggle('hidden', !isActive && items.length === 0);
     if (statusBadge) {
       if (isActive) {
-        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}`;
+        statusBadge.textContent = `En curso desde ${sess.startedAt || getLocalTodayStr()}`;
         statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
       } else {
         statusBadge.textContent = 'Sin iniciar';
@@ -710,7 +738,7 @@
             ${logo}
             <div class="min-w-0">
               <div class="font-bold text-white truncate">${c.ticker} <span class="text-[10px] font-normal text-slate-400">(${c.shares} tít.)</span></div>
-              <div class="text-[10px] text-slate-400">Entrada: Bs. ${fmtNum(c.entryBs, 2)} · Hoy: Bs. ${fmtNum(c.liveBs, 2)}</div>
+              <div class="text-[10px] text-slate-400">Entrada fija: Bs. ${fmtNum(c.entryBs, 2)} · Hoy: Bs. ${fmtNum(c.liveBs, 2)}</div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
