@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.2.0 - actualizacion v1.8.7)
+ * Version: 2026-12-15 (v1.2.1 - actualizacion v1.8.7)
  * Cambio clave:
  * - Restaura la lectura, hidratacion y guardado persistente en nube/localStorage de las sesiones
  *   de duelos VS 1 (state.vsSession), VS 2 (state.vs2Session) y VS Multi (state.vsMultiSession),
@@ -297,22 +297,86 @@
     if (prBEl && sess.priceB && document.activeElement !== prBEl) prBEl.value = sess.priceB;
   }
 
+  function enumerateDatesRange(startStr, endStr) {
+    if (!startStr || !endStr || startStr > endStr) return [endStr || getLocalTodayStr()];
+    const out = [];
+    const cur = new Date(startStr + 'T00:00:00');
+    const end = new Date(endStr + 'T00:00:00');
+    let guard = 0;
+    while (cur <= end && guard < 366) {
+      out.push(cur.toISOString().slice(0, 10));
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    if (out.length === 0 || out[out.length - 1] !== endStr) out.push(endStr);
+    return out;
+  }
+
+  function getHistPriceAtOrBefore(ticker, dateStr, fallbackPrice) {
+    const tk = String(ticker || '').toUpperCase().trim();
+    const arr = (state?.priceHistory && Array.isArray(state.priceHistory[tk])) ? state.priceHistory[tk] : [];
+    let best = null;
+    for (const item of arr) {
+      if (item && item.d && item.d <= dateStr && Number(item.p) > 0) {
+        best = Number(item.p);
+      }
+    }
+    return best !== null ? best : Number(fallbackPrice || 0);
+  }
+
+  function buildSessionSeries(sess, tkA, tkB, entryA, entryB, curA, curB) {
+    const todayStr = getLocalTodayStr();
+    const startStr = (sess && sess.startedAt) ? String(sess.startedAt).slice(0, 10) : todayStr;
+    const dates = enumerateDatesRange(startStr, todayStr);
+    const prevByDate = new Map();
+    if (sess && Array.isArray(sess.history)) {
+      sess.history.forEach((pt) => {
+        if (pt && pt.date) prevByDate.set(pt.date, pt);
+      });
+    }
+
+    const totalDays = Math.max(1, dates.length - 1);
+    const history = dates.map((d, idx) => {
+      const pA = getHistPriceAtOrBefore(tkA, d, null);
+      const pB = getHistPriceAtOrBefore(tkB, d, null);
+      const ratio = idx / totalDays;
+      const effPriceA = pA !== null ? pA : (entryA + (curA - entryA) * ratio);
+      const effPriceB = pB !== null ? pB : (entryB + (curB - entryB) * ratio);
+
+      let rA = entryA > 0 ? ((effPriceA - entryA) / entryA) * 100 : 0;
+      let rB = entryB > 0 ? ((effPriceB - entryB) / entryB) * 100 : 0;
+
+      if (d === todayStr) {
+        rA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
+        rB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
+      } else if (prevByDate.has(d)) {
+        const saved = prevByDate.get(d);
+        if (Math.abs(Number(saved.retA || 0)) > 0 || Math.abs(Number(saved.retB || 0)) > 0) {
+          rA = Number(saved.retA || 0);
+          rB = Number(saved.retB || 0);
+        }
+      }
+
+      return {
+        date: d,
+        retA: Number(rA.toFixed(2)),
+        retB: Number(rB.toFixed(2))
+      };
+    });
+
+    if (sess) sess.history = history;
+    return history;
+  }
+
   function recordDailyPoint(sess, retA, retB) {
     if (!sess || !sess.active) return;
     if (!Array.isArray(sess.history)) sess.history = [];
     const todayStr = getLocalTodayStr();
     const rA = Number(retA.toFixed(2));
     const rB = Number(retB.toFixed(2));
-    if (sess.history.length === 0) {
-      sess.history.push({ date: sess.startedAt || todayStr, retA: 0, retB: 0 });
-    }
     const lastIdx = sess.history.findIndex((p) => p.date === todayStr);
     if (lastIdx >= 0) {
-      if (lastIdx === 0 && (sess.startedAt || todayStr) === todayStr) {
-        sess.history[0] = { date: todayStr, retA: rA, retB: rB };
-      } else {
-        sess.history[lastIdx] = { date: todayStr, retA: rA, retB: rB };
-      }
+      sess.history[lastIdx] = { date: todayStr, retA: rA, retB: rB };
     } else {
       sess.history.push({ date: todayStr, retA: rA, retB: rB });
     }
@@ -385,7 +449,9 @@
     const curUsdB = (shB * curB) / par;
     const diffUsdB = curUsdB - startUsdB;
 
+    let builtSeries = null;
     if (isActive) {
+      builtSeries = buildSessionSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
       recordDailyPoint(sess, retA, retB);
     }
 
@@ -434,15 +500,16 @@
     let seriesA = [0, Number(retA.toFixed(2))];
     let seriesB = [0, Number(retB.toFixed(2))];
 
-    if (isActive && Array.isArray(sess.history) && sess.history.length >= 1) {
-      if (sess.history.length === 1) {
+    const activeSeries = builtSeries || (isActive && Array.isArray(sess.history) ? sess.history : null);
+    if (isActive && Array.isArray(activeSeries) && activeSeries.length >= 1) {
+      if (activeSeries.length === 1) {
         labels = [sess.startedAt || 'Inicio', 'Hoy (En vivo)'];
         seriesA = [0, Number(retA.toFixed(2))];
         seriesB = [0, Number(retB.toFixed(2))];
       } else {
-        labels = sess.history.map((h) => h.date);
-        seriesA = sess.history.map((h) => Number(h.retA || 0));
-        seriesB = sess.history.map((h) => Number(h.retB || 0));
+        labels = activeSeries.map((h) => h.date);
+        seriesA = activeSeries.map((h) => Number(h.retA || 0));
+        seriesB = activeSeries.map((h) => Number(h.retB || 0));
       }
     }
 
