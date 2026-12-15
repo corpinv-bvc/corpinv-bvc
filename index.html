@@ -2277,7 +2277,26 @@ const type = document.getElementById('trade-type')?.value || 'BUY';
 const shares = Number(document.getElementById('trade-shares')?.value || 0);
 const price = Number(document.getElementById('trade-price')?.value || 0);
 if (shares <= 0 || price <= 0) {
-prev.textContent = 'Ingresa títulos y precio para ver el cálculo en Bs. y $.'; return; } const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE; const feeRaw = document.getElementById('trade-fee')?.value; const baseBs = shares * price; const fee = (feeRaw !== undefined && feeRaw !== '') ? Number(feeRaw) : Number((baseBs * feeRate).toFixed(2)); const totalBs = type === 'BUY' ? (baseBs + fee) : Math.max(0, baseBs - fee); const rateInp = Number(document.getElementById('trade-rate-parallel')?.value || 0); const rate = rateInp &gt; 0 ? rateInp : Math.max(0.01, Number(state.macro.parallel || 1)); const totalUsd = totalBs / rate; const tk = document.getElementById('trade-ticker')?.value; const { bidVol, askVol } = getTickerBidAsk(tk); let depthWarn = ''; if (type === 'BUY' && askVol &gt; 0 && shares &gt; askVol) { depthWarn =<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu orden ({fmtNum(askVol, 0)} tít.) — podrías barrer el libro y pagar más.</div>; } else if (type === 'SELL' && bidVol &gt; 0 && shares &gt; bidVol) { depthWarn =<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu venta ({fmtNum(bidVol, 0)} tít.) — podrías bajar el precio al ejecutar.</div>; } prev.innerHTML =<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"><span>Monto Bruto: <strong class="text-slate-200">Bs. {fmtNum(fee, 2)}</strong></span></div><div class="mt-1 flex flex-wrap items-center justify-between gap-2"><span>Monto Neto Final ({fmtNum(totalBs, 2)}</strong></span><span class="font-bold text-[#10B981]">≈ {fmtNum(rate, 2)}/{depthWarn}`;
+prev.textContent = 'Ingresa títulos y precio para ver el cálculo en Bs. y $.';
+return;
+}
+const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE;
+const feeRaw = document.getElementById('trade-fee')?.value;
+const baseBs = shares * price;
+const fee = (feeRaw !== undefined && feeRaw !== '') ? Number(feeRaw) : Number((baseBs * feeRate).toFixed(2));
+const totalBs = type === 'BUY' ? (baseBs + fee) : Math.max(0, baseBs - fee);
+const rateInp = Number(document.getElementById('trade-rate-parallel')?.value || 0);
+const rate = rateInp > 0 ? rateInp : Math.max(0.01, Number(state.macro.parallel || 1));
+const totalUsd = totalBs / rate;
+const tk = document.getElementById('trade-ticker')?.value;
+const { bidVol, askVol } = getTickerBidAsk(tk);
+let depthWarn = '';
+if (type === 'BUY' && askVol > 0 && shares > askVol) {
+  depthWarn = `<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu orden supera el Ask (${fmtNum(askVol, 0)} tít.) — podrías barrer el libro y pagar más.</div>`;
+} else if (type === 'SELL' && bidVol > 0 && shares > bidVol) {
+  depthWarn = `<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu venta supera el Bid (${fmtNum(bidVol, 0)} tít.) — podrías bajar el precio al ejecutar.</div>`;
+}
+prev.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"><span>Monto Bruto: <strong class="text-slate-200">Bs. ${fmtNum(baseBs, 2)}</strong></span><span>Comisión/Imp.: <strong class="text-amber-300">Bs. ${fmtNum(fee, 2)}</strong></span></div><div class="mt-1 flex flex-wrap items-center justify-between gap-2"><span>Monto Neto Final: <strong class="text-white">Bs. ${fmtNum(totalBs, 2)}</strong></span><span class="font-bold text-[#10B981]">≈ $${fmtNum(totalUsd, 2)} (Bs. ${fmtNum(rate, 2)}/$)</span></div>${depthWarn}`;
 }
 
 function resetTradeFormMode() {
@@ -2422,8 +2441,7 @@ listEl.innerHTML = '<p class="py-4 text-center text-slate-400">Conecta Supabase 
 return;
 }
 try {
-let res = await fetch(``${cfg.url}/rest/v1/bvc_news?select=title,summary,url,published_at&order=published_at.desc&limit=15, { headers: { 'apikey': cfg.key } }); if (!res.ok) { res = await fetch(latex
-{cfg.url}/rest/v1/bvc_news?select=title,url,published_at&order=published_at.desc&limit=15`, { headers: { 'apikey': cfg.key } }); } if (res.ok) { const rawItems = await res.json(); const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos|casas de bolsa|diario de la bolsa|descargas|emisoras|miembros|bolet[ií]n)
+let res = await fetch(``${cfg.url}/rest/v1/bvc_news?select=title,summary,url,published_at&order=published_at.desc&limit=15, { headers: { 'apikey': cfg.key } }); if (!res.ok) { res = await fetch(`${cfg.url}/rest/v1/bvc_news?select=title,url,published_at&order=published_at.desc&limit=15`, { headers: { 'apikey': cfg.key } }); } if (res.ok) { const rawItems = await res.json(); const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos|casas de bolsa|diario de la bolsa|descargas|emisoras|miembros|bolet[ií]n)
 
 /i;
 const items = Array.isArray(rawItems)
@@ -2566,8 +2584,7 @@ const trialMs = userSubState.trialEndsAt ? new Date(userSubState.trialEndsAt).ge
 if (proMs > now) {
 const dLeft = Math.ceil((proMs - now) / 86400000);
 const isVita = dLeft >= 3650;
-if (badge) badge.textContent = isVita ? 'PRO · VITA' : PRO ·${dLeft}d; if (desc) desc.textContent = isVita ? 'Plan PRO Vitalicio activo (VITA).' :Plan PRO activo hasta latex
-{new Date(proMs).toLocaleDateString('es-VE')}.`; if (vs2Lock) vs2Lock.classList.add('hidden'); if (vsmLock) vsmLock.classList.add('hidden'); if (hmLock) hmLock.classList.add('hidden'); } else if (trialMs &gt; now || userSubState.status === 'trial_pending') { const dLeft = trialMs &gt; now ? Math.ceil((trialMs - now) / 86400000) : 30; if (badge) badge.textContent = `Prueba PRO · 
+if (badge) badge.textContent = isVita ? 'PRO · VITA' : `PRO · ${dLeft}d`; if (desc) desc.textContent = isVita ? 'Plan PRO Vitalicio activo (VITA).' : `Plan PRO activo hasta ${new Date(proMs).toLocaleDateString('es-VE')}.`; if (vs2Lock) vs2Lock.classList.add('hidden'); if (vsmLock) vsmLock.classList.add('hidden'); if (hmLock) hmLock.classList.add('hidden'); } else if (trialMs &gt; now || userSubState.status === 'trial_pending') { const dLeft = trialMs &gt; now ? Math.ceil((trialMs - now) / 86400000) : 30; if (badge) badge.textContent = `Prueba PRO · 
 
 {dLeft}d; if (desc) desc.textContent =Estás en tu mes de prueba gratis PRO (${dLeft} días restantes).;
 if (vs2Lock) vs2Lock.classList.add('hidden');
@@ -5380,6 +5397,7 @@ if (btn) { btn.disabled = false; btn.textContent = 'Enviar Ticket'; }
 <script src="bvc-cierre-detail.js"></script>
 <script src="bvc-breakeven-alerts.js"></script>
 <script src="bvc-goal-simulator.js"></script>
+<script src="bvc-ux-polish.js"></script>
 <script>
 document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
 populateBvcSelects();
