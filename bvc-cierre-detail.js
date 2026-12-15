@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-cierre-detail.js
- * Version: 2026-12-15 (v1.1.0 - actualizacion v1.8.6)
+ * Version: 2026-12-15 (v1.2.0 - actualizacion v1.8.13)
  * Cambio clave: Vista movil enriquecida en Mercado Vivo & Cierre (tarjetas detalladas en movil
  * con Cierre Bs/USD, Bid, Ask, Spread, Var %, SMA20, Titulos y Monto Bs, ademas de tabla completa y ficha en vivo).
  */
@@ -210,13 +210,13 @@
     const totLbl = document.getElementById('cierre-total-rows');
     if (totLbl) totLbl.textContent = `${rows.length} títulos`;
 
-    // Mobile rich cards container (visible on < md screens so mobile users see ALL columns without horizontal scroll!)
+    // Mobile rich pizarra cards + scrollable full table visible on mobile
     const tableCard = document.getElementById('cierre-table-card');
     let mobileCards = document.getElementById('cierre-mobile-cards');
     if (tableCard && !mobileCards) {
       mobileCards = document.createElement('div');
       mobileCards.id = 'cierre-mobile-cards';
-      mobileCards.className = 'grid grid-cols-1 gap-2.5 md:hidden';
+      mobileCards.className = 'grid grid-cols-1 gap-2.5 md:hidden mb-3';
       const tableWrap = tableCard.querySelector('.overflow-x-auto');
       if (tableWrap) tableCard.insertBefore(mobileCards, tableWrap);
     }
@@ -230,7 +230,9 @@
           const chgCls = r.change_pct > 0 ? 'text-[#10B981]' : (r.change_pct < 0 ? 'text-rose-400' : 'text-slate-300');
           const sp = typeof getSpreadInfo === 'function' ? getSpreadInfo(r.bid_price, r.ask_price) : null;
           const smaInfo = getTickerSmaInfo(r.ticker, r.price_bs);
+          const diffSma = smaInfo.sma > 0 ? (((r.price_bs - smaInfo.sma) / smaInfo.sma) * 100) : 0;
           const logo = typeof getCompanyLogoHtml === 'function' ? getCompanyLogoHtml(r.ticker, 'sm') : '';
+          const spreadTxt = sp ? `${sp.label} (${fmtNum(sp.pct, 1)}%)` : '—';
           return `<div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -242,14 +244,18 @@
                 </div>
               </div>
               <div data-open-stock="${r.ticker}" class="text-right cursor-pointer shrink-0">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Precio</div>
                 <div class="text-xs font-extrabold text-white">Bs. ${fmtNum(r.price_bs, 2)}</div>
-                <div class="text-[11px] font-extrabold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}% · $${fmtNum(r.price_bs / par, 2)}</div>
+                <div class="text-[11px] font-extrabold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}% · $${fmtNum(r.price_bs / par, 2)} Par.</div>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 border-t border-slate-800/80 pt-2 text-[10.5px]">
-              <div><span class="text-slate-400 block">Bid / Ask</span><span class="font-bold text-[#10B981]">${r.bid_price > 0 ? fmtNum(r.bid_price, 2) : '—'}</span> / <span class="font-bold text-rose-400">${r.ask_price > 0 ? fmtNum(r.ask_price, 2) : '—'}</span></div>
-              <div><span class="text-slate-400 block">SMA20 · Spread</span><span class="font-bold text-sky-300">${smaInfo.sma > 0 ? fmtNum(smaInfo.sma, 2) : '—'}</span> · <span class="text-slate-300">${sp ? sp.label : '—'}</span></div>
-              <div class="text-right"><span class="text-slate-400 block">Vol. / Tít.</span><span class="font-bold text-amber-300">Bs. ${fmtNum(r.volume_bs, 0)}</span> <span class="text-slate-400">(${fmtNum(r.volume_shares, 0)})</span></div>
+            <div class="grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-2 text-[10.5px]">
+              <div><span class="text-slate-400 block">Bid (Compra) / Ask (Venta)</span><span class="font-bold text-[#10B981]">${r.bid_price > 0 ? 'Bs. ' + fmtNum(r.bid_price, 2) : '—'}</span> <span class="text-slate-500">/</span> <span class="font-bold text-rose-400">${r.ask_price > 0 ? 'Bs. ' + fmtNum(r.ask_price, 2) : '—'}</span><span class="block text-[9.5px] text-slate-400">Vol. Bid: ${r.bid_vol > 0 ? fmtNum(r.bid_vol, 0) : '—'} · Ask: ${r.ask_vol > 0 ? fmtNum(r.ask_vol, 0) : '—'}</span></div>
+              <div class="text-right"><span class="text-slate-400 block">SMA20 · Spread</span><span class="font-bold text-sky-300">${smaInfo.sma > 0 ? 'Bs. ' + fmtNum(smaInfo.sma, 2) : '—'}</span> <span class="text-[9.5px] text-slate-400">(${smaInfo.sma > 0 ? (diffSma >= 0 ? '+' : '') + fmtNum(diffSma, 1) + '%' : '—'})</span><span class="block text-[10px] text-slate-300">Spread: <strong>${spreadTxt}</strong></span></div>
+            </div>
+            <div class="flex items-center justify-between border-t border-slate-800/60 pt-1.5 text-[10.5px] text-slate-300">
+              <span>Títulos: <strong class="text-white">${fmtNum(r.volume_shares, 0)}</strong></span>
+              <span>Monto: <strong class="text-amber-300">Bs. ${fmtNum(r.volume_bs, 2)}</strong></span>
             </div>
           </div>`;
         }).join('');
