@@ -1060,13 +1060,13 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <section class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
 <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
 <div class="flex items-center justify-between gap-1">
-<span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido (0,00</p>
+<span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido ($ Par.)</span></div><p id="kpi-invested-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
 <p id="kpi-invested-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 invertidos</p>
 </div>
 
 <div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
 <div class="flex items-center justify-between gap-1">
-<span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Valor Actual (0,00</p>
+<span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Valor Actual ($ Par.)</span></div><p id="kpi-current-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
 <p id="kpi-current-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 · BCV: $`0,00</p>
 </div>
 
@@ -3306,7 +3306,8 @@ function renderTodayCalendarBanner() {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         new Notification('PORTAFOLIO.BVC · Recordatorio de hoy', {
-          body: todayNotes.map((n) => '• ' + n.text).join('\n')
+          body: todayNotes.map((n) => '• ' + n.text).join('
+')
         });
       } catch (e) {}
     }
@@ -3411,20 +3412,22 @@ function renderAll() {
   document.getElementById('input-ibc').value = Number(state.macro.ibc).toFixed(2);
   document.getElementById('badge-gap').textContent = `Brecha: ${fmtNum(data.gapPct, 1)}%`;
 
-  document.getElementById('kpi-invested-usd').textContent = `$${fmtNum(data.totalInvestedUsd, 2)}`;
-  document.getElementById('kpi-invested-bs').textContent = `A BCV: $${fmtNum(data.totalInvestedUsdBcv, 2)} · Bs. ${fmtNum(data.totalInvestedBs, 2)}`;
+  const kpiInvUsd = document.getElementById('kpi-invested-usd'); if (kpiInvUsd) kpiInvUsd.textContent = `$${fmtNum(data.totalInvestedUsd, 2)}`;
+  const kpiInvBs = document.getElementById('kpi-invested-bs'); if (kpiInvBs) kpiInvBs.textContent = `A BCV: $${fmtNum(data.totalInvestedUsdBcv, 2)} · Bs. ${fmtNum(data.totalInvestedBs, 2)}`;
 
-  document.getElementById('kpi-current-usd').textContent = `$${fmtNum(data.totalUsdParallel, 2)}`;
-  document.getElementById('kpi-current-bs').textContent = `A BCV: $${fmtNum(data.totalUsdBcv, 2)} · Bs. ${fmtNum(data.totalCurrentBs, 2)}`;
+  const kpiCurUsd = document.getElementById('kpi-current-usd'); if (kpiCurUsd) kpiCurUsd.textContent = `$${fmtNum(data.totalUsdParallel, 2)}`;
+  const kpiCurBs = document.getElementById('kpi-current-bs'); if (kpiCurBs) kpiCurBs.textContent = `A BCV: $${fmtNum(data.totalUsdBcv, 2)} · Bs. ${fmtNum(data.totalCurrentBs, 2)}`;
 
   const gainEl = document.getElementById('kpi-gain-usd');
-  gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
-  gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
+  if (gainEl) {
+    gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
+    gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
+  }
   const gainPctBcv = data.totalInvestedUsdBcv > 0 ? (data.gainUsdBcv / data.totalInvestedUsdBcv) * 100 : 0;
-  document.getElementById('kpi-gain-pct').textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% Par. · A BCV: ${data.gainUsdBcv >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsdBcv), 2)} (${gainPctBcv >= 0 ? '+' : ''}${fmtNum(gainPctBcv, 2)}%)`;
+  const kpiGainPct = document.getElementById('kpi-gain-pct'); if (kpiGainPct) kpiGainPct.textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% Par. · A BCV: ${data.gainUsdBcv >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsdBcv), 2)} (${gainPctBcv >= 0 ? '+' : ''}${fmtNum(gainPctBcv, 2)}%)`;
 
-  document.getElementById('kpi-count').textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
-  document.getElementById('kpi-balance-tip').textContent = state.mode === 'FREE'
+  const kpiCount = document.getElementById('kpi-count'); if (kpiCount) kpiCount.textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
+  const kpiTip = document.getElementById('kpi-balance-tip'); if (kpiTip) kpiTip.textContent = state.mode === 'FREE'
     ? 'Estrategia: Libre'
     : (state.mode === 'DCA' ? (state.dcaAmount ? `DCA: $${state.dcaAmount}/período` : 'Estrategia: DCA') : 'Elige una modalidad');
 
@@ -3601,10 +3604,12 @@ function exportTradesToCsv() {
       t.price || 0,
       t.totalBs || 0,
       t.feePct || 0,
-      String(t.note || '').replace(/[\r\n,]+/g, ' ')
+      String(t.note || '').replace(/[
+,]+/g, ' ')
     ]);
   });
-  const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
+  const csv = '﻿' + rows.map((r) => r.join(',')).join('
+');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
