@@ -3600,8 +3600,7 @@ function exportTradesToCsv() {
       t.price || 0,
       t.totalBs || 0,
       t.feePct || 0,
-      String(t.note || '').replace(/[
-,]+/g, ' ')
+      String(t.note || '').replace(/[\r\n,]+/g, ' ')
     ]);
   });
   const csv = '﻿' + rows.map((r) => r.join(',')).join('\n');
