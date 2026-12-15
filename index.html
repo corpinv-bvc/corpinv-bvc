@@ -3306,8 +3306,7 @@ function renderTodayCalendarBanner() {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         new Notification('PORTAFOLIO.BVC · Recordatorio de hoy', {
-          body: todayNotes.map((n) => '• ' + n.text).join('
-')
+          body: todayNotes.map((n) => '• ' + n.text).join('\n')
         });
       } catch (e) {}
     }
