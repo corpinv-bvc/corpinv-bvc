@@ -1,10 +1,11 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.1.0 - actualizacion v1.8.6)
+ * Version: 2026-12-15 (v1.2.0 - actualizacion v1.8.7)
  * Cambio clave:
- * - Proyeccion de mercado interpolada suavemente por horizonte en meses (#mkt-sim-months) para evitar saltos bruscos.
- * - Rango de variacion de mercado y dolar paralelo ampliado hasta +300%.
- * - Duelo Multi-VS inicia vacio (sin acciones predeterminadas) para elegir desde la primera accion.
+ * - Restaura la lectura, hidratacion y guardado persistente en nube/localStorage de las sesiones
+ *   de duelos VS 1 (state.vsSession), VS 2 (state.vs2Session) y VS Multi (state.vsMultiSession),
+ *   incluyendo botones Iniciar/Reiniciar, fechas de inicio, precios de entrada y curvas diarias.
+ * - Mantiene la proyeccion interpolada por meses hasta +300% y Multi-VS limpio cuando no hay duelo activo.
  */
 
 (function () {
@@ -92,7 +93,6 @@
     if (elDiffVal) elDiffVal.textContent = `${diffUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsd), 2)}`;
     if (elDiffSub) elDiffSub.textContent = mktPct === 0 && fxPct === 0 ? 'Escenario base (hoy)' : `Proyección gradual a ${months} ${months === 1 ? 'mes' : 'meses'}`;
 
-    // Build smooth historical + monthly projected points (no abrupt jump!)
     const todayStr = getLocalTodayStr();
     const validTrades = (state.trades || []).filter((t) => t && t.date && t.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
     const histLabels = [];
@@ -128,13 +128,10 @@
     const lastRealIbc = histIbc.length ? histIbc[histIbc.length - 1] : 0;
     const lastRealPar = histPar.length ? histPar[histPar.length - 1] : 0;
 
-    // Target Bs return % vs today (combining current Bs return + market variation)
-    const currentBsRet = data.totalInvestedBs > 0 ? ((data.totalCurrentBs - data.totalInvestedBs) / data.totalInvestedBs) * 100 : 0;
     const targetPortBsPct = data.totalInvestedBs > 0 ? (((simTotalBs - data.totalInvestedBs) / data.totalInvestedBs) * 100) : mktPct;
     const targetIbcPct = ((1 + lastRealIbc / 100) * (1 + mktPct / 100) - 1) * 100;
     const targetParPct = ((1 + lastRealPar / 100) * (1 + fxPct / 100) - 1) * 100;
 
-    // Generate smooth monthly steps from 1 to `months`
     const stepCount = Math.min(months, 24);
     const allLabels = [...histLabels];
     const realSeries = [...histPort];
@@ -145,7 +142,6 @@
     for (let s = 1; s <= stepCount; s++) {
       const mIndex = Math.round((s / stepCount) * months);
       const t = s / stepCount;
-      // Smooth compound/linear transition over the chosen months so the curve never breaks abruptly
       const interpPort = lastRealPort + (targetPortBsPct - lastRealPort) * t;
       const interpIbc = lastRealIbc + (targetIbcPct - lastRealIbc) * t;
       const interpPar = lastRealPar + (targetParPct - lastRealPar) * t;
@@ -236,7 +232,6 @@
     });
   }
 
-  // Bind Market Simulator controls
   document.getElementById('mkt-sim-slider')?.addEventListener('input', renderProjection);
   document.getElementById('mkt-sim-fx-slider')?.addEventListener('input', renderProjection);
   document.getElementById('mkt-sim-months')?.addEventListener('input', () => {
@@ -279,24 +274,120 @@
     renderProjection();
   });
 
-  // === VS 1 & VS 2 ===
-  function renderSingleVs(prefix, canvasId, existingChart) {
-    const tkA = document.getElementById(`${prefix}-ticker-a`)?.value || 'BVCC';
-    const tkB = document.getElementById(`${prefix}-ticker-b`)?.value || 'BPV';
-    const shA = Math.max(0, Number(document.getElementById(`${prefix}-shares-a`)?.value || 10));
-    const shB = Math.max(0, Number(document.getElementById(`${prefix}-shares-b`)?.value || 10));
+  // === PERSISTENT VS SESSIONS (VS 1 & VS 2) ===
+  function getVsSession(stateKey) {
+    if (!state) return null;
+    return state[stateKey] && typeof state[stateKey] === 'object' ? state[stateKey] : null;
+  }
+
+  function hydrateInputsFromSession(prefix, sess) {
+    if (!sess) return;
+    const tkAEl = document.getElementById(`${prefix}-ticker-a`);
+    const tkBEl = document.getElementById(`${prefix}-ticker-b`);
+    const shAEl = document.getElementById(`${prefix}-shares-a`);
+    const shBEl = document.getElementById(`${prefix}-shares-b`);
+    const prAEl = document.getElementById(`${prefix}-price-a`);
+    const prBEl = document.getElementById(`${prefix}-price-b`);
+
+    if (tkAEl && sess.tickerA && tkAEl.value !== sess.tickerA) tkAEl.value = sess.tickerA;
+    if (tkBEl && sess.tickerB && tkBEl.value !== sess.tickerB) tkBEl.value = sess.tickerB;
+    if (shAEl && sess.sharesA && document.activeElement !== shAEl) shAEl.value = sess.sharesA;
+    if (shBEl && sess.sharesB && document.activeElement !== shBEl) shBEl.value = sess.sharesB;
+    if (prAEl && sess.priceA && document.activeElement !== prAEl) prAEl.value = sess.priceA;
+    if (prBEl && sess.priceB && document.activeElement !== prBEl) prBEl.value = sess.priceB;
+  }
+
+  function recordDailyPoint(sess, retA, retB) {
+    if (!sess || !sess.active) return;
+    if (!Array.isArray(sess.history)) sess.history = [];
+    const todayStr = getLocalTodayStr();
+    const rA = Number(retA.toFixed(2));
+    const rB = Number(retB.toFixed(2));
+    if (sess.history.length === 0) {
+      sess.history.push({ date: sess.startedAt || todayStr, retA: 0, retB: 0 });
+    }
+    const lastIdx = sess.history.findIndex((p) => p.date === todayStr);
+    if (lastIdx >= 0) {
+      if (lastIdx === 0 && (sess.startedAt || todayStr) === todayStr) {
+        sess.history[0] = { date: todayStr, retA: rA, retB: rB };
+      } else {
+        sess.history[lastIdx] = { date: todayStr, retA: rA, retB: rB };
+      }
+    } else {
+      sess.history.push({ date: todayStr, retA: rA, retB: rB });
+    }
+  }
+
+  function renderSingleVs(prefix, stateKey, canvasId, existingChart) {
+    const sess = getVsSession(stateKey);
+    const isActive = Boolean(sess && sess.active);
+
+    if (isActive) {
+      hydrateInputsFromSession(prefix, sess);
+    }
+
+    const tkAEl = document.getElementById(`${prefix}-ticker-a`);
+    const tkBEl = document.getElementById(`${prefix}-ticker-b`);
+    const shAEl = document.getElementById(`${prefix}-shares-a`);
+    const shBEl = document.getElementById(`${prefix}-shares-b`);
+    const prAEl = document.getElementById(`${prefix}-price-a`);
+    const prBEl = document.getElementById(`${prefix}-price-b`);
+
+    // Lock inputs while session is active so saved duel data cannot be accidentally overwritten
+    [tkAEl, tkBEl, shAEl, shBEl, prAEl, prBEl].forEach((el) => {
+      if (el) el.disabled = isActive;
+    });
+
+    const startBtn = document.getElementById(`btn-${prefix}-start`);
+    const stopBtn = document.getElementById(`btn-${prefix}-stop`);
+    const statusBadge = document.getElementById(`${prefix}-session-status`);
+
+    if (startBtn) startBtn.classList.toggle('hidden', isActive);
+    if (stopBtn) stopBtn.classList.toggle('hidden', !isActive);
+    if (statusBadge) {
+      if (isActive) {
+        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}`;
+        statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
+      } else {
+        statusBadge.textContent = 'Sin iniciar';
+        statusBadge.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
+      }
+    }
+
+    const tkA = (isActive ? sess.tickerA : tkAEl?.value) || 'BVCC';
+    const tkB = (isActive ? sess.tickerB : tkBEl?.value) || 'BPV';
+    const defaultSh = prefix === 'vs2' ? 1 : 100;
+    const shA = Math.max(0.0001, Number((isActive ? sess.sharesA : shAEl?.value) || defaultSh));
+    const shB = Math.max(0.0001, Number((isActive ? sess.sharesB : shBEl?.value) || defaultSh));
+
     const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
     const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
-    const pAInp = document.getElementById(`${prefix}-price-a`);
-    const pBInp = document.getElementById(`${prefix}-price-b`);
-    if (pAInp && liveA > 0) pAInp.placeholder = `Hoy: Bs. ${fmtNum(liveA, 2)}`;
-    if (pBInp && liveB > 0) pBInp.placeholder = `Hoy: Bs. ${fmtNum(liveB, 2)}`;
-    const entryA = Number(pAInp?.value || 0) > 0 ? Number(pAInp.value) : (liveA || 1);
-    const entryB = Number(pBInp?.value || 0) > 0 ? Number(pBInp.value) : (liveB || 1);
+    if (prAEl && liveA > 0) prAEl.placeholder = `Hoy: Bs. ${fmtNum(liveA, 2)}`;
+    if (prBEl && liveB > 0) prBEl.placeholder = `Hoy: Bs. ${fmtNum(liveB, 2)}`;
 
-    const retA = entryA > 0 ? (((liveA || entryA) - entryA) / entryA) * 100 : 0;
-    const retB = entryB > 0 ? (((liveB || entryB) - entryB) / entryB) * 100 : 0;
+    const rawEntryA = Number((isActive ? sess.priceA : prAEl?.value) || 0);
+    const rawEntryB = Number((isActive ? sess.priceB : prBEl?.value) || 0);
+    const entryA = rawEntryA > 0 ? rawEntryA : (liveA || 1);
+    const entryB = rawEntryB > 0 ? rawEntryB : (liveB || 1);
+    const curA = liveA > 0 ? liveA : entryA;
+    const curB = liveB > 0 ? liveB : entryB;
+
+    const retA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
+    const retB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
     const par = Math.max(1, Number(state.macro?.parallel || 1));
+    const entryPar = isActive && Number(sess.startParallel) > 0 ? Number(sess.startParallel) : par;
+
+    const startUsdA = (shA * entryA) / entryPar;
+    const curUsdA = (shA * curA) / par;
+    const diffUsdA = curUsdA - startUsdA;
+
+    const startUsdB = (shB * entryB) / entryPar;
+    const curUsdB = (shB * curB) / par;
+    const diffUsdB = curUsdB - startUsdB;
+
+    if (isActive) {
+      recordDailyPoint(sess, retA, retB);
+    }
 
     const logoA = document.getElementById(`${prefix}-logo-a`);
     const logoB = document.getElementById(`${prefix}-logo-b`);
@@ -305,38 +396,69 @@
 
     const stA = document.getElementById(`${prefix}-stats-a`);
     const stB = document.getElementById(`${prefix}-stats-b`);
-    if (stA) stA.innerHTML = `<div>Hoy: <strong>Bs. ${fmtNum(liveA || entryA, 2)}</strong> (~$${fmtNum(((liveA || entryA) * shA) / par, 2)})</div><div class="${retA >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%</div>`;
-    if (stB) stB.innerHTML = `<div>Hoy: <strong>Bs. ${fmtNum(liveB || entryB, 2)}</strong> (~$${fmtNum(((liveB || entryB) * shB) / par, 2)})</div><div class="${retB >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%</div>`;
+    if (stA) {
+      stA.innerHTML = `<div>Entrada: <strong>Bs. ${fmtNum(entryA, 2)}</strong> · Hoy: <strong>Bs. ${fmtNum(curA, 2)}</strong></div>
+        <div class="${retA >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}% ($${fmtNum(startUsdA, 2)} → $${fmtNum(curUsdA, 2)})</div>`;
+    }
+    if (stB) {
+      stB.innerHTML = `<div>Entrada: <strong>Bs. ${fmtNum(entryB, 2)}</strong> · Hoy: <strong>Bs. ${fmtNum(curB, 2)}</strong></div>
+        <div class="${retB >= 0 ? 'text-[#10B981]' : 'text-rose-400'} font-bold">${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}% ($${fmtNum(startUsdB, 2)} → $${fmtNum(curUsdB, 2)})</div>`;
+    }
 
     const winBadge = document.getElementById(`${prefix}-winner-badge`);
     if (winBadge) {
       if (Math.abs(retA - retB) < 0.01) winBadge.textContent = `Empate (${fmtNum(retA, 2)}%)`;
-      else if (retA > retB) winBadge.textContent = `Líder: ${tkA} (+${fmtNum(retA, 2)}%)`;
-      else winBadge.textContent = `Líder: ${tkB} (+${fmtNum(retB, 2)}%)`;
+      else if (retA > retB) winBadge.textContent = `Líder: ${tkA} (${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%)`;
+      else winBadge.textContent = `Líder: ${tkB} (${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%)`;
     }
 
     const sumBox = document.getElementById(`${prefix}-summary-box`);
     if (sumBox) {
-      sumBox.innerHTML = `<div class="flex justify-between"><span><strong>${tkA}</strong> (${shA} tít.)</span><span class="font-bold text-[#10B981]">${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%</span></div>
-      <div class="flex justify-between"><span><strong>${tkB}</strong> (${shB} tít.)</span><span class="font-bold text-sky-400">${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%</span></div>`;
+      sumBox.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span><strong>${tkA}</strong> (${shA} tít. · Inv. $${fmtNum(startUsdA, 2)})</span>
+          <span class="font-bold text-[#10B981]">$${fmtNum(curUsdA, 2)} (${diffUsdA >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsdA), 2)} · ${retA >= 0 ? '+' : ''}${fmtNum(retA, 2)}%)</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span><strong>${tkB}</strong> (${shB} tít. · Inv. $${fmtNum(startUsdB, 2)})</span>
+          <span class="font-bold text-sky-400">$${fmtNum(curUsdB, 2)} (${diffUsdB >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsdB), 2)} · ${retB >= 0 ? '+' : ''}${fmtNum(retB, 2)}%)</span>
+        </div>`;
     }
 
     const ctx = document.getElementById(canvasId);
     if (!ctx || typeof Chart === 'undefined') return existingChart;
     if (existingChart) existingChart.destroy();
     const light = typeof isLightTheme === 'function' && isLightTheme();
+
+    let labels = ['Entrada', 'Hoy (En vivo)'];
+    let seriesA = [0, Number(retA.toFixed(2))];
+    let seriesB = [0, Number(retB.toFixed(2))];
+
+    if (isActive && Array.isArray(sess.history) && sess.history.length >= 1) {
+      if (sess.history.length === 1) {
+        labels = [sess.startedAt || 'Inicio', 'Hoy (En vivo)'];
+        seriesA = [0, Number(retA.toFixed(2))];
+        seriesB = [0, Number(retB.toFixed(2))];
+      } else {
+        labels = sess.history.map((h) => h.date);
+        seriesA = sess.history.map((h) => Number(h.retA || 0));
+        seriesB = sess.history.map((h) => Number(h.retB || 0));
+      }
+    }
+
     return new Chart(ctx, {
       type: 'line',
       data: {
-        labels: ['Entrada', 'Hoy (En vivo)'],
+        labels,
         datasets: [
-          { label: `${tkA} (%)`, data: [0, Number(retA.toFixed(2))], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.25, borderWidth: 2.2 },
-          { label: `${tkB} (%)`, data: [0, Number(retB.toFixed(2))], borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.25, borderWidth: 2.2 }
+          { label: `${tkA} (%)`, data: seriesA, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.25, borderWidth: 2.2 },
+          { label: `${tkB} (%)`, data: seriesB, borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.25, borderWidth: 2.2 }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: { legend: { labels: { color: light ? '#1E293B' : '#CBD5E1', font: { size: 11 } } } },
         scales: {
           x: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.06)' } },
@@ -346,18 +468,70 @@
     });
   }
 
-  function renderVsStocks() {
-    vsChart1 = renderSingleVs('vs', 'chart-vs-stocks', vsChart1);
-  }
-  function renderVs2Stocks() {
-    vsChart2 = renderSingleVs('vs2', 'chart-vs-stocks-2', vsChart2);
+  function startSingleVs(prefix, stateKey, renderFn) {
+    const tkA = document.getElementById(`${prefix}-ticker-a`)?.value || 'BVCC';
+    const tkB = document.getElementById(`${prefix}-ticker-b`)?.value || 'BPV';
+    const defaultSh = prefix === 'vs2' ? 1 : 100;
+    const shA = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-a`)?.value || defaultSh));
+    const shB = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-b`)?.value || defaultSh));
+    const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
+    const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
+    const rawPrA = Number(document.getElementById(`${prefix}-price-a`)?.value || 0);
+    const rawPrB = Number(document.getElementById(`${prefix}-price-b`)?.value || 0);
+    const priceA = rawPrA > 0 ? rawPrA : (liveA || 1);
+    const priceB = rawPrB > 0 ? rawPrB : (liveB || 1);
+    const todayStr = getLocalTodayStr();
+    const par = Math.max(1, Number(state.macro?.parallel || 1));
+
+    state[stateKey] = {
+      active: true,
+      startedAt: todayStr,
+      startParallel: par,
+      tickerA: tkA,
+      tickerB: tkB,
+      sharesA: shA,
+      sharesB: shB,
+      priceA,
+      priceB,
+      history: [{ date: todayStr, retA: 0, retB: 0 }]
+    };
+    if (typeof saveState === 'function') saveState();
+    renderFn();
+    if (typeof showToast === 'function') showToast(`Duelo ${tkA} vs ${tkB} iniciado y guardado en tu cuenta.`);
   }
 
-  // === VS #3: Multi-Acción (Starts completely empty — NO default stocks!) ===
-  function getVsMultiItems() {
-    if (!state) return [];
-    if (!Array.isArray(state.vsMultiItems)) state.vsMultiItems = [];
-    return state.vsMultiItems;
+  function stopSingleVs(prefix, stateKey, renderFn) {
+    state[stateKey] = null;
+    if (typeof saveState === 'function') saveState();
+    renderFn();
+    if (typeof showToast === 'function') showToast('Duelo reiniciado.');
+  }
+
+  function renderVsStocks() {
+    vsChart1 = renderSingleVs('vs', 'vsSession', 'chart-vs-stocks', vsChart1);
+  }
+  function renderVs2Stocks() {
+    vsChart2 = renderSingleVs('vs2', 'vs2Session', 'chart-vs-stocks-2', vsChart2);
+  }
+
+  document.getElementById('btn-vs-start')?.addEventListener('click', () => startSingleVs('vs', 'vsSession', renderVsStocks));
+  document.getElementById('btn-vs-stop')?.addEventListener('click', () => stopSingleVs('vs', 'vsSession', renderVsStocks));
+  document.getElementById('btn-vs2-start')?.addEventListener('click', () => startSingleVs('vs2', 'vs2Session', renderVs2Stocks));
+  document.getElementById('btn-vs2-stop')?.addEventListener('click', () => stopSingleVs('vs2', 'vs2Session', renderVs2Stocks));
+
+  // === VS #3: Batalla Multi-Acción BVC (Preserves saved items if any; starts empty if none!) ===
+  function getMultiSession() {
+    if (!state) return { active: false, startedAt: null, items: [] };
+    if (state.vsMultiSession && typeof state.vsMultiSession === 'object') {
+      if (!Array.isArray(state.vsMultiSession.items)) state.vsMultiSession.items = [];
+      return state.vsMultiSession;
+    }
+    if (Array.isArray(state.vsMultiItems) && state.vsMultiItems.length > 0) {
+      state.vsMultiSession = { active: false, startedAt: null, items: state.vsMultiItems };
+      return state.vsMultiSession;
+    }
+    state.vsMultiSession = { active: false, startedAt: null, items: [] };
+    return state.vsMultiSession;
   }
 
   function ensureMultiSelectPlaceholder() {
@@ -376,12 +550,30 @@
 
   function renderVsMulti() {
     ensureMultiSelectPlaceholder();
+    const sess = getMultiSession();
+    const items = sess.items;
+    const isActive = Boolean(sess.active);
+
     const listEl = document.getElementById('vsm-items-list');
     const rankBox = document.getElementById('vsm-ranking-box');
     const winBadge = document.getElementById('vsm-winner-badge');
+    const statusBadge = document.getElementById('vsm-session-status');
+    const startBtn = document.getElementById('btn-vsm-start');
+    const stopBtn = document.getElementById('btn-vsm-stop');
     const ctx = document.getElementById('chart-vs-multi');
-    const items = getVsMultiItems();
     const par = Math.max(1, Number(state.macro?.parallel || 1));
+
+    if (startBtn) startBtn.classList.toggle('hidden', isActive);
+    if (stopBtn) stopBtn.classList.toggle('hidden', !isActive && items.length === 0);
+    if (statusBadge) {
+      if (isActive) {
+        statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}`;
+        statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
+      } else {
+        statusBadge.textContent = 'Sin iniciar';
+        statusBadge.className = 'rounded-full bg-slate-800/90 px-3 py-1 text-[11px] font-semibold text-slate-300';
+      }
+    }
 
     const addSel = document.getElementById('vsm-add-ticker');
     const addPriceInp = document.getElementById('vsm-add-price');
@@ -396,7 +588,7 @@
         listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 p-4 text-center text-xs text-slate-400">No hay acciones en este duelo todavía.<br/>Elige tu primera empresa arriba y pulsa <strong class="text-amber-300">+ Añadir</strong>.</div>';
       }
       if (winBadge) winBadge.textContent = 'Elige tu primera acción';
-      if (rankBox) rankBox.innerHTML = '<div class="text-center text-slate-400">Añade 1 o más acciones para comenzar la comparativa Multi-VS.</div>';
+      if (rankBox) rankBox.innerHTML = '<div class="text-center text-slate-400">Añade 2 o más acciones para comenzar la comparativa Multi-VS.</div>';
       if (vsMultiChart) { vsMultiChart.destroy(); vsMultiChart = null; }
       return;
     }
@@ -466,7 +658,7 @@
       vsMultiChart = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: ['Entrada', 'Hoy (En vivo)'],
+          labels: [isActive ? (sess.startedAt || 'Entrada') : 'Entrada', 'Hoy (En vivo)'],
           datasets: computed.map((c) => ({
             label: `${c.ticker} (%)`,
             data: [0, Number(c.retPct.toFixed(2))],
@@ -505,12 +697,13 @@
     const rawPrice = Number(document.getElementById('vsm-add-price')?.value || 0);
     const liveBs = typeof getLivePriceBs === 'function' ? getLivePriceBs(tk) : 0;
     const entryPrice = rawPrice > 0 ? rawPrice : (liveBs || 1);
-    const items = getVsMultiItems();
-    if (items.some((x) => x.ticker === tk)) {
+    const sess = getMultiSession();
+    if (sess.items.some((x) => x.ticker === tk)) {
       if (typeof showToast === 'function') showToast(`${tk} ya está en el duelo Multi-VS.`, 'error');
       return;
     }
-    items.push({ ticker: tk, shares, entryPrice });
+    sess.items.push({ ticker: tk, shares, entryPrice });
+    state.vsMultiItems = sess.items;
     if (typeof saveState === 'function') saveState();
     if (document.getElementById('vsm-add-price')) document.getElementById('vsm-add-price').value = '';
     renderVsMulti();
@@ -520,18 +713,35 @@
     const btn = e.target.closest('[data-vsm-del]');
     if (!btn) return;
     const idx = Number(btn.dataset.vsmDel);
-    const items = getVsMultiItems();
-    if (idx >= 0 && idx < items.length) {
-      items.splice(idx, 1);
+    const sess = getMultiSession();
+    if (idx >= 0 && idx < sess.items.length) {
+      sess.items.splice(idx, 1);
+      state.vsMultiItems = sess.items;
       if (typeof saveState === 'function') saveState();
       renderVsMulti();
     }
   });
 
+  document.getElementById('btn-vsm-start')?.addEventListener('click', () => {
+    const sess = getMultiSession();
+    if (sess.items.length < 2) {
+      if (typeof showToast === 'function') showToast('Añade al menos 2 acciones para iniciar el Multi-VS.', 'error');
+      return;
+    }
+    sess.active = true;
+    sess.startedAt = getLocalTodayStr();
+    state.vsMultiSession = sess;
+    if (typeof saveState === 'function') saveState();
+    renderVsMulti();
+    if (typeof showToast === 'function') showToast('Batalla Multi-VS iniciada y guardada.');
+  });
+
   document.getElementById('btn-vsm-stop')?.addEventListener('click', () => {
+    state.vsMultiSession = { active: false, startedAt: null, items: [] };
     state.vsMultiItems = [];
     if (typeof saveState === 'function') saveState();
     renderVsMulti();
+    if (typeof showToast === 'function') showToast('Multi-VS reiniciado.');
   });
 
   ['vs-ticker-a', 'vs-ticker-b', 'vs-shares-a', 'vs-shares-b', 'vs-price-a', 'vs-price-b'].forEach((id) => {
