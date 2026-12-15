@@ -1,6 +1,7 @@
 // bvc-goal-simulator.js
-// Modulo externo: Simulador de Meta de Cartera ($ o Bs.) por Horizonte y Escenario (Alcista, Moderado, Bajista).
-// Lee en vivo tus acciones actuales (state.holdings), tasas BCV/Paralelo (state.macro) y comision de salida (5,74%).
+// Modulo externo: Simulador de Meta de Cartera ($ o Bs.) con Aportes Periodicos (Mensuales o Anuales),
+// Distribucion % por Accion de tu Cartera, Horizonte y Escenario (Alcista, Moderado, Bajista).
+// Lee en vivo tus acciones actuales (state.holdings), tasas BCV/Paralelo (state.macro) y comisiones.
 // Adaptado a Modo Claro (theme-light) y Modo Oscuro.
 
 (function () {
@@ -33,17 +34,37 @@
     return (typeof MERCOSUR_EXIT_FEE !== 'undefined') ? num(MERCOSUR_EXIT_FEE, 0.0574) : 0.0574;
   }
 
+  function getEntryFeeRate() {
+    return (typeof MERCOSUR_ENTRY_FEE !== 'undefined') ? num(MERCOSUR_ENTRY_FEE, 0.0474) : 0.0474;
+  }
+
+  function getActiveHoldings() {
+    const raw = (typeof state !== 'undefined' && Array.isArray(state.holdings)) ? state.holdings : [];
+    return raw
+      .filter((h) => h && h.ticker && num(h.shares, 0) > 0)
+      .map((h) => {
+        const tk = String(h.ticker).toUpperCase().trim();
+        const sh = num(h.shares, 0);
+        const pr = Math.max(0.0001, num(h.currentPrice, 0));
+        return {
+          ticker: tk,
+          name: h.name || (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[tk]) || tk,
+          shares: sh,
+          currentPriceBs: pr,
+          valueBs: sh * pr
+        };
+      })
+      .sort((a, b) => b.valueBs - a.valueBs);
+  }
+
   function getPortfolioTotals() {
-    const holdings = (typeof state !== 'undefined' && Array.isArray(state.holdings)) ? state.holdings : [];
+    const holdings = getActiveHoldings();
     const { par, bcv } = getRates();
     const exitFee = getExitFeeRate();
-    let grossBs = 0;
-    holdings.forEach((h) => {
-      if (!h) return;
-      grossBs += num(h.shares, 0) * num(h.currentPrice, 0);
-    });
+    const grossBs = holdings.reduce((acc, h) => acc + h.valueBs, 0);
     const netBs = grossBs * (1 - exitFee);
     return {
+      holdings,
       grossBs,
       grossUsdPar: grossBs / par,
       grossUsdBcv: grossBs / bcv,
@@ -52,41 +73,48 @@
       netUsdBcv: netBs / bcv,
       par,
       bcv,
-      exitFee
+      exitFee,
+      entryFee: getEntryFeeRate()
     };
   }
 
-  // Escenarios anuales realistas para renta variable venezolana (BVC) y deslizamiento cambiario
+  // Escenarios anuales de referencia para renta variable venezolana (BVC) y deslizamiento cambiario
   const SCENARIOS = {
     bajista: {
       key: 'bajista',
       label: 'Bajista',
       emoji: '📉',
-      desc: 'Mercado flojo y presión cambiaria fuerte',
-      bvcAnnualPct: 18,    // +18% anual nominal en Bs.
-      fxAnnualPct: 55      // +55% anual devaluación Paralelo
+      bvcAnnualPct: 18,
+      fxAnnualPct: 55
     },
     moderado: {
       key: 'moderado',
       label: 'Moderado',
       emoji: '⚖️',
-      desc: 'Crecimiento gradual acompañando inflación/dólar',
-      bvcAnnualPct: 65,    // +65% anual nominal en Bs.
-      fxAnnualPct: 45      // +45% anual devaluación Paralelo
+      bvcAnnualPct: 65,
+      fxAnnualPct: 45
     },
     alcista: {
       key: 'alcista',
       label: 'Alcista',
       emoji: '🚀',
-      desc: 'Expansión bursátil BVC por encima del tipo de cambio',
-      bvcAnnualPct: 125,   // +125% anual nominal en Bs.
-      fxAnnualPct: 40      // +40% anual devaluación Paralelo
+      bvcAnnualPct: 125,
+      fxAnnualPct: 40
     }
   };
 
   function getGoalPrefs() {
     if (typeof state === 'undefined' || !state) {
-      return { currency: 'USD', targetAmount: 1000, months: 12, scenario: 'moderado', deductExitFee: true };
+      return {
+        currency: 'USD',
+        targetAmount: 1000,
+        months: 12,
+        scenario: 'moderado',
+        deductExitFee: true,
+        contribFreq: 'NONE', // 'NONE' | 'MONTHLY' | 'ANNUAL'
+        contribAmount: 50,
+        allocations: {}
+      };
     }
     if (!state.goalSimPrefs || typeof state.goalSimPrefs !== 'object') {
       const totals = getPortfolioTotals();
@@ -96,10 +124,39 @@
         targetAmount: suggestedUsd,
         months: 12,
         scenario: 'moderado',
-        deductExitFee: true
+        deductExitFee: true,
+        contribFreq: 'MONTHLY',
+        contribAmount: 50,
+        allocations: {}
       };
     }
-    return state.goalSimPrefs;
+    const p = state.goalSimPrefs;
+    if (!p.contribFreq) p.contribFreq = 'NONE';
+    if (p.contribAmount === undefined || p.contribAmount === null) p.contribAmount = p.currency === 'BS' ? 50000 : 50;
+    if (!p.allocations || typeof p.allocations !== 'object') p.allocations = {};
+    return p;
+  }
+
+  function syncDefaultAllocations(prefs, holdings) {
+    if (!holdings || holdings.length === 0) return;
+    const totalVal = holdings.reduce((s, h) => s + h.valueBs, 0);
+    const hasAnyPositive = holdings.some((h) => num(prefs.allocations[h.ticker], 0) > 0);
+    if (!hasAnyPositive) {
+      let running = 0;
+      holdings.forEach((h, idx) => {
+        if (idx === holdings.length - 1) {
+          prefs.allocations[h.ticker] = Math.max(0, Number((100 - running).toFixed(1)));
+        } else {
+          const w = totalVal > 0 ? Number(((h.valueBs / totalVal) * 100).toFixed(1)) : Number((100 / holdings.length).toFixed(1));
+          prefs.allocations[h.ticker] = w;
+          running += w;
+        }
+      });
+    } else {
+      holdings.forEach((h) => {
+        if (!(h.ticker in prefs.allocations)) prefs.allocations[h.ticker] = 0;
+      });
+    }
   }
 
   function saveGoalPrefs() {
@@ -122,17 +179,16 @@
       <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between border-b border-slate-200/80 dark:border-slate-800/80 pb-3">
         <div class="space-y-0.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-lg bg-indigo-600 px-2 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">Meta</span>
+            <span class="rounded-lg bg-indigo-600 px-2 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">Meta + Aportes</span>
             <h2 id="gs-title" class="text-sm sm:text-base font-extrabold text-white">Simulador de Meta de Cartera ($ o Bs.)</h2>
           </div>
-          <p id="gs-subtitle" class="text-[11.5px] leading-snug text-slate-400">Define cuánto quieres alcanzar, el tiempo que mantendrás tus acciones y el escenario de mercado para saber si logras tu objetivo.</p>
+          <p id="gs-subtitle" class="text-[11.5px] leading-snug text-slate-400">Define tu meta, el plazo, si harás aportes mensuales o anuales y qué % destinarás a cada acción para proyectar tu resultado real.</p>
         </div>
         <span id="gs-current-pill" class="self-start sm:self-auto shrink-0 rounded-full bg-indigo-500/15 px-2.5 py-1 text-[10.5px] font-bold text-indigo-300 ring-1 ring-indigo-500/30">Hoy: $0,00</span>
       </div>
 
-      <!-- Controles: Moneda, Monto Meta, Tiempo y Escenario -->
+      <!-- Fila 1: Meta + Horizonte -->
       <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
-        <!-- Meta + Moneda -->
         <div id="gs-box-target" class="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-2 md:col-span-5">
           <div class="flex items-center justify-between gap-2">
             <label for="gs-target-input" id="gs-lbl-target" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">1. Tu Meta Financiera</label>
@@ -148,7 +204,6 @@
           <div id="gs-target-equiv" class="text-[10.5px] text-slate-400">Equivale hoy a Bs. 0,00</div>
         </div>
 
-        <!-- Horizonte de tiempo -->
         <div id="gs-box-time" class="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-2 md:col-span-7">
           <div class="flex items-center justify-between gap-2">
             <label for="gs-months-slider" id="gs-lbl-time" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">2. Tiempo a Mantener la Cartera</label>
@@ -172,9 +227,47 @@
         </div>
       </div>
 
-      <!-- Selector de Escenario -->
+      <!-- Fila 2: Aportes Periódicos + Distribución % por Acción -->
+      <div id="gs-box-contrib" class="rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-3">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div id="gs-lbl-contrib" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">3. Aportes Periódicos y Distribución por Acción</div>
+            <p id="gs-contrib-sub" class="text-[11px] text-slate-400">Indica si sumarás dinero nuevo cada mes o cada año y cómo repartirlo entre tus acciones (descuenta 4,74% de comisión de compra).</p>
+          </div>
+          <div id="gs-freq-wrap" class="inline-flex self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-950 p-0.5" role="group" aria-label="Frecuencia de aportes">
+            <button type="button" id="gs-freq-none" data-gs-freq="NONE" class="rounded-md px-2.5 py-1 text-[11px] font-bold transition">Sin aportes</button>
+            <button type="button" id="gs-freq-monthly" data-gs-freq="MONTHLY" class="rounded-md px-2.5 py-1 text-[11px] font-bold transition">Mensual</button>
+            <button type="button" id="gs-freq-annual" data-gs-freq="ANNUAL" class="rounded-md px-2.5 py-1 text-[11px] font-bold transition">Anual</button>
+          </div>
+        </div>
+
+        <div id="gs-contrib-details" class="space-y-3 pt-1">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+            <div class="sm:col-span-5 space-y-1">
+              <label for="gs-contrib-input" id="gs-contrib-amt-lbl" class="block text-[11px] font-bold text-slate-300">Monto del aporte mensual ($)</label>
+              <div class="relative">
+                <span id="gs-contrib-prefix" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-extrabold text-slate-400">$</span>
+                <input id="gs-contrib-input" type="number" step="any" min="0" placeholder="Ej: 50" class="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm font-extrabold text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="sm:col-span-7 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="gs-alloc-current" class="rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition">Según peso actual</button>
+                <button type="button" id="gs-alloc-equal" class="rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition">Partes iguales</button>
+                <button type="button" id="gs-alloc-normalize" class="rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition">Ajustar a 100%</button>
+              </div>
+              <span id="gs-alloc-sum-badge" class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">Total: 100%</span>
+            </div>
+          </div>
+
+          <div id="gs-alloc-list" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </div>
+      </div>
+
+      <!-- Fila 3: Selector de Escenario -->
       <div class="space-y-1.5">
-        <div id="gs-lbl-scen" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">3. Elige el Escenario de Mercado</div>
+        <div id="gs-lbl-scen" class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">4. Elige el Escenario de Mercado</div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <button type="button" data-gs-scen="bajista" id="gs-scen-bajista" class="rounded-xl border p-3 text-left transition space-y-1">
             <div class="flex items-center justify-between">
@@ -202,11 +295,10 @@
         </div>
       </div>
 
-      <!-- Veredicto y Progreso hacia la Meta -->
+      <!-- Veredicto y Desglose por Acción -->
       <div id="gs-verdict-box" class="rounded-2xl border p-4 space-y-3"></div>
     `;
 
-    // Insert right after the top simulator/chart grid (before the VS card)
     const firstGrid = projTab.querySelector(':scope > .grid');
     if (firstGrid) {
       firstGrid.insertAdjacentElement('afterend', card);
@@ -224,19 +316,24 @@
     const targetInp = document.getElementById('gs-target-input');
     const monthsSlider = document.getElementById('gs-months-slider');
     const netChk = document.getElementById('gs-net-fee-chk');
+    const contribInp = document.getElementById('gs-contrib-input');
 
     const switchCurrency = (newCurr) => {
       const prefs = getGoalPrefs();
       if (prefs.currency === newCurr) return;
       const { par } = getRates();
-      const curVal = num(prefs.targetAmount, 0);
+      const curTarget = num(prefs.targetAmount, 0);
+      const curContrib = num(prefs.contribAmount, 0);
       if (newCurr === 'BS') {
-        prefs.targetAmount = Math.round(curVal * par);
+        prefs.targetAmount = Math.round(curTarget * par);
+        prefs.contribAmount = Math.round(curContrib * par);
       } else {
-        prefs.targetAmount = Number((curVal / par).toFixed(2));
+        prefs.targetAmount = Number((curTarget / par).toFixed(2));
+        prefs.contribAmount = Number((curContrib / par).toFixed(2));
       }
       prefs.currency = newCurr;
       if (targetInp) targetInp.value = prefs.targetAmount > 0 ? prefs.targetAmount : '';
+      if (contribInp) contribInp.value = prefs.contribAmount > 0 ? prefs.contribAmount : '';
       saveGoalPrefs();
       renderGoalSimulator();
     };
@@ -249,7 +346,7 @@
         const prefs = getGoalPrefs();
         prefs.targetAmount = Math.max(0, num(e.target.value, 0));
         saveGoalPrefs();
-        renderGoalSimulator(true);
+        renderGoalSimulator({ skipTargetInput: true });
       });
     }
 
@@ -269,6 +366,86 @@
         saveGoalPrefs();
         renderGoalSimulator();
       });
+    });
+
+    document.querySelectorAll('[data-gs-freq]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prefs = getGoalPrefs();
+        prefs.contribFreq = btn.dataset.gsFreq || 'NONE';
+        if (prefs.contribFreq !== 'NONE' && num(prefs.contribAmount, 0) <= 0) {
+          prefs.contribAmount = prefs.currency === 'BS' ? 50000 : 50;
+        }
+        saveGoalPrefs();
+        renderGoalSimulator();
+      });
+    });
+
+    if (contribInp) {
+      contribInp.addEventListener('input', (e) => {
+        const prefs = getGoalPrefs();
+        prefs.contribAmount = Math.max(0, num(e.target.value, 0));
+        saveGoalPrefs();
+        renderGoalSimulator({ skipContribInput: true });
+      });
+    }
+
+    document.getElementById('gs-alloc-current')?.addEventListener('click', () => {
+      const prefs = getGoalPrefs();
+      const holdings = getActiveHoldings();
+      const totalVal = holdings.reduce((s, h) => s + h.valueBs, 0);
+      let running = 0;
+      holdings.forEach((h, idx) => {
+        if (idx === holdings.length - 1) {
+          prefs.allocations[h.ticker] = Math.max(0, Number((100 - running).toFixed(1)));
+        } else {
+          const w = totalVal > 0 ? Number(((h.valueBs / totalVal) * 100).toFixed(1)) : Number((100 / holdings.length).toFixed(1));
+          prefs.allocations[h.ticker] = w;
+          running += w;
+        }
+      });
+      saveGoalPrefs();
+      renderGoalSimulator();
+    });
+
+    document.getElementById('gs-alloc-equal')?.addEventListener('click', () => {
+      const prefs = getGoalPrefs();
+      const holdings = getActiveHoldings();
+      if (!holdings.length) return;
+      let running = 0;
+      const each = Number((100 / holdings.length).toFixed(1));
+      holdings.forEach((h, idx) => {
+        if (idx === holdings.length - 1) {
+          prefs.allocations[h.ticker] = Math.max(0, Number((100 - running).toFixed(1)));
+        } else {
+          prefs.allocations[h.ticker] = each;
+          running += each;
+        }
+      });
+      saveGoalPrefs();
+      renderGoalSimulator();
+    });
+
+    document.getElementById('gs-alloc-normalize')?.addEventListener('click', () => {
+      const prefs = getGoalPrefs();
+      const holdings = getActiveHoldings();
+      if (!holdings.length) return;
+      const sum = holdings.reduce((s, h) => s + Math.max(0, num(prefs.allocations[h.ticker], 0)), 0);
+      if (sum <= 0) {
+        document.getElementById('gs-alloc-equal')?.click();
+        return;
+      }
+      let running = 0;
+      holdings.forEach((h, idx) => {
+        if (idx === holdings.length - 1) {
+          prefs.allocations[h.ticker] = Math.max(0, Number((100 - running).toFixed(1)));
+        } else {
+          const norm = Number(((Math.max(0, num(prefs.allocations[h.ticker], 0)) / sum) * 100).toFixed(1));
+          prefs.allocations[h.ticker] = norm;
+          running += norm;
+        }
+      });
+      saveGoalPrefs();
+      renderGoalSimulator();
     });
 
     ['bajista', 'moderado', 'alcista'].forEach((scKey) => {
@@ -303,26 +480,135 @@
     return `${m} meses (${yrTxt} y ${rem} m)`;
   }
 
-  function renderGoalSimulator(skipInputSync) {
+  function simulatePortfolioWithContributions(opts) {
+    const {
+      holdings,
+      par,
+      bcv,
+      months,
+      bvcAnnualPct,
+      fxAnnualPct,
+      contribFreq,
+      contribAmount,
+      isUsd,
+      allocWeights,
+      entryFeeRate,
+      exitFeeRate,
+      deductExitFee
+    } = opts;
+
+    const monthlyBvcGrowth = Math.pow(1 + (bvcAnnualPct / 100), 1 / 12);
+    const monthlyFxGrowth = Math.pow(1 + (fxAnnualPct / 100), 1 / 12);
+
+    // Clone holdings state for month-by-month simulation
+    const simItems = holdings.map((h) => ({
+      ticker: h.ticker,
+      name: h.name,
+      shares: h.shares,
+      priceBs: h.currentPriceBs,
+      weight: Math.max(0, num(allocWeights[h.ticker], 0)),
+      addedShares: 0,
+      addedCostBs: 0
+    }));
+
+    let curPar = par;
+    let curBcv = bcv;
+    let totalContributedBs = 0;
+    let totalContributedUsdPar = 0;
+    let contribEventsCount = 0;
+
+    for (let m = 1; m <= months; m++) {
+      // Advance prices & FX for month m
+      curPar = curPar * monthlyFxGrowth;
+      curBcv = curBcv * monthlyFxGrowth;
+      simItems.forEach((it) => {
+        it.priceBs = it.priceBs * monthlyBvcGrowth;
+      });
+
+      // Check if a contribution happens in month m
+      const shouldContrib =
+        contribAmount > 0 &&
+        ((contribFreq === 'MONTHLY') || (contribFreq === 'ANNUAL' && m % 12 === 0));
+
+      if (shouldContrib) {
+        const contribBs = isUsd ? (contribAmount * curPar) : contribAmount;
+        const contribUsdPar = isUsd ? contribAmount : (contribAmount / curPar);
+        totalContributedBs += contribBs;
+        totalContributedUsdPar += contribUsdPar;
+        contribEventsCount += 1;
+
+        const netInvestableBs = contribBs * (1 - entryFeeRate);
+        simItems.forEach((it) => {
+          if (it.weight <= 0 || it.priceBs <= 0) return;
+          const allocBs = netInvestableBs * it.weight;
+          const boughtShares = allocBs / it.priceBs;
+          it.shares += boughtShares;
+          it.addedShares += boughtShares;
+          it.addedCostBs += contribBs * it.weight;
+        });
+      }
+    }
+
+    const exitMult = deductExitFee ? (1 - exitFeeRate) : 1;
+    let finalGrossBs = 0;
+    const perStock = simItems.map((it) => {
+      const grossBs = it.shares * it.priceBs;
+      const finalBs = grossBs * exitMult;
+      finalGrossBs += grossBs;
+      return {
+        ticker: it.ticker,
+        name: it.name,
+        startShares: holdings.find((x) => x.ticker === it.ticker)?.shares || 0,
+        endShares: it.shares,
+        addedShares: it.addedShares,
+        endPriceBs: it.priceBs,
+        finalBs,
+        finalUsdPar: finalBs / curPar,
+        finalUsdBcv: finalBs / curBcv,
+        allocPct: it.weight * 100
+      };
+    });
+
+    const finalBs = finalGrossBs * exitMult;
+    return {
+      finalBs,
+      finalUsdPar: finalBs / curPar,
+      finalUsdBcv: finalBs / curBcv,
+      endParRate: curPar,
+      endBcvRate: curBcv,
+      totalContributedBs,
+      totalContributedUsdPar,
+      contribEventsCount,
+      perStock
+    };
+  }
+
+  function renderGoalSimulator(flags) {
+    const opts = flags || {};
     const card = ensureGoalSimulatorCard();
     if (!card) return;
 
     const light = isLight();
     const prefs = getGoalPrefs();
     const totals = getPortfolioTotals();
+    syncDefaultAllocations(prefs, totals.holdings);
+
     const scen = SCENARIOS[prefs.scenario] || SCENARIOS.moderado;
     const months = Math.max(1, Math.round(num(prefs.months, 12)));
-    const years = months / 12;
     const isUsd = prefs.currency !== 'BS';
+    const freq = prefs.contribFreq || 'NONE';
 
-    // Styling adaptation for Light vs Dark mode
+    // Theme classes
     const titleEl = document.getElementById('gs-title');
     const subEl = document.getElementById('gs-subtitle');
     const curPill = document.getElementById('gs-current-pill');
     const boxTarget = document.getElementById('gs-box-target');
     const boxTime = document.getElementById('gs-box-time');
+    const boxContrib = document.getElementById('gs-box-contrib');
     const lblTarget = document.getElementById('gs-lbl-target');
     const lblTime = document.getElementById('gs-lbl-time');
+    const lblContrib = document.getElementById('gs-lbl-contrib');
+    const contribSub = document.getElementById('gs-contrib-sub');
     const lblScen = document.getElementById('gs-lbl-scen');
     const monthsBadge = document.getElementById('gs-months-badge');
     const netFeeLbl = document.getElementById('gs-net-fee-lbl');
@@ -349,10 +635,17 @@
       : 'rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-2';
     if (boxTarget) boxTarget.className = `${panelCls} md:col-span-5`;
     if (boxTime) boxTime.className = `${panelCls} md:col-span-7`;
+    if (boxContrib) {
+      boxContrib.className = light
+        ? 'rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-3'
+        : 'rounded-xl border border-slate-800 bg-slate-900/65 p-3.5 space-y-3';
+    }
 
     const lblCls = `text-[11px] font-extrabold uppercase tracking-wider ${light ? 'text-slate-700' : 'text-slate-300'}`;
     if (lblTarget) lblTarget.className = lblCls;
     if (lblTime) lblTime.className = lblCls;
+    if (lblContrib) lblContrib.className = lblCls;
+    if (contribSub) contribSub.className = `text-[11px] ${light ? 'text-slate-600' : 'text-slate-400'}`;
     if (lblScen) lblScen.className = lblCls;
     if (netFeeLbl) netFeeLbl.className = light ? 'text-slate-700' : 'text-slate-300';
     if (monthsBadge) {
@@ -386,7 +679,7 @@
       targetInp.className = light
         ? 'w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-extrabold text-slate-900 focus:border-indigo-600 focus:outline-none'
         : 'w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm font-extrabold text-white focus:border-indigo-500 focus:outline-none';
-      if (!skipInputSync) {
+      if (!opts.skipTargetInput) {
         targetInp.value = num(prefs.targetAmount, 0) > 0 ? prefs.targetAmount : '';
       }
     }
@@ -406,6 +699,123 @@
           : 'gs-m-btn rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10.5px] font-bold text-slate-300 hover:border-indigo-500';
       }
     });
+
+    // Frequency selector & allocation controls
+    const freqWrap = document.getElementById('gs-freq-wrap');
+    if (freqWrap) {
+      freqWrap.className = light
+        ? 'inline-flex self-start sm:self-auto rounded-lg border border-slate-300 bg-white p-0.5'
+        : 'inline-flex self-start sm:self-auto rounded-lg border border-slate-700 bg-slate-950 p-0.5';
+    }
+    document.querySelectorAll('[data-gs-freq]').forEach((btn) => {
+      const isAct = (btn.dataset.gsFreq || 'NONE') === freq;
+      btn.className = isAct ? activeCurrCls : inactiveCurrCls;
+    });
+
+    const contribDetails = document.getElementById('gs-contrib-details');
+    const contribAmtLbl = document.getElementById('gs-contrib-amt-lbl');
+    const contribPrefix = document.getElementById('gs-contrib-prefix');
+    const contribInp = document.getElementById('gs-contrib-input');
+    const allocList = document.getElementById('gs-alloc-list');
+    const allocSumBadge = document.getElementById('gs-alloc-sum-badge');
+
+    const presetBtnCls = light
+      ? 'rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[10.5px] font-bold text-slate-700 hover:border-indigo-400 transition'
+      : 'rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[10.5px] font-bold text-slate-300 hover:border-indigo-500 transition';
+    ['gs-alloc-current', 'gs-alloc-equal', 'gs-alloc-normalize'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.className = presetBtnCls;
+    });
+
+    let rawAllocSum = 0;
+    totals.holdings.forEach((h) => {
+      rawAllocSum += Math.max(0, num(prefs.allocations[h.ticker], 0));
+    });
+
+    if (contribDetails) {
+      if (freq === 'NONE') {
+        contribDetails.classList.add('hidden');
+      } else {
+        contribDetails.classList.remove('hidden');
+      }
+    }
+
+    if (contribAmtLbl) {
+      contribAmtLbl.className = `block text-[11px] font-bold ${light ? 'text-slate-700' : 'text-slate-300'}`;
+      const periodWord = freq === 'ANNUAL' ? 'anual' : 'mensual';
+      contribAmtLbl.textContent = `Monto del aporte ${periodWord} (${isUsd ? '$' : 'Bs.'})`;
+    }
+    if (contribPrefix) {
+      contribPrefix.textContent = isUsd ? '$' : 'Bs.';
+      contribPrefix.className = `pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-extrabold ${light ? 'text-slate-500' : 'text-slate-400'}`;
+    }
+    if (contribInp) {
+      contribInp.className = light
+        ? 'w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-extrabold text-slate-900 focus:border-indigo-600 focus:outline-none'
+        : 'w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pl-9 pr-3 text-sm font-extrabold text-white focus:border-indigo-500 focus:outline-none';
+      if (!opts.skipContribInput) {
+        contribInp.value = num(prefs.contribAmount, 0) > 0 ? prefs.contribAmount : '';
+      }
+    }
+
+    const allocOk = Math.abs(rawAllocSum - 100) <= 0.2;
+    if (allocSumBadge) {
+      if (allocOk) {
+        allocSumBadge.className = light
+          ? 'rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800'
+          : 'rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-[#10B981]';
+        allocSumBadge.textContent = `Asignado: ${fNum(rawAllocSum, 0)}% ✓`;
+      } else {
+        allocSumBadge.className = light
+          ? 'rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800'
+          : 'rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300';
+        allocSumBadge.textContent = `Asignado: ${fNum(rawAllocSum, 1)}% (debe sumar 100%)`;
+      }
+    }
+
+    if (allocList && !opts.skipAllocRender) {
+      if (!totals.holdings.length) {
+        allocList.innerHTML = `<div class="col-span-full text-xs ${light ? 'text-slate-500' : 'text-slate-400'}">Añade acciones en Inversión para repartir tus aportes.</div>`;
+      } else {
+        const itemCardCls = light
+          ? 'flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2'
+          : 'flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2';
+        const pctInpCls = light
+          ? 'w-16 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-right text-xs font-extrabold text-indigo-900 focus:border-indigo-600 focus:outline-none'
+          : 'w-16 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs font-extrabold text-indigo-300 focus:border-indigo-500 focus:outline-none';
+
+        const cAmt = Math.max(0, num(prefs.contribAmount, 0));
+        allocList.innerHTML = totals.holdings.map((h) => {
+          const pct = Math.max(0, num(prefs.allocations[h.ticker], 0));
+          const normRatio = rawAllocSum > 0 ? (pct / rawAllocSum) : 0;
+          const perPeriodAmt = cAmt * normRatio;
+          const perPeriodTxt = isUsd ? `$${fNum(perPeriodAmt, 2)}` : `Bs. ${fNum(perPeriodAmt, 0)}`;
+          return `
+            <div class="${itemCardCls}">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold ${light ? 'text-slate-900' : 'text-white'}">${h.ticker}</div>
+                <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'} truncate">${perPeriodTxt} / aporte</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <input type="number" step="1" min="0" max="100" data-gs-alloc-tk="${h.ticker}" value="${pct}" class="${pctInpCls}" />
+                <span class="text-xs font-bold ${light ? 'text-slate-500' : 'text-slate-400'}">%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        allocList.querySelectorAll('[data-gs-alloc-tk]').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const tk = String(e.target.dataset.gsAllocTk || '').toUpperCase().trim();
+            if (!tk) return;
+            const p = getGoalPrefs();
+            p.allocations[tk] = Math.max(0, Math.min(100, num(e.target.value, 0)));
+            saveGoalPrefs();
+            renderGoalSimulator({ skipAllocRender: true });
+          });
+        });
+      }
+    }
 
     // Scenario buttons
     ['bajista', 'moderado', 'alcista'].forEach((scKey) => {
@@ -439,25 +849,10 @@
       }
     }
 
-    const startBs = prefs.deductExitFee ? totals.netBs : totals.grossBs;
-    const bvcFactor = Math.pow(1 + (scen.bvcAnnualPct / 100), years);
-    const fxFactor = Math.pow(1 + (scen.fxAnnualPct / 100), years);
-
-    const projectedBs = startBs * bvcFactor;
-    const projectedParRate = totals.par * fxFactor;
-    const projectedBcvRate = totals.bcv * fxFactor;
-    const projectedUsdPar = projectedBs / projectedParRate;
-    const projectedUsdBcv = projectedBs / projectedBcvRate;
-
-    const currentInChosen = isUsd
-      ? (prefs.deductExitFee ? totals.netUsdPar : totals.grossUsdPar)
-      : startBs;
-    const projectedInChosen = isUsd ? projectedUsdPar : projectedBs;
-
     const verdictBox = document.getElementById('gs-verdict-box');
     if (!verdictBox) return;
 
-    if (totals.grossBs <= 0) {
+    if (!totals.holdings.length || totals.grossBs <= 0) {
       verdictBox.className = light
         ? 'rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600'
         : 'rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400';
@@ -473,46 +868,80 @@
       return;
     }
 
+    // Build normalized allocation weights
+    const allocWeights = {};
+    totals.holdings.forEach((h) => {
+      const w = Math.max(0, num(prefs.allocations[h.ticker], 0));
+      allocWeights[h.ticker] = rawAllocSum > 0 ? (w / rawAllocSum) : (1 / totals.holdings.length);
+    });
+
+    const contribAmt = freq === 'NONE' ? 0 : Math.max(0, num(prefs.contribAmount, 0));
+
+    const sim = simulatePortfolioWithContributions({
+      holdings: totals.holdings,
+      par: totals.par,
+      bcv: totals.bcv,
+      months,
+      bvcAnnualPct: scen.bvcAnnualPct,
+      fxAnnualPct: scen.fxAnnualPct,
+      contribFreq: freq,
+      contribAmount: contribAmt,
+      isUsd,
+      allocWeights,
+      entryFeeRate: totals.entryFee,
+      exitFeeRate: totals.exitFee,
+      deductExitFee: Boolean(prefs.deductExitFee)
+    });
+
+    const projectedInChosen = isUsd ? sim.finalUsdPar : sim.finalBs;
     const achieved = projectedInChosen >= targetVal;
     const diff = projectedInChosen - targetVal;
     const pctCoverage = Math.min(100, Math.max(0, (projectedInChosen / targetVal) * 100));
     const rawPctOfGoal = (projectedInChosen / targetVal) * 100;
 
-    // Estimate how many months it would take at this scenario's compound rate
-    const monthlyRateChosen = isUsd
-      ? (Math.pow(bvcFactor / fxFactor, 1 / months) - 1)
-      : (Math.pow(bvcFactor, 1 / months) - 1);
-
-    let timeEstimateTxt = '';
-    if (currentInChosen >= targetVal) {
-      timeEstimateTxt = 'Ya superas esta meta con tu cartera actual.';
-    } else if (monthlyRateChosen > 0.0001) {
-      const neededMonths = Math.ceil(Math.log(targetVal / Math.max(0.01, currentInChosen)) / Math.log(1 + monthlyRateChosen));
-      if (Number.isFinite(neededMonths) && neededMonths > 0 && neededMonths <= 240) {
-        timeEstimateTxt = `A este ritmo (${scen.label}), alcanzarías la meta en aproximadamente <strong>${formatHorizonLabel(neededMonths)}</strong>.`;
-      } else {
-        timeEstimateTxt = `A este ritmo (${scen.label}), tomaría más de 20 años sin aportes adicionales.`;
+    // Estimate months needed (scanning up to 240 months with the exact same contribution rule)
+    let neededMonths = null;
+    for (let testM = 1; testM <= 240; testM++) {
+      const probe = simulatePortfolioWithContributions({
+        holdings: totals.holdings,
+        par: totals.par,
+        bcv: totals.bcv,
+        months: testM,
+        bvcAnnualPct: scen.bvcAnnualPct,
+        fxAnnualPct: scen.fxAnnualPct,
+        contribFreq: freq,
+        contribAmount: contribAmt,
+        isUsd,
+        allocWeights,
+        entryFeeRate: totals.entryFee,
+        exitFeeRate: totals.exitFee,
+        deductExitFee: Boolean(prefs.deductExitFee)
+      });
+      const val = isUsd ? probe.finalUsdPar : probe.finalBs;
+      if (val >= targetVal) {
+        neededMonths = testM;
+        break;
       }
-    } else {
-      timeEstimateTxt = `En el escenario <strong>${scen.label}</strong>, la devaluación supera el rendimiento en Bs., por lo que el valor en USD no crece sin aportes nuevos.`;
     }
 
-    // Monthly extra contribution needed if short
-    let shortfallHint = '';
-    if (!achieved) {
-      const shortfall = Math.abs(diff);
-      const approxMonthlyAdd = shortfall / months;
-      shortfallHint = isUsd
-        ? `Te faltarían <strong>$${fNum(shortfall, 2)}</strong> (equivale a aportar aprox. <strong>$${fNum(approxMonthlyAdd, 2)}/mes</strong>).`
-        : `Te faltarían <strong>Bs. ${fNum(shortfall, 2)}</strong> (equivale a aportar aprox. <strong>Bs. ${fNum(approxMonthlyAdd, 2)}/mes</strong>).`;
+    let timeEstimateTxt = '';
+    if (neededMonths === 1 && (isUsd ? (prefs.deductExitFee ? totals.netUsdPar : totals.grossUsdPar) : (prefs.deductExitFee ? totals.netBs : totals.grossBs)) >= targetVal) {
+      timeEstimateTxt = 'Ya superas esta meta con tu cartera actual.';
+    } else if (neededMonths !== null) {
+      timeEstimateTxt = `Con este plan (${scen.label}${freq !== 'NONE' && contribAmt > 0 ? ` + aportes ${freq === 'ANNUAL' ? 'anuales' : 'mensuales'}` : ''}), alcanzarías la meta en aproximadamente <strong>${formatHorizonLabel(neededMonths)}</strong>.`;
     } else {
-      const surplus = diff;
-      shortfallHint = isUsd
-        ? `Superarías tu meta por <strong>+$${fNum(surplus, 2)}</strong> (${fNum(rawPctOfGoal, 0)}% de la meta).`
-        : `Superarías tu meta por <strong>+Bs. ${fNum(surplus, 2)}</strong> (${fNum(rawPctOfGoal, 0)}% de la meta).`;
+      timeEstimateTxt = `Con este ritmo (${scen.label}), tomaría más de 20 años alcanzar esa meta; prueba aumentar el aporte periódico o el horizonte.`;
     }
 
     const fmtChosen = (v) => (isUsd ? `$${fNum(v, 2)}` : `Bs. ${fNum(v, 2)}`);
+    let shortfallHint = '';
+    if (!achieved) {
+      const shortfall = Math.abs(diff);
+      const approxMonthlyExtra = shortfall / months;
+      shortfallHint = `Te faltarían <strong>${fmtChosen(shortfall)}</strong> (equivale a sumar aprox. <strong>${fmtChosen(approxMonthlyExtra)}/mes</strong> adicionales).`;
+    } else {
+      shortfallHint = `Superarías tu meta por <strong>+${fmtChosen(diff)}</strong> (${fNum(rawPctOfGoal, 0)}% de la meta).`;
+    }
 
     if (achieved) {
       verdictBox.className = light
@@ -537,8 +966,34 @@
     const vTitleCls = light ? 'text-slate-900' : 'text-white';
     const vSubCls = light ? 'text-slate-700' : 'text-slate-300';
     const statCardCls = light
-      ? 'rounded-xl border border-slate-200/90 bg-white/90 p-2.5'
+      ? 'rounded-xl border border-slate-200/90 bg-white/95 p-2.5'
       : 'rounded-xl border border-slate-800 bg-slate-950/60 p-2.5';
+
+    const contribSummaryLine = (freq !== 'NONE' && sim.contribEventsCount > 0)
+      ? ` · Incluye <strong>${sim.contribEventsCount}</strong> ${sim.contribEventsCount === 1 ? 'aporte' : 'aportes'} por un total de <strong>${isUsd ? `$${fNum(sim.totalContributedUsdPar, 2)}` : `Bs. ${fNum(sim.totalContributedBs, 2)}`}</strong>.`
+      : '';
+
+    const breakdownRows = sim.perStock.map((s) => {
+      const addedTxt = s.addedShares > 0.001
+        ? `<span class="text-[10px] font-bold ${light ? 'text-indigo-700' : 'text-indigo-300'}">+${fNum(s.addedShares, 1)} tít. nuevos</span>`
+        : `<span class="text-[10px] ${light ? 'text-slate-400' : 'text-slate-500'}">Sin aportes</span>`;
+      return `
+        <tr class="border-t ${light ? 'border-slate-200/80' : 'border-slate-800/80'}">
+          <td class="py-1.5 pr-2">
+            <div class="font-extrabold ${vTitleCls}">${s.ticker}</div>
+            <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">${fNum(s.startShares, 0)} → ${fNum(s.endShares, 1)} tít.</div>
+          </td>
+          <td class="py-1.5 px-2 text-right">
+            <div class="font-bold ${vSubCls}">${fNum(s.allocPct, 0)}%</div>
+            <div>${addedTxt}</div>
+          </td>
+          <td class="py-1.5 pl-2 text-right">
+            <div class="font-extrabold ${vTitleCls}">$${fNum(s.finalUsdPar, 2)}</div>
+            <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">Bs. ${fNum(s.finalBs, 0)}</div>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
     verdictBox.innerHTML = `
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -547,7 +1002,7 @@
           <h3 class="mt-2 text-sm sm:text-base font-extrabold ${vTitleCls}">
             En ${formatHorizonLabel(months)} (${scen.emoji} Escenario ${scen.label}) tendrías ${fmtChosen(projectedInChosen)}
           </h3>
-          <p class="mt-0.5 text-xs ${vSubCls}">${shortfallHint}</p>
+          <p class="mt-0.5 text-xs ${vSubCls}">${shortfallHint}${contribSummaryLine}</p>
         </div>
         <div class="text-left sm:text-right shrink-0">
           <span class="text-[10.5px] font-bold uppercase tracking-wider ${light ? 'text-slate-500' : 'text-slate-400'}">Progreso proyectado</span>
@@ -555,28 +1010,41 @@
         </div>
       </div>
 
-      <!-- Barra de progreso -->
       <div class="w-full h-2.5 rounded-full overflow-hidden ${barTrackCls}">
         <div class="h-full rounded-full transition-all duration-300 ${barFillCls}" style="width: ${pctCoverage.toFixed(1)}%"></div>
       </div>
 
-      <!-- Desglose en USD Paralelo, USD BCV y Bolívares -->
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
         <div class="${statCardCls}">
           <div class="text-[10px] font-bold uppercase ${light ? 'text-slate-500' : 'text-slate-400'}">Valor Estimado (USD Par.)</div>
-          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">$${fNum(projectedUsdPar, 2)}</div>
-          <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">Tasa est.: Bs. ${fNum(projectedParRate, 2)}/$</div>
+          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">$${fNum(sim.finalUsdPar, 2)}</div>
+          <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">Tasa est.: Bs. ${fNum(sim.endParRate, 2)}/$</div>
         </div>
         <div class="${statCardCls}">
           <div class="text-[10px] font-bold uppercase ${light ? 'text-slate-500' : 'text-slate-400'}">Valor Estimado (USD BCV)</div>
-          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">$${fNum(projectedUsdBcv, 2)}</div>
-          <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">Tasa est.: Bs. ${fNum(projectedBcvRate, 2)}/$</div>
+          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">$${fNum(sim.finalUsdBcv, 2)}</div>
+          <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">Tasa est.: Bs. ${fNum(sim.endBcvRate, 2)}/$</div>
         </div>
         <div class="${statCardCls}">
           <div class="text-[10px] font-bold uppercase ${light ? 'text-slate-500' : 'text-slate-400'}">Valor Estimado (Bolívares)</div>
-          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">Bs. ${fNum(projectedBs, 2)}</div>
+          <div class="mt-0.5 text-sm font-extrabold ${vTitleCls}">Bs. ${fNum(sim.finalBs, 2)}</div>
           <div class="text-[10px] ${light ? 'text-slate-500' : 'text-slate-400'}">${prefs.deductExitFee ? 'Ya descontado 5,74% salida' : 'Bruto sin comisión venta'}</div>
         </div>
+      </div>
+
+      <!-- Proyección por acción con títulos acumulados -->
+      <div class="${statCardCls} overflow-x-auto">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider ${light ? 'text-slate-600' : 'text-slate-300'} mb-1.5">Detalle Proyectado por Acción</div>
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="text-[10px] uppercase ${light ? 'text-slate-500' : 'text-slate-400'}">
+              <th class="pb-1">Acción / Títulos</th>
+              <th class="pb-1 text-right">Aporte %</th>
+              <th class="pb-1 text-right">Valor Final</th>
+            </tr>
+          </thead>
+          <tbody>${breakdownRows}</tbody>
+        </table>
       </div>
 
       <p class="text-[11px] ${vSubCls} border-t ${light ? 'border-slate-200/80' : 'border-slate-800/80'} pt-2">
