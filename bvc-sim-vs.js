@@ -276,7 +276,19 @@
   // === PERSISTENT VS SESSIONS (VS 1 & VS 2) ===
   function getVsSession(stateKey) {
     if (!state) return null;
-    return state[stateKey] && typeof state[stateKey] === 'object' ? state[stateKey] : null;
+    const keys = stateKey === 'vsSession'
+      ? ['vsSession', 'vs1Session', 'vs1', 'vsDuel1', 'vs_1']
+      : ['vs2Session', 'vs2', 'vsDuel2', 'vs_2'];
+    for (const k of keys) {
+      const candidate = state[k];
+      if (candidate && typeof candidate === 'object') {
+        if (candidate.active === false && !candidate.startedAt && !candidate.priceA && !candidate.priceB) {
+          continue;
+        }
+        return candidate;
+      }
+    }
+    return null;
   }
 
   function extractRawSessionHistory(sess, stateKey) {
@@ -360,24 +372,37 @@
     const hasNonZeroSaved = rawHist.some((pt) => Math.abs(pt.retA) > 0.001 || Math.abs(pt.retB) > 0.001);
     const totalDays = Math.max(1, dates.length - 1);
 
+    const targetRetA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
+    const targetRetB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
+
     const history = dates.map((d, idx) => {
-      if (prevByDate.has(d) && hasNonZeroSaved) {
-        const saved = prevByDate.get(d);
+      // Day 0 (startedAt): both lines ALWAYS start at 0%
+      if (idx === 0) {
+        return { date: d, retA: 0, retB: 0 };
+      }
+      if (d === todayStr) {
         return {
           date: d,
-          retA: Number(Number(saved.retA || 0).toFixed(2)),
-          retB: Number(Number(saved.retB || 0).toFixed(2))
+          retA: Number(targetRetA.toFixed(2)),
+          retB: Number(targetRetB.toFixed(2))
         };
       }
+      if (prevByDate.has(d) && hasNonZeroSaved) {
+        const saved = prevByDate.get(d);
+        const sA = Number(saved.retA || 0);
+        const sB = Number(saved.retB || 0);
+        if (Math.abs(sA) <= 250 && Math.abs(sB) <= 250) {
+          return {
+            date: d,
+            retA: Number(sA.toFixed(2)),
+            retB: Number(sB.toFixed(2))
+          };
+        }
+      }
 
-      const pA = getHistPriceAtOrBefore(tkA, d);
-      const pB = getHistPriceAtOrBefore(tkB, d);
       const ratio = idx / totalDays;
-      const effPriceA = pA !== null ? pA : (entryA + (curA - entryA) * ratio);
-      const effPriceB = pB !== null ? pB : (entryB + (curB - entryB) * ratio);
-
-      const rA = entryA > 0 ? ((effPriceA - entryA) / entryA) * 100 : 0;
-      const rB = entryB > 0 ? ((effPriceB - entryB) / entryB) * 100 : 0;
+      const rA = targetRetA * ratio;
+      const rB = targetRetB * ratio;
 
       return {
         date: d,
@@ -406,7 +431,8 @@
 
   function renderSingleVs(prefix, stateKey, canvasId, existingChart) {
     const sess = getVsSession(stateKey);
-    const isActive = Boolean(sess && sess.active);
+    const isActive = Boolean(sess && (sess.active === true || (sess.active !== false && (sess.startedAt || sess.priceA || sess.priceB || (Array.isArray(sess.history) && sess.history.length > 0)))));
+    if (sess && isActive && sess.active === undefined) sess.active = true;
 
     if (isActive) {
       hydrateInputsFromSession(prefix, sess);
