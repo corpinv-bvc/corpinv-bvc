@@ -32,8 +32,7 @@
 "operatingSystem": "Web",
 "inLanguage": "es-VE",
 "description": "Terminal de análisis y gestión de portafolio para la Bolsa de Valores de Caracas (BVC)."
-}
-</script>
+}</script>
 <meta name="theme-color" content="#0F172A" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -59,8 +58,7 @@ extend: {
 fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
 }
 }
-};
-</script>
+};</script>
 <link rel="stylesheet" href="styles-base.css" />
 <link rel="stylesheet" href="styles-layout-print.css" />
 </head>
@@ -2250,8 +2248,7 @@ function showConfirm(title, message, onConfirm) {
     cleanup();
     if (onConfirm) onConfirm();
   };
-}
-</script>
+}</script>
 <script src="bvc-portfolio-core.js"></script>
 <script src="bvc-cloud-sync.js"></script>
 <script>
@@ -3306,8 +3303,7 @@ function renderTodayCalendarBanner() {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         new Notification('PORTAFOLIO.BVC · Recordatorio de hoy', {
-          body: todayNotes.map((n) => '• ' + n.text).join('
-')
+          body: todayNotes.map((n) => '• ' + n.text).join('\n')
         });
       } catch (e) {}
     }
@@ -3608,8 +3604,7 @@ function exportTradesToCsv() {
 ,]+/g, ' ')
     ]);
   });
-  const csv = '﻿' + rows.map((r) => r.join(',')).join('
-');
+  const csv = '﻿' + rows.map((r) => r.join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -4374,9 +4369,9 @@ document.getElementById('btn-parse-paste')?.addEventListener('click', async () =
     showToast('Pega primero el texto del detalle de operación.', 'error');
     return;
   }
-  if (/(VENTA|SELL|ACREDITADO|ABONADO)/i.test(raw)) {
+  if (/\b(VENTA|SELL|ACREDITADO|ABONADO)\b/i.test(raw)) {
     document.getElementById('trade-type').value = 'SELL';
-  } else if (/(COMPRA|BUY|DEBITADO)/i.test(raw)) {
+  } else if (/\b(COMPRA|BUY|DEBITADO)\b/i.test(raw)) {
     document.getElementById('trade-type').value = 'BUY';
   }
   const pactoMatch = raw.match(/Fecha\s*Pacto[\s\S]{0,60}?(\d{2})[\/-](\d{2})[\/-](20\d{2})/i)
@@ -4406,7 +4401,7 @@ document.getElementById('btn-parse-paste')?.addEventListener('click', async () =
     return m ? parseVeNumber(m[1]) : null;
   };
   const comVal = grabBs(/Comisi[oó]n[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
-  const ivaVal = grabBs(/IVA[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
+  const ivaVal = grabBs(/\bIVA\b[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
   const regVal = grabBs(/Der\.?\sRegistro[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
   const brutoVal = grabBs(/Monto\sBruto[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
   const netoVal = grabBs(/Monto\sNeto(?:\sFinal)?[\s\S]{0,50}?(?:Bs\.?\s*)?([\d.,]+)/i);
@@ -4519,8 +4514,7 @@ document.getElementById('ticket-form')?.addEventListener('submit', async (e) => 
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Enviar Ticket'; }
   }
-});
-</script>
+});</script>
 <script src="bvc-sim-vs.js"></script>
 <script src="bvc-auth-pro-ref.js"></script>
 <script src="bvc-cierre-detail.js"></script>
@@ -4586,7 +4580,6 @@ if (!sbUser && !window._sbRecoveryToken) {
   // Portada pública visible hasta que el usuario inicie sesión o se registre
 } else if (!state.mode && !window._sbRecoveryToken) {
   openModeModal(false);
-}
-</script>
+}</script>
 </body>
 </html>
