@@ -2166,582 +2166,3273 @@ Canjear Ticket PRO
 </div>
 </div>
 
-
 <script src="bvc-catalog.js"></script>
 <script>
 var STORAGE_KEY = 'poli_bvc_shareable_v2';
 var SB_CFG_KEY = 'corpinv_bvc_sb_cfg';
-var SB_SESSION_KEY = 'corpinv_bvc_sb_session';
+// Opcional: pega aquí tus credenciales públicas de Supabase antes de publicar en Netlify/Vercel/GitHub Pages
 var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.5';
+if (typeof window.closeProModal !== 'function') {
+  window.closeProModal = function () {
+    const m = document.getElementById('pro-modal');
+    if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+  };
+}
+if (typeof window.isProActive !== 'function') {
+  window.isProActive = function () {
+    if (typeof sbUser === 'undefined' || !sbUser) return true;
+    if (typeof userSubState !== 'undefined' && userSubState && userSubState.status === 'trial_pending') return true;
+    const now = Date.now();
+    if (typeof userSubState !== 'undefined' && userSubState) {
+      if (userSubState.proEndsAt && new Date(userSubState.proEndsAt).getTime() > now) return true;
+      if (userSubState.trialEndsAt && new Date(userSubState.trialEndsAt).getTime() > now) return true;
+    }
+    return false;
+  };
+}
+
+var state = loadState();
+if (Array.isArray(state.trades) && state.trades.length > 0) {
+recomputeHoldingsFromTrades();
+}
+var charts = { ibcHome: null, contrast: null, projection: null, comparacion: null, divisasGuia: null, vsStocks: null, marketSectors: null };
+var editingTradeId = null;
+var tradeFilterTicker = null;
+
+function getSpreadInfo(bidPrice, askPrice) {
+const b = Number(bidPrice || 0);
+const a = Number(askPrice || 0);
+if (b <= 0 || a <= 0 || a < b) return null;
+const pct = ((a - b) / a) * 100;
+if (pct < 2) {
+return { pct, label: 'Sano', cls: 'bg-emerald-500/15 text-[#10B981] ring-1 ring-emerald-500/35' };
+}
+if (pct <= 5) {
+return { pct, label: 'Moderado', cls: 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35' };
+}
+return { pct, label: 'Caro', cls: 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/35' };
+}
+
+function recomputeHoldingsFromTrades() {
+const prevPrices = {};
+const prevNames = {};
+state.holdings.forEach(h => {
+prevPrices[h.ticker] = h.currentPrice;
+prevNames[h.ticker] = h.name;
+});
+
+const map = {};
+const ordered = state.trades
+.map((t, idx) => ({ t, idx }))
+.sort((a, b) => a.t.date.localeCompare(b.t.date) || a.idx - b.idx)
+.map(x => x.t);
+
+ordered.forEach(t => {
+const ticker = t.ticker;
+if (!map[ticker]) {
+map[ticker] = {
+ticker,
+name: t.name || prevNames[ticker] || KNOWN_NAMES[ticker] || ticker,
+shares: 0,
+currentPrice: prevPrices[ticker] || t.price,
+investedBs: 0,
+investedUsd: 0,
+investedUsdBcv: 0
+};
+}
+const h = map[ticker];
+if (t.type === 'BUY') {
+h.shares += Number(t.shares);
+h.investedBs += Number(t.totalBs);
+h.investedUsd += Number(t.totalUsd);
+const bcvFallback = Math.max(0.01, Number(state.macro?.bcv || 1));
+h.investedUsdBcv += Number(t.totalUsdBcv || (t.rateBcv ? Number(t.totalBs) / Number(t.rateBcv) : Number(t.totalBs) / bcvFallback));
+if (!prevPrices[ticker]) h.currentPrice = Number(t.price);
+} else if (t.type === 'STOCK_DIV') {
+h.shares += Number(t.shares);
+} else if (t.type === 'SPLIT') {
+const f = Math.max(1, Number(t.price));
+h.shares = Number((h.shares * f).toFixed(4));
+} else if (t.type === 'REVERSE_SPLIT') {
+const f = Math.max(1, Number(t.price));
+h.shares = Number((h.shares / f).toFixed(4));
+} else {
+const sellRatio = h.shares > 0 ? Math.min(1, Number(t.shares) / h.shares) : 1;
+h.shares = Math.max(0, h.shares - Number(t.shares));
+h.investedBs = Math.max(0, h.investedBs * (1 - sellRatio));
+h.investedUsd = Math.max(0, h.investedUsd * (1 - sellRatio));
+h.investedUsdBcv = Math.max(0, h.investedUsdBcv * (1 - sellRatio));
+}
+});
+state.holdings = Object.values(map).filter(h => h.shares > 0);
+}
+
+function updateTradePreview() {
+const prev = document.getElementById('trade-preview');
+if (!prev) return;
+const type = document.getElementById('trade-type')?.value || 'BUY';
+const shares = Number(document.getElementById('trade-shares')?.value || 0);
+const price = Number(document.getElementById('trade-price')?.value || 0);
+if (shares <= 0 || price <= 0) {
+prev.textContent = 'Ingresa títulos y precio para ver el cálculo en Bs. y $.'; return; } const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE; const feeRaw = document.getElementById('trade-fee')?.value; const baseBs = shares * price; const fee = (feeRaw !== undefined && feeRaw !== '') ? Number(feeRaw) : Number((baseBs * feeRate).toFixed(2)); const totalBs = type === 'BUY' ? (baseBs + fee) : Math.max(0, baseBs - fee); const rateInp = Number(document.getElementById('trade-rate-parallel')?.value || 0); const rate = rateInp &gt; 0 ? rateInp : Math.max(0.01, Number(state.macro.parallel || 1)); const totalUsd = totalBs / rate; const tk = document.getElementById('trade-ticker')?.value; const { bidVol, askVol } = getTickerBidAsk(tk); let depthWarn = ''; if (type === 'BUY' && askVol &gt; 0 && shares &gt; askVol) { depthWarn =<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu orden ({fmtNum(askVol, 0)} tít.) — podrías barrer el libro y pagar más.</div>; } else if (type === 'SELL' && bidVol &gt; 0 && shares &gt; bidVol) { depthWarn =<div class="mt-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">⚠️ Tu venta ({fmtNum(bidVol, 0)} tít.) — podrías bajar el precio al ejecutar.</div>; } prev.innerHTML =<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400"><span>Monto Bruto: <strong class="text-slate-200">Bs. {fmtNum(fee, 2)}</strong></span></div><div class="mt-1 flex flex-wrap items-center justify-between gap-2"><span>Monto Neto Final ({fmtNum(totalBs, 2)}</strong></span><span class="font-bold text-[#10B981]">≈ {fmtNum(rate, 2)}/{depthWarn}`;
+}
+
+function resetTradeFormMode() {
+editingTradeId = null;
+document.getElementById('btn-submit-trade').textContent = 'Guardar Operación en Cartera';
+document.getElementById('btn-cancel-edit').classList.add('hidden');
+document.getElementById('trade-form').reset();
+document.getElementById('trade-date').value = getLocalTodayStr();
+const rateInp = document.getElementById('trade-rate-parallel');
+if (rateInp) { rateInp.value = state.macro.parallel ? Number(state.macro.parallel).toFixed(2) : ''; rateInp.required = false; }
+const hintEl = document.getElementById('trade-rate-hint');
+if (hintEl) { hintEl.textContent = 'Tasa de hoy en vivo'; hintEl.className = 'text-[10px] font-semibold text-sky-300'; }
+updateTradePreview();
+}
+
+function loadState() {
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed && parsed.macro && Array.isArray(parsed.holdings)) {
+return parsed;
+}
+}
+} catch (e) {}
+return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
 
 var sbClient = true;
 var sbUser = null;
 var sbToken = null;
 var sbRefreshToken = null;
-var sbAuthWarned = false;
+var SB_SESSION_KEY = 'corpinv_bvc_sb_session';
+
+function setAuthInlineMsg(text, type) {
+const box = document.getElementById('auth-inline-msg');
+if (!box) return;
+if (!text) { box.classList.add('hidden'); return; }
+box.classList.remove('hidden');
+if (type === 'error') {
+box.className = 'rounded-lg border border-rose-500/40 bg-rose-950/70 px-3 py-2 text-xs font-medium text-rose-200';
+} else if (type === 'info') {
+box.className = 'rounded-lg border border-sky-500/40 bg-sky-950/70 px-3 py-2 text-xs font-medium text-sky-200';
+} else {
+box.className = 'rounded-lg border border-emerald-500/40 bg-emerald-950/70 px-3 py-2 text-xs font-medium text-emerald-200';
+}
+box.textContent = text;
+}
+
+function getSbConfig() {
+try {
+const raw = localStorage.getItem(SB_CFG_KEY);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed.url && parsed.key) return parsed;
+}
+} catch (e) {}
+return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+}
+
+async function syncMarketRatesAndPrices(silent) {
+let updated = false;
+try {
+const res = await fetch('https://ve.dolarapi.com/v1/dolares');
+if (res.ok) {
+const list = await res.json();
+const oficial = list.find(x => x.fuente === 'oficial');
+const paralelo = list.find(x => x.fuente === 'paralelo');
+if (oficial && oficial.promedio > 0) { state.macro.bcv = Number(oficial.promedio); updated = true; }
+if (paralelo && paralelo.promedio > 0) { state.macro.parallel = Number(paralelo.promedio); updated = true; }
+}
+} catch (e) {}
+
+const cfg = getSbConfig();
+if (cfg.url && cfg.key) {
+try {
+let res = await fetch(${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol,sma20,history_20, { headers: { 'apikey': cfg.key } }); if (!res.ok) { res = await fetch(``${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol, {
+headers: { 'apikey': cfg.key }
+});
+}
+if (!res.ok) {
+res = await fetch(${cfg.url}/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares`, {
+headers: { 'apikey': cfg.key }
+});
+}
+if (res.ok) {
+const data = await res.json();
+if (Array.isArray(data) && data.length > 0) {
+state.marketPricesList = data.filter(r => r.ticker !== 'IBC' && Number(r.price_bs) > 0);
+data.forEach(row => {
+if (row.ticker === 'IBC' && Number(row.ibc) >= 1000) {
+state.macro.ibc = Number(row.ibc);
+const todaySnap = new Date().toISOString().slice(0, 10);
+const liveBsSnap = computePortfolio().totalCurrentBs;
+state.snapshots = state.snapshots.filter(s => s.date !== todaySnap);
+state.snapshots.push({ date: todaySnap, ibc: Number(row.ibc), portfolioBs: liveBsSnap });
+updated = true;
+} else {
+const h = state.holdings.find(x => x.ticker === row.ticker);
+if (h && Number(row.price_bs) > 0) {
+h.currentPrice = Number(row.price_bs);
+updated = true;
+}
+}
+});
+}
+}
+} catch (e) {}
+}
+
+if (Array.isArray(state.marketPricesList) && state.marketPricesList.length > 0) {
+if (!state.priceHistory || typeof state.priceHistory !== 'object') state.priceHistory = {};
+const tStr = getLocalTodayStr();
+state.marketPricesList.forEach(row => {
+const tk = String(row.ticker || '').toUpperCase().trim();
+const p = Number(row.price_bs || 0);
+if (!tk || p <= 0) return;
+if (!Array.isArray(state.priceHistory[tk])) state.priceHistory[tk] = [];
+const arr = state.priceHistory[tk];
+const idx = arr.findIndex(x => x.d === tStr);
+if (idx >= 0) arr[idx].p = p;
+else arr.push({ d: tStr, p });
+if (arr.length > 20) state.priceHistory[tk] = arr.slice(-20);
+});
+}
+
+if (updated) {
+saveState();
+renderAll();
+if (!silent) showToast('Tasas y precios de mercado sincronizados.');
+} else if (!silent) {
+showToast('No se pudieron obtener datos nuevos en este momento.', 'error');
+}
+}
+
+async function loadBvcNews(silent) {
+const listEl = document.getElementById('news-list');
+if (!listEl) return;
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key) {
+listEl.innerHTML = '<p class="py-4 text-center text-slate-400">Conecta Supabase para cargar noticias automáticas.</p>';
+return;
+}
+try {
+let res = await fetch(``${cfg.url}/rest/v1/bvc_news?select=title,summary,url,published_at&order=published_at.desc&limit=15, { headers: { 'apikey': cfg.key } }); if (!res.ok) { res = await fetch(latex
+{cfg.url}/rest/v1/bvc_news?select=title,url,published_at&order=published_at.desc&limit=15`, { headers: { 'apikey': cfg.key } }); } if (res.ok) { const rawItems = await res.json(); const navNoise = /^(mercado de valores|productos y servicios|inicio|hechos de inter[eé]s|ver todas|noticias|resumen|contacto|quienes somos|casas de bolsa|diario de la bolsa|descargas|emisoras|miembros|bolet[ií]n)
+
+/i;
+const items = Array.isArray(rawItems)
+? rawItems.filter(x => x && x.title && !navNoise.test(x.title.trim()) && x.title.trim().length > 16)
+: [];
+const fmtNewsDate = (d) => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+const detectTag = (t) => {
+const u = String(t || '').toUpperCase();
+if (/DIVIDEND/.test(u)) return ['Dividendo', 'bg-emerald-500/15 text-[#10B981]'];
+if (/ASAMBLEA|CONVOCATORIA/.test(u)) return ['Asamblea', 'bg-amber-500/15 text-amber-300'];
+if (/AUMENTO|CIRCULACI[ÓO]N|OFERTA P[ÚU]BLICA/.test(u)) return ['Capital / Acciones', 'bg-sky-500/15 text-sky-300'];
+if (/ESTADOS FINANCIEROS|TRIMESTRE|SEMESTRE|AUDITAD/.test(u)) return ['Estados Financieros', 'bg-indigo-500/15 text-indigo-300'];
+return ['Hecho de Interés', 'bg-slate-800 text-slate-300'];
+};
+if (items.length > 0) {
+listEl.innerHTML = items.map((n, idx) => {
+const [tagLabel, tagCls] = detectTag(n.title);
+const summaryHtml = n.summary
+? <p class="text-[11px] leading-relaxed text-slate-300"&gt;${n.summary}</p>:<p class="text-[11px] italic text-slate-400">Toca el enlace inferior para consultar el comunicado completo en el portal oficial de la BVC.</p>; return
+<details ${idx === 0 ? 'open' : ''} class="group rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 transition hover:border-[#2563EB]/40"&gt; &lt;summary class="cursor-pointer list-none space-y-1.5"&gt; &lt;div class="flex items-center justify-between gap-2"&gt; &lt;span class="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${tagCls}">${tagLabel}&lt;/span&gt; &lt;span class="shrink-0 text-[10px] text-slate-400"&gt;${fmtNewsDate(n.published_at)}</span>
+</div>
+<div class="flex items-start justify-between gap-2">
+<span class="font-bold text-white text-xs leading-snug">${n.title}&lt;/span&gt; &lt;span class="shrink-0 text-[10px] font-bold text-[#60A5FA] group-open:hidden"&gt;Ver resumen ▾&lt;/span&gt; &lt;span class="shrink-0 text-[10px] font-bold text-slate-400 hidden group-open:inline"&gt;Ocultar ▴&lt;/span&gt; &lt;/div&gt; &lt;/summary&gt; &lt;div class="mt-2.5 space-y-2 border-t border-slate-800/80 pt-2.5"&gt; ${summaryHtml}
+<a href="${n.url || 'https://www.bolsadecaracas.com/noticias/home/notificaciones-de-empresas-emisoras/'}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-bold text-[#60A5FA] hover:underline"&gt; Leer comunicado completo ↗ &lt;/a&gt; &lt;/div&gt; &lt;/details>;
+}).join('');
+if (!silent) showToast('Noticias BVC actualizadas.');
+return;
+}
+}
+} catch (e) {}
+listEl.innerHTML = '<p class="py-4 text-center text-slate-400">No hay comunicados recientes disponibles por ahora.</p>';
+}
+
 var _sbRealtimeClient = null;
 var _sbPortfolioChannel = null;
 var _sbRealtimeUserId = null;
 
-var state = (typeof loadState === 'function') ? loadState() : {};
-if (!state || !state.macro) {
-  state = (typeof DEFAULT_STATE !== 'undefined') ? JSON.parse(JSON.stringify(DEFAULT_STATE)) : {
-    macro: { bcv: 939.32, parallel: 1095.05, ibc: 9667.93 },
-    holdings: [],
-    trades: [],
-    dividends: [],
-    snapshots: [],
-    calendarNotes: {},
-    targetWeights: {},
-    marketPricesList: [],
-    priceHistory: {}
-  };
-}
-if (Array.isArray(state.trades) && state.trades.length > 0 && typeof recomputeHoldingsFromTrades === 'function') {
-  recomputeHoldingsFromTrades();
-}
+function subscribePortfolioRealtime() {
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key || !sbUser || !sbUser.id || !sbToken) return;
+if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
+if (_sbPortfolioChannel && _sbRealtimeUserId === sbUser.id) return;
 
-var charts = { ibcHome: null, contrast: null, projection: null, comparacion: null, divisasGuia: null, vsStocks: null, marketSectors: null };
-var editingTradeId = null;
-var tradeFilterTicker = null;
-var cachedHistParalelo = null;
-var cachedHistBcv = null;
-var homeChartRangeMonths = 8;
-var homeChartStepOffset = 0;
-
-function getLocalTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+try {
+if (_sbPortfolioChannel && _sbRealtimeClient) {
+_sbRealtimeClient.removeChannel(_sbPortfolioChannel);
+_sbPortfolioChannel = null;
 }
-
-function fmtNum(n, dec) {
-  const d = dec === undefined ? 2 : dec;
-  return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+_sbRealtimeClient = window.supabase.createClient(cfg.url, cfg.key, {
+global: { headers: { Authorization: Bearer ${sbToken}} }, realtime: { params: { eventsPerSecond: 10 } } }); if (_sbRealtimeClient.realtime && typeof _sbRealtimeClient.realtime.setAuth === 'function') { _sbRealtimeClient.realtime.setAuth(sbToken); } _sbRealtimeUserId = sbUser.id; _sbPortfolioChannel = _sbRealtimeClient .channel(portfolios-sync-${sbUser.id})
+.on(
+'postgres_changes',
+{
+event: '*',
+schema: 'public',
+table: 'portfolios',
+filter: user_id=eq.${sbUser.id}`
+},
+async () => {
+if (typeof isUserActivelyEditing === 'function' && isUserActivelyEditing()) return;
+await pullFromCloud(true);
+}
+)
+.subscribe();
+} catch (e) {}
 }
 
-function showToast(msg, type) {
-  const container = document.getElementById('toast-container');
-  if (!container) return;
-  const el = document.createElement('div');
-  const colors = type === 'error'
-    ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
-    : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
-  el.className = `rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur transition-opacity ${colors}`;
-  el.textContent = msg;
-  container.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 300);
-  }, 2800);
+function initSupabase() {
+const cfg = getSbConfig();
+document.getElementById('sb-url').value = cfg.url || '';
+document.getElementById('sb-key').value = cfg.key || '';
+sbClient = Boolean(cfg.url && cfg.key);
+try {
+if (window.location.hash && window.location.hash.includes('access_token=')) {
+const hashParams = new URLSearchParams(window.location.hash.slice(1));
+const hType = hashParams.get('type');
+const hToken = hashParams.get('access_token');
+const hRefresh = hashParams.get('refresh_token');
+if (hType === 'recovery' && hToken) {
+window._sbRecoveryToken = hToken;
+window._sbRecoveryRefresh = hRefresh || null;
+try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+setTimeout(() => openRecoveryModeUI(), 150);
+}
+}
+} catch (e) {}
+try {
+const sess = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null');
+if (sess && sess.user && sess.access_token) {
+sbUser = sess.user;
+sbToken = sess.access_token;
+sbRefreshToken = sess.refresh_token || null;
+updateAuthUI();
+(async () => {
+if (sbRefreshToken) await refreshSbSession();
+subscribePortfolioRealtime();
+await pullFromCloud(true);
+await loadUserSubscription();
+})();
+}
+} catch (e) {}
 }
 
-function showConfirm(title, message, onConfirm) {
-  const modal = document.getElementById('confirm-modal');
-  if (!modal) { if (onConfirm) onConfirm(); return; }
-  document.getElementById('confirm-title').textContent = title;
-  document.getElementById('confirm-message').textContent = message;
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  const cleanup = () => {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  };
-  document.getElementById('confirm-cancel').onclick = cleanup;
-  document.getElementById('confirm-accept').onclick = () => {
-    cleanup();
-    if (onConfirm) onConfirm();
-  };
+var MERCHANT_WALLET_BEP20 = '0x9dE518896327A7f98756731e8113768175148F6D';
+var USDT_BEP20_CONTRACT = '0x55d398326f99059fF775485246999027B3197955';
+var PRO_PLANS = {
+quarterly: { code: 'quarterly', label: 'Trimestral (90 días)', usdt: '1.50', days: 90, weiHex: '14d1120d7b160000' },
+semiannual: { code: 'semiannual', label: 'Semestral (180 días)', usdt: '2.70', days: 180, weiHex: '25782c61b4f40000' },
+annual: { code: 'annual', label: 'Anual (365 días)', usdt: '4.50', days: 365, weiHex: '3e73362f00480000' }
+};
+var selectedProPlan = 'annual';
+var userSubState = { status: 'trial_pending', plan: 'trial', trialEndsAt: null, proEndsAt: null };
+
+function isProActive() {
+if (!sbUser) return true;
+if (userSubState.status === 'trial_pending') return true;
+const now = Date.now();
+if (userSubState.proEndsAt && new Date(userSubState.proEndsAt).getTime() > now) return true;
+if (userSubState.trialEndsAt && new Date(userSubState.trialEndsAt).getTime() > now) return true;
+return false;
 }
 
-function setAuthTab(mode) {
-  const isSignup = mode === 'signup';
-  const signBtn = document.getElementById('btn-auth-tab-signin');
-  const upBtn = document.getElementById('btn-auth-tab-signup');
-  const logBox = document.getElementById('auth-logged-out-box');
-  const upBox = document.getElementById('auth-signup-box');
-  const recBox = document.getElementById('auth-recovery-box');
-  if (recBox) recBox.classList.add('hidden');
-  if (logBox) logBox.classList.toggle('hidden', isSignup);
-  if (upBox) upBox.classList.toggle('hidden', !isSignup);
-  if (signBtn) {
-    signBtn.className = !isSignup
-      ? 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition'
-      : 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition';
-  }
-  if (upBtn) {
-    upBtn.className = isSignup
-      ? 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition'
-      : 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition';
-  }
+function updateSubscriptionUI() {
+const badge = document.getElementById('lbl-pro-badge');
+const desc = document.getElementById('pro-modal-status-desc');
+const vs2Lock = document.getElementById('vs2-pro-lock');
+const vsmLock = document.getElementById('vsm-pro-lock');
+const hmLock = document.getElementById('cierre-heatmap-pro-lock');
+const now = Date.now();
+if (!sbUser) {
+if (badge) badge.textContent = '30d Gratis al entrar';
+if (desc) desc.textContent = 'Inicia sesión para activar tus 30 días gratis PRO o vincular tu suscripción.';
+if (vs2Lock) vs2Lock.classList.add('hidden');
+if (vsmLock) vsmLock.classList.add('hidden');
+if (hmLock) hmLock.classList.add('hidden');
+return;
+}
+const proMs = userSubState.proEndsAt ? new Date(userSubState.proEndsAt).getTime() : 0;
+const trialMs = userSubState.trialEndsAt ? new Date(userSubState.trialEndsAt).getTime() : 0;
+if (proMs > now) {
+const dLeft = Math.ceil((proMs - now) / 86400000);
+const isVita = dLeft >= 3650;
+if (badge) badge.textContent = isVita ? 'PRO · VITA' : PRO ·${dLeft}d; if (desc) desc.textContent = isVita ? 'Plan PRO Vitalicio activo (VITA).' :Plan PRO activo hasta latex
+{new Date(proMs).toLocaleDateString('es-VE')}.`; if (vs2Lock) vs2Lock.classList.add('hidden'); if (vsmLock) vsmLock.classList.add('hidden'); if (hmLock) hmLock.classList.add('hidden'); } else if (trialMs &gt; now || userSubState.status === 'trial_pending') { const dLeft = trialMs &gt; now ? Math.ceil((trialMs - now) / 86400000) : 30; if (badge) badge.textContent = `Prueba PRO · 
+
+{dLeft}d; if (desc) desc.textContent =Estás en tu mes de prueba gratis PRO (${dLeft} días restantes).;
+if (vs2Lock) vs2Lock.classList.add('hidden');
+if (vsmLock) vsmLock.classList.add('hidden');
+if (hmLock) hmLock.classList.add('hidden');
+} else {
+if (badge) badge.textContent = 'Plan Free · Hazte PRO';
+if (desc) desc.textContent = 'Tu mes de prueba terminó. Estás en Plan Free (límites activos). Pásate a PRO en 3 segundos.';
+if (vs2Lock) vs2Lock.classList.remove('hidden');
+if (vsmLock) vsmLock.classList.remove('hidden');
+if (hmLock) hmLock.classList.remove('hidden');
+}
+if (typeof updatePushBellUI === 'function') updatePushBellUI();
 }
 
-function openAuthModal(mode) {
-  const modal = document.getElementById('auth-modal');
-  if (!modal) return;
-  if (mode === 'signup' || mode === 'signin') setAuthTab(mode);
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  if (window.lucide) lucide.createIcons();
+async function loadUserSubscription() {
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key || !sbUser || !sbToken) {
+userSubState = { status: 'guest', plan: 'free', trialEndsAt: null, proEndsAt: null };
+updateSubscriptionUI();
+return;
+}
+try {
+const res = await fetch(``${cfg.url}/rest/v1/user_subscriptions?user_id=eq.latex
+{sbUser.id}&select=plan,trial_ends_at,pro_ends_at`, { headers: { 'apikey': cfg.key, 'Authorization': `Bearer 
+
+{sbToken}` }
+});
+if (res.status === 404) {
+userSubState = { status: 'trial_pending', plan: 'trial', trialEndsAt: null, proEndsAt: null };
+updateSubscriptionUI();
+return;
+}
+if (res.ok) {
+const rows = await res.json();
+if (Array.isArray(rows) && rows[0]) {
+userSubState = {
+status: 'loaded',
+plan: rows[0].plan || 'trial',
+trialEndsAt: rows[0].trial_ends_at || null,
+proEndsAt: rows[0].pro_ends_at || null
+};
+} else {
+userSubState = { status: 'loaded', plan: 'free', trialEndsAt: null, proEndsAt: null };
+}
+}
+} catch (e) {}
+updateSubscriptionUI();
 }
 
-function closeAuthModal() {
-  const modal = document.getElementById('auth-modal');
-  if (!modal) return;
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
+function openProModal(reason) {
+const modal = document.getElementById('pro-modal');
+if (!modal) return;
+updateSubscriptionUI();
+if (reason) {
+const desc = document.getElementById('pro-modal-status-desc');
+if (desc) desc.textContent = reason;
+}
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+if (window.lucide) lucide.createIcons();
 }
 
-function openRecoveryModeUI() {
-  openAuthModal('signin');
-  document.getElementById('auth-logged-out-box')?.classList.add('hidden');
-  document.getElementById('auth-signup-box')?.classList.add('hidden');
-  document.getElementById('auth-recovery-box')?.classList.remove('hidden');
+function closeProModal() {
+const modal = document.getElementById('pro-modal');
+if (!modal) return;
+modal.classList.add('hidden');
+modal.classList.remove('flex');
 }
-
-window.openAuthModal = openAuthModal;
-window.closeAuthModal = closeAuthModal;
-window.openRecoveryModeUI = openRecoveryModeUI;
 
 function syncAuthLandingVisibility() {
-  const landing = document.getElementById('public-landing');
-  const shell = document.getElementById('app-shell');
-  const isLoggedIn = Boolean(sbUser);
-  const wasHidden = shell ? shell.classList.contains('hidden') : false;
-  if (landing) landing.classList.toggle('hidden', isLoggedIn);
-  if (shell) {
-    shell.classList.toggle('hidden', !isLoggedIn);
-    shell.classList.toggle('flex', isLoggedIn);
-  }
-  if (isLoggedIn && wasHidden) {
-    requestAnimationFrame(() => {
-      window.dispatchEvent(new Event('resize'));
-      if (typeof renderAll === 'function') renderAll();
-    });
-  }
+const landing = document.getElementById('public-landing');
+const shell = document.getElementById('app-shell');
+const isLoggedIn = Boolean(sbUser);
+const wasHidden = shell ? shell.classList.contains('hidden') : false;
+if (landing) landing.classList.toggle('hidden', isLoggedIn);
+if (shell) {
+shell.classList.toggle('hidden', !isLoggedIn);
+shell.classList.toggle('flex', isLoggedIn);
+}
+if (isLoggedIn && wasHidden) {
+requestAnimationFrame(() => {
+window.dispatchEvent(new Event('resize'));
+if (typeof renderAll === 'function') renderAll();
+});
+}
 }
 
 function updateAuthUI() {
-  syncAuthLandingVisibility();
-  const lbl = document.getElementById('lbl-auth-btn');
-  const lblMob = document.getElementById('lbl-auth-btn-mobile');
-  const loggedOut = document.getElementById('auth-logged-out-box');
-  const loggedIn = document.getElementById('auth-logged-in-box');
-  const emailEl = document.getElementById('auth-user-email');
-  if (sbUser) {
-    const shortName = (sbUser.user_metadata && (sbUser.user_metadata.username || sbUser.user_metadata.full_name)) || (sbUser.email || 'Usuario').split('@')[0];
-    if (lbl) lbl.textContent = shortName;
-    if (lblMob) lblMob.textContent = shortName;
-    if (loggedOut) loggedOut.classList.add('hidden');
-    if (loggedIn) loggedIn.classList.remove('hidden');
-    if (emailEl) emailEl.textContent = sbUser.email || '';
-  } else {
-    if (lbl) lbl.textContent = 'Iniciar Sesión';
-    if (lblMob) lblMob.textContent = 'Entrar';
-    if (loggedOut) loggedOut.classList.remove('hidden');
-    if (loggedIn) loggedIn.classList.add('hidden');
-    if (emailEl) emailEl.textContent = '';
-  }
-  if (sbUser && typeof subscribePortfolioRealtime === 'function') subscribePortfolioRealtime();
-  if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
+syncAuthLandingVisibility();
+const lbl = document.getElementById('lbl-auth-btn');
+const lblMob = document.getElementById('lbl-auth-btn-mobile');
+const loggedOut = document.getElementById('auth-logged-out-box');
+const loggedIn = document.getElementById('auth-logged-in-box');
+const emailEl = document.getElementById('auth-user-email');
+if (sbUser) {
+const shortName = (sbUser.user_metadata && (sbUser.user_metadata.username || sbUser.user_metadata.full_name)) || (sbUser.email || 'Usuario').split('@')[0];
+lbl.textContent = shortName;
+if (lblMob) lblMob.textContent = shortName;
+loggedOut.classList.add('hidden');
+loggedIn.classList.remove('hidden');
+emailEl.textContent = sbUser.email;
+} else {
+lbl.textContent = 'Iniciar Sesión';
+if (lblMob) lblMob.textContent = 'Entrar';
+loggedOut.classList.remove('hidden');
+loggedIn.classList.add('hidden');
+emailEl.textContent = '';
+}
+if (sbUser && typeof subscribePortfolioRealtime === 'function') subscribePortfolioRealtime();
+if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
+}
+
+var sbAuthWarned = false;
+async function refreshSbSession() {
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key || !sbRefreshToken) return false;
+try {
+const res = await fetch(${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+method: 'POST',
+headers: { 'apikey': cfg.key, 'Content-Type': 'application/json' },
+body: JSON.stringify({ refresh_token: sbRefreshToken })
+});
+if (!res.ok) return false;
+const data = await res.json();
+if (data && data.access_token) {
+sbToken = data.access_token;
+sbRefreshToken = data.refresh_token || sbRefreshToken;
+sbUser = data.user || sbUser;
+sbAuthWarned = false;
+try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify({ user: sbUser, access_token: sbToken, refresh_token: sbRefreshToken })); } catch (e) {}
+return true;
+}
+} catch (e) {}
+return false;
+}
+
+async function pushToCloud(force) {
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+const hasNotes = state.calendarNotes && Object.keys(state.calendarNotes).length > 0;
+if (!force && !hasNotes && (!state.holdings || state.holdings.length === 0) && (!state.trades || state.trades.length === 0)) return;
+const doPost = () => fetch(``${cfg.url}/rest/v1/portfolios?on_conflict=user_id, { method: 'POST', headers: { 'apikey': cfg.key, 'Authorization':Bearer ${sbToken},
+'Content-Type': 'application/json',
+'Prefer': 'resolution=merge-duplicates'
+},
+body: JSON.stringify({
+user_id: sbUser.id,
+data: state,
+updated_at: new Date().toISOString()
+})
+});
+try {
+let res = await doPost();
+if (res.status === 401) {
+const refreshed = await refreshSbSession();
+if (refreshed) res = await doPost();
+else if (!sbAuthWarned) {
+sbAuthWarned = true;
+showToast('Tu sesión en la nube expiró. Haz clic en tu usuario y vuelve a iniciar sesión para sincronizar.', 'error');
+}
+}
+if (!res.ok && force) {
+showToast('No se pudo guardar el cambio del calendario en la nube (revisa tu sesión).', 'error');
+}
+} catch (e) {
+if (force) showToast('Error de conexión al subir el calendario a la nube.', 'error');
+}
+}
+
+async function pullFromCloud(silent) {
+const cfg = getSbConfig();
+if (!cfg.url || !cfg.key || !sbUser || !sbToken) return;
+const doGet = () => fetch(``${cfg.url}/rest/v1/portfolios?user_id=eq.latex
+{encodeURIComponent(sbUser.id)}&select=data`, { headers: { 'apikey': cfg.key, 'Authorization': `Bearer 
+
+{sbToken}` }
+});
+try {
+let res = await doGet();
+if (res.status === 401) {
+const refreshed = await refreshSbSession();
+if (refreshed) res = await doGet();
+else if (!sbAuthWarned) {
+sbAuthWarned = true;
+showToast('Tu sesión en la nube expiró. Vuelve a iniciar sesión para sincronizar entre dispositivos.', 'error');
+}
+}
+if (res.ok) {
+const rows = await res.json();
+if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
+const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? { ...state.calendarNotes } : {};
+const localCalTs = Number(state?.calendarUpdatedAt || 0);
+const cloudData = rows[0].data;
+const cloudCalNotes = (cloudData.calendarNotes && typeof cloudData.calendarNotes === 'object') ? { ...cloudData.calendarNotes } : {};
+const cloudCalTs = Number(cloudData?.calendarUpdatedAt || 0);
+
+state = cloudData;
+let needPushNewerLocalCal = false;
+
+if (localCalTs > 0 && cloudCalTs > 0) {
+if (localCalTs > cloudCalTs) {
+state.calendarNotes = localCalNotes;
+state.calendarUpdatedAt = localCalTs;
+needPushNewerLocalCal = true;
+} else {
+state.calendarNotes = cloudCalNotes;
+state.calendarUpdatedAt = cloudCalTs;
+}
+} else if (localCalTs > 0 && cloudCalTs === 0) {
+state.calendarNotes = localCalNotes;
+state.calendarUpdatedAt = localCalTs;
+needPushNewerLocalCal = true;
+} else {
+state.calendarNotes = cloudCalNotes;
+if (cloudCalTs > 0) state.calendarUpdatedAt = cloudCalTs;
+}
+
+if (needPushNewerLocalCal) {
+await pushToCloud(true);
+}
+if (Array.isArray(state.trades) && state.trades.length > 0) {
+recomputeHoldingsFromTrades();
+}
+try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+if (typeof renderAll === 'function') renderAll();
+if (typeof renderSidebarCalendar === 'function') renderSidebarCalendar();
+if (typeof renderTodayCalendarBanner === 'function') renderTodayCalendarBanner();
+if (!silent) showToast('Cartera y calendario sincronizados con la nube.');
+}
+}
+} catch (e) {}
+}
+
+window.addEventListener('focus', () => {
+if (sbUser && sbToken && typeof isUserActivelyEditing === 'function' && !isUserActivelyEditing()) {
+pullFromCloud(true);
+}
+});
+
+document.addEventListener('visibilitychange', () => {
+if (document.visibilityState === 'visible' && sbUser && sbToken && !isUserActivelyEditing()) {
+pullFromCloud(true);
+}
+});
+
+function saveState() {
+try {
+if (state && typeof state === 'object') {
+state.stateUpdatedAt = Date.now();
+}
+localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+} catch (e) {}
+pushToCloud();
+}
+
+function showToast(msg, type) {
+const container = document.getElementById('toast-container');
+const el = document.createElement('div');
+const colors = type === 'error'
+? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+el.className = rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg backdrop-blur transition-opacity ${colors}`;
+el.textContent = msg;
+container.appendChild(el);
+setTimeout(() => {
+el.style.opacity = '0';
+setTimeout(() => el.remove(), 300);
+}, 2800);
+}
+
+function showConfirm(title, message, onConfirm) {
+const modal = document.getElementById('confirm-modal');
+document.getElementById('confirm-title').textContent = title;
+document.getElementById('confirm-message').textContent = message;
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+const cleanup = () => {
+modal.classList.add('hidden');
+modal.classList.remove('flex');
+};
+document.getElementById('confirm-cancel').onclick = cleanup;
+document.getElementById('confirm-accept').onclick = () => {
+cleanup();
+onConfirm();
+};
+}
+
+function fmtNum(n, dec = 2) {
+return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
 var TAB_HEADERS = {
-  resumen: ['Resumen & Asesor', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'],
-  inversion: ['Inversión & Órdenes', 'Registro de compras/ventas, comisiones, conversor e inflación a 6 meses.'],
-  proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
-  noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
-  cierre: ['Mercado Vivo & Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.'],
-  perfil: ['Mi Perfil & Referidos', 'Tu cuenta, estadísticas de cartera, perfil de inversionista y premios por referidos.']
+resumen: ['Resumen & Asesor', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'], inversion: ['Inversión & Órdenes', 'Registro de compras/ventas, comisiones Mercosur, conversor e inflación a 6 meses.'], proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
+dividendos: ['Dividendos y Splits', 'Registro de dividendos en efectivo o acciones y eventos corporativos (splits).'],
+noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
+cierre: ['Mercado Vivo & Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.'],
+perfil: ['Mi Perfil & Referidos', 'Tu cuenta, estadísticas de cartera, perfil de inversionista y premios por referidos.']
 };
 
 function switchTab(tabName) {
-  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
-  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
-  const hInfo = TAB_HEADERS[tabName];
-  if (hInfo) {
-    const tEl = document.getElementById('header-section-title');
-    const dEl = document.getElementById('header-section-desc');
-    if (tEl) tEl.textContent = hInfo[0];
-    if (dEl) dEl.textContent = hInfo[1];
-  }
-  if (tabName === 'resumen') {
-    if (typeof renderIbcHomeChart === 'function') renderIbcHomeChart();
-    if (typeof renderContrastChart === 'function') renderContrastChart();
-  }
-  if (tabName === 'proyeccion') {
-    if (typeof renderProjection === 'function') renderProjection();
-    if (typeof renderGoalSimulator === 'function') renderGoalSimulator();
-  }
-  if (tabName === 'cierre' && typeof renderCierreBvc === 'function') renderCierreBvc();
-  if (tabName === 'perfil') {
-    if (typeof renderPerfilTab === 'function') renderPerfilTab();
-    if (typeof syncReferralProfile === 'function') syncReferralProfile();
-  }
+document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== tab-${tabName}`));
+const hInfo = TAB_HEADERS[tabName];
+if (hInfo) {
+const tEl = document.getElementById('header-section-title');
+const dEl = document.getElementById('header-section-desc');
+if (tEl) tEl.textContent = hInfo[0];
+if (dEl) dEl.textContent = hInfo[1];
+}
+if (tabName === 'resumen') { renderIbcHomeChart(); renderContrastChart(); }
+if (tabName === 'proyeccion') renderProjection();
+if (tabName === 'cierre') renderCierreBvc();
+if (tabName === 'perfil') { renderPerfilTab(); syncReferralProfile(); }
 }
 
 function openModeModal(canClose) {
-  const modal = document.getElementById('mode-modal');
-  if (!modal) return;
-  document.getElementById('btn-close-mode')?.classList.toggle('hidden', !canClose);
-  const dcaInp = document.getElementById('input-dca-amount');
-  if (dcaInp) dcaInp.value = (state.mode === 'DCA' && state.dcaAmount) ? state.dcaAmount : '';
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  if (window.lucide) lucide.createIcons();
+const modal = document.getElementById('mode-modal');
+document.getElementById('btn-close-mode').classList.toggle('hidden', !canClose);
+document.getElementById('input-dca-amount').value = (state.mode === 'DCA' && state.dcaAmount) ? state.dcaAmount : '';
+modal.classList.remove('hidden');
+modal.classList.add('flex');
+if (window.lucide) lucide.createIcons();
 }
 
 function closeModeModal() {
-  const modal = document.getElementById('mode-modal');
-  if (!modal) return;
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
+const modal = document.getElementById('mode-modal');
+modal.classList.add('hidden');
+modal.classList.remove('flex');
 }
 
-function renderPortfolioNameBox() {
-  const disp = document.getElementById('portfolio-name-display');
-  const txt = document.getElementById('portfolio-name-text');
-  const form = document.getElementById('portfolio-name-form');
-  const inp = document.getElementById('portfolio-name-input');
-  const name = String((state && state.portfolioName) || '').trim();
-  if (name && !window._isEditingPortfolioName) {
-    if (txt) txt.textContent = name;
-    if (disp) disp.classList.remove('hidden');
-    if (form) form.classList.add('hidden');
-  } else {
-    if (disp) disp.classList.add('hidden');
-    if (form) form.classList.remove('hidden');
-    if (inp && document.activeElement !== inp) inp.value = name;
-  }
+function computePortfolio() {
+const bcv = Math.max(1, Number(state.macro.bcv));
+const parallel = Math.max(1, Number(state.macro.parallel));
+
+let totalCurrentBs = 0;
+let totalInvestedBs = 0;
+let totalInvestedUsd = 0;
+let totalInvestedUsdBcv = 0;
+
+const rows = state.holdings.map(h => {
+const valBs = Number(h.shares) * Number(h.currentPrice);
+const invBs = Number(h.investedBs || 0);
+const invUsd = Number(h.investedUsd || (invBs / parallel));
+const invUsdBcv = Number(h.investedUsdBcv || (invBs / bcv));
+totalCurrentBs += valBs;
+totalInvestedBs += invBs;
+totalInvestedUsd += invUsd;
+totalInvestedUsdBcv += invUsdBcv;
+const valUsdParallel = valBs / parallel;
+const returnPct = invUsd > 0 ? ((valUsdParallel - invUsd) / invUsd) * 100 : 0;
+return {
+...h,
+valBs,
+invBs,
+invUsd,
+valUsdBcv: valBs / bcv,
+valUsdParallel,
+returnPct
+};
+});
+
+rows.forEach(r => {
+r.weightPct = totalCurrentBs > 0 ? (r.valBs / totalCurrentBs) * 100 : 0;
+});
+
+const totalUsdBcv = totalCurrentBs / bcv;
+const totalUsdParallel = totalCurrentBs / parallel;
+const gainUsd = totalUsdParallel - totalInvestedUsd;
+const gainPct = totalInvestedUsd > 0 ? (gainUsd / totalInvestedUsd) * 100 : 0;
+const gainUsdBcv = totalUsdBcv - totalInvestedUsdBcv;
+
+return {
+rows,
+totalCurrentBs,
+totalInvestedBs,
+totalInvestedUsd,
+totalInvestedUsdBcv,
+totalUsdBcv,
+totalUsdParallel,
+gainUsd,
+gainUsdBcv,
+gainPct,
+gapPct: ((parallel - bcv) / bcv) * 100
+};
+}
+
+function getTargetWeightsMap(rows) {
+const n = rows.length;
+const equal = n > 0 ? 100 / n : 0;
+const custom = state.targetWeights || {};
+const hasCustom = rows.some(r => Number(custom[r.ticker]) > 0);
+const map = {};
+if (!hasCustom) {
+rows.forEach(r => { map[r.ticker] = equal; });
+return { map, isCustom: false };
+}
+let sum = 0;
+rows.forEach(r => { sum += Math.max(0, Number(custom[r.ticker] || 0)); });
+rows.forEach(r => {
+const raw = Math.max(0, Number(custom[r.ticker] || 0));
+map[r.ticker] = sum > 0 ? (raw / sum) * 100 : equal;
+});
+return { map, isCustom: true };
+}
+
+function renderTargetWeightsInputs(rows) {
+const box = document.getElementById('target-weights-inputs');
+const sumLbl = document.getElementById('weights-sum-lbl');
+if (!box) return;
+const { map } = getTargetWeightsMap(rows);
+box.innerHTML = '';
+rows.forEach(r => {
+const val = Number((map[r.ticker] || 0).toFixed(1));
+const row = document.createElement('div');
+row.className = 'flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5';
+row.innerHTML = &lt;span class="text-xs font-bold text-slate-200"&gt;${r.ticker}</span>
+<div class="flex items-center gap-1">
+<input type="number" step="0.5" min="0" max="100" data-weight-ticker="${r.ticker}" value="${val}" class="w-16 rounded bg-slate-800 px-1.5 py-0.5 text-right text-xs font-bold text-white focus:outline-none" />
+<span class="text-[11px] text-slate-400">%</span>
+</div>
+; box.appendChild(row); }); const updateSum = () =&gt; { let tot = 0; box.querySelectorAll('[data-weight-ticker]').forEach(inp =&gt; { tot += Number(inp.value || 0); }); if (sumLbl) { sumLbl.textContent =Total: ${fmtNum(tot, 1)}%;
+sumLbl.className = Math.abs(tot - 100) <= 0.5 ? 'text-[11px] font-bold text-emerald-300' : 'text-[11px] font-bold text-amber-300';
+}
+};
+box.querySelectorAll('[data-weight-ticker]').forEach(inp => inp.addEventListener('input', updateSum));
+updateSum();
+}
+
+function renderRebalanceThermometer(data) {
+const lbl = document.getElementById('rebalance-thermo-label');
+if (!lbl) return;
+if (!data || !data.rows || data.rows.length === 0) {
+lbl.textContent = 'Sin activos';
+return;
+}
+const { map: targetMap } = getTargetWeightsMap(data.rows);
+let maxOver = { ticker: '', diff: 0 };
+let maxUnder = { ticker: '', diff: 0 };
+let sumAbsDiff = 0;
+data.rows.forEach(r => {
+const tPct = targetMap[r.ticker] !== undefined ? targetMap[r.ticker] : (100 / data.rows.length);
+const diff = r.weightPct - tPct;
+sumAbsDiff += Math.abs(diff);
+if (diff > maxOver.diff) maxOver = { ticker: r.ticker, diff };
+if (diff < maxUnder.diff) maxUnder = { ticker: r.ticker, diff };
+});
+const balanceScore = Math.max(8, Math.min(100, Math.round(100 - sumAbsDiff * 1.5)));
+if (maxOver.diff <= 3 && Math.abs(maxUnder.diff) <= 3) {
+lbl.textContent = Balanceado (${balanceScore}%); lbl.className = 'font-bold text-[#10B981]'; } else { const parts = []; if (maxOver.ticker) parts.push(Sobreponderado en ${maxOver.ticker} (+${fmtNum(maxOver.diff, 1)}%)); if (maxUnder.ticker) parts.push(Subponderado en ${maxUnder.ticker} (${fmtNum(maxUnder.diff, 1)}%)); lbl.textContent =Desbalanceado · ${parts.join(' · ')};
+lbl.className = 'font-bold text-amber-300';
+}
+}
+
+function renderOpportunityAlerts(data) {
+const box = document.getElementById('opportunity-alerts-banner');
+if (!box) return;
+const rows = getNormalizedMarketRows();
+const myTickers = new Set((data?.rows || []).map(r => r.ticker));
+const dips = rows.filter(r => r.change_pct <= -5).sort((a, b) => a.change_pct - b.change_pct);
+if (dips.length === 0) {
+box.classList.add('hidden');
+return;
+}
+const chips = dips.slice(0, 6).map(r => {
+const mine = myTickers.has(r.ticker) ? ' ★ Tu cartera' : '';
+return <span class="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-slate-950/70 px-2 py-1 font-bold text-white"&gt;${r.ticker} <span class="text-rose-400">${fmtNum(r.change_pct, 2)}%&lt;/span&gt; (Bs. ${fmtNum(r.price_bs, 2)})${mine ? '&lt;span class="text-[#10B981]"&gt;' + mine + '&lt;/span&gt;' : ''}&lt;/span>;
+}).join(' ');
+box.innerHTML = <div class="font-extrabold text-amber-300 mb-1.5"&gt;🎯 Alerta de Oportunidad (-5% o más hoy):&lt;/div&gt;&lt;div class="flex flex-wrap gap-1.5"&gt;${chips}</div>`;
+box.classList.remove('hidden');
 }
 
 function renderAdvisor(data) {
-  const badge = document.getElementById('advisor-status-badge');
-  const msg = document.getElementById('advisor-message');
-  const thermo = document.getElementById('rebalance-thermo-label');
-  if (!badge || !msg) return;
-  const budgetUsd = Number(document.getElementById('advisor-budget-usd')?.value || 0);
-  const ratePar = Math.max(1, Number((state.macro && (state.macro.parallel || state.macro.bcv)) || 1));
+renderRebalanceThermometer(data);
+renderOpportunityAlerts(data);
+const badge = document.getElementById('advisor-status-badge');
+const msg = document.getElementById('advisor-message');
+const budgetUsd = Number(document.getElementById('advisor-budget-usd')?.value || 0);
+const ratePar = Math.max(1, Number(state.macro.parallel || state.macro.bcv || 1));
 
-  if (!data || !Array.isArray(data.rows) || data.rows.length === 0) {
-    badge.textContent = 'Esperando primera compra';
-    badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300';
-    msg.textContent = 'Añade tus acciones en Inversión & Órdenes para activar el análisis de balanceo.';
-    if (thermo) thermo.textContent = 'Sin activos';
-    return;
-  }
-
-  const { map: targetMap, isCustom } = (typeof getTargetWeightsMap === 'function')
-    ? getTargetWeightsMap(data.rows)
-    : { map: {}, isCustom: false };
-
-  const withDiff = data.rows.map((r) => {
-    const tPct = targetMap[r.ticker] !== undefined ? targetMap[r.ticker] : (100 / data.rows.length);
-    return { ...r, targetPct: tPct, diff: r.weightPct - tPct };
-  });
-
-  const mostOver = [...withDiff].sort((a, b) => b.diff - a.diff)[0];
-  const mostUnder = [...withDiff].sort((a, b) => a.diff - b.diff)[0];
-  const maxDev = Math.max(Math.abs(mostOver.diff), Math.abs(mostUnder.diff));
-  const isUnbalanced = maxDev > 3;
-
-  if (thermo) {
-    if (!isUnbalanced) {
-      thermo.textContent = 'Balanceado';
-      thermo.className = 'font-bold text-[#10B981]';
-    } else {
-      thermo.textContent = `Desbalanceado · Sobreponderado en ${mostOver.ticker} (+${fmtNum(mostOver.diff, 1)}%) · Subponderado en ${mostUnder.ticker} (${fmtNum(mostUnder.diff, 1)}%)`;
-      thermo.className = 'font-bold text-amber-300';
-    }
-  }
-
-  const tFrac = Math.min(0.95, Math.max(0.01, (mostUnder.targetPct || 0) / 100));
-  const rawNeedBs = tFrac < 1 ? Math.max(0, (tFrac * (data.totalCurrentBs || 0) - (mostUnder.valBs || 0)) / (1 - tFrac)) : 0;
-  const needShares = mostUnder.currentPrice > 0 ? Math.max(1, Math.round(rawNeedBs / mostUnder.currentPrice)) : 0;
-  const needCostBs = needShares * mostUnder.currentPrice * (1 + MERCOSUR_ENTRY_FEE);
-  const needCostUsd = needCostBs / ratePar;
-
-  let budgetHtml = '';
-  if (budgetUsd > 0) {
-    const netBs = budgetUsd * ratePar * (1 - MERCOSUR_ENTRY_FEE);
-    const estShares = mostUnder.currentPrice > 0 ? Math.floor(netBs / mostUnder.currentPrice) : 0;
-    budgetHtml = ` Con tus <strong>$${fmtNum(budgetUsd, 2)}</strong> alcanzaría para aprox. <strong>${estShares} títulos de ${mostUnder.ticker}</strong> (Bs. ${fmtNum(mostUnder.currentPrice, 2)}/tít.).`;
-  }
-
-  if (isUnbalanced) {
-    badge.textContent = 'Cartera Desbalanceada';
-    badge.className = 'rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
-    const modeLabel = isCustom ? 'pesos personalizados' : `objetivo equitativo: <strong>${fmtNum(100 / data.rows.length, 1)}%</strong> c/u`;
-    msg.innerHTML = `Tu cartera está desbalanceada (${modeLabel}). <strong>${mostOver.ticker}</strong> pesa <strong>${fmtNum(mostOver.weightPct, 1)}%</strong> (obj. ${fmtNum(mostOver.targetPct, 1)}%) y <strong>${mostUnder.ticker}</strong> está rezagada en <strong>${fmtNum(mostUnder.weightPct, 1)}%</strong> (obj. ${fmtNum(mostUnder.targetPct, 1)}%). Te faltan <strong>${needShares} títulos de ${mostUnder.ticker}</strong> para equilibrarla (~Bs. ${fmtNum(needCostBs, 2)} · ≈ $${fmtNum(needCostUsd, 2)} Par., incl. 4,74% comisión).${budgetHtml}`;
-  } else {
-    badge.textContent = 'Cartera Balanceada';
-    badge.className = 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-[#10B981]';
-    msg.innerHTML = `Tus ${data.rows.length} acciones están alineadas con tu objetivo (desviación máxima ${fmtNum(maxDev, 1)}%).${budgetHtml}`;
-  }
+if (data.rows.length === 0) {
+badge.textContent = 'Esperando primera compra';
+badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-bold text-slate-300';
+msg.textContent = Modalidad${state.mode === 'FREE' ? 'Inversión Libre' : (state.dcaAmount ? 'DCA ($' + state.dcaAmount + ')' : 'DCA')}: añade tu primera empresa en Inversión para activar el análisis de balanceo.;
+return;
 }
 
-function renderPoliList(data) {
-  const container = document.getElementById('poli-distribution-list');
-  if (!container) return;
-  if (!data || !data.rows || data.rows.length === 0) {
-    container.innerHTML = '<p class="py-10 text-center text-xs text-slate-500">Sin acciones registradas aún. Añade una en la pestaña Inversión.</p>';
-    return;
-  }
-  const { map: targetMap } = (typeof getTargetWeightsMap === 'function')
-    ? getTargetWeightsMap(data.rows)
-    : { map: {} };
-  container.innerHTML = '';
-  data.rows.forEach((r) => {
-    const isNeg = r.returnPct < 0;
-    const retColor = isNeg ? 'text-[#EF4444]' : 'text-[#10B981]';
-    const barColor = isNeg ? 'bg-[#EF4444]' : 'bg-[#10B981]';
-    const barWidth = Math.min(100, Math.max(4, r.weightPct));
-    const tPct = targetMap[r.ticker] !== undefined ? targetMap[r.ticker] : (100 / data.rows.length);
-    const diff = r.weightPct - tPct;
-    const rangeTag = diff > 3
-      ? '<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">Sobreponderado</span>'
-      : (diff < -3
-          ? '<span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">Subponderado</span>'
-          : '<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-[#10B981]">En rango</span>');
-    const logoHtml = (typeof getCompanyLogoHtml === 'function') ? getCompanyLogoHtml(r.ticker) : '';
-    const item = document.createElement('div');
-    item.className = 'space-y-1.5 cursor-pointer rounded-xl p-2 -mx-2 transition hover:bg-slate-800/50';
-    item.dataset.jumpTicker = r.ticker;
-    item.innerHTML = `
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5 min-w-0">
-          ${logoHtml}
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-sm font-bold text-white leading-tight">${r.ticker}</span>
-              ${rangeTag}
-            </div>
-            <div class="text-xs text-slate-400">${fmtNum(r.shares, 0)} títulos · $${fmtNum(r.valUsdParallel, 2)}</div>
-          </div>
-        </div>
-        <div class="text-right">
-          <div class="text-sm font-semibold text-slate-200">${fmtNum(r.weightPct, 1)}% <span class="text-[10px] font-normal text-slate-400">/ Obj ${fmtNum(tPct, 0)}%</span></div>
-          <div class="text-xs font-bold ${retColor}">${r.returnPct >= 0 ? '+' : ''}${fmtNum(r.returnPct, 2)}%</div>
-        </div>
-      </div>
-      <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90">
-        <div class="h-full rounded-full ${barColor}" style="width:${barWidth.toFixed(1)}%"></div>
-      </div>
-    `;
-    container.appendChild(item);
-  });
+if (data.rows.length === 1) {
+const only = data.rows[0];
+badge.textContent = '100% concentrado';
+badge.className = 'rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+const extra = budgetUsd > 0 ? con tus &lt;strong&gt;${fmtNum(budgetUsd, 2)}</strong> disponibles: ''; msg.innerHTML =Tienes <strong>100% de tu capital en {state.mode === 'FREE' ? 'Libre' : 'DCA'}</strong>, te aconsejo invertir${extra} en una segunda empresa de distinto sector (ej. &lt;strong&gt;MVZ.B&lt;/strong&gt;, &lt;strong&gt;RST.B&lt;/strong&gt; o &lt;strong&gt;BVCC&lt;/strong&gt;).;
+return;
 }
 
-function renderHoldingsTable(data) {
-  const tbody = document.getElementById('holdings-tbody');
-  if (!tbody) return;
-  if (!data || !data.rows || data.rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500">No hay acciones en tu cartera todavía.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = '';
-  data.rows.forEach((r) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td class="py-2.5 pr-2">
-        <div class="font-bold text-white">${r.ticker}</div>
-        <div class="text-[11px] text-slate-400">${r.name}</div>
-      </td>
-      <td class="py-2.5 text-right font-semibold text-white">${fmtNum(r.shares, 0)}</td>
-      <td class="py-2.5 text-right">
-        <input data-price-ticker="${r.ticker}" type="number" step="0.01" min="0.01" value="${r.currentPrice}" class="w-24 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
-      </td>
-      <td class="py-2.5 text-right text-slate-300">$${fmtNum(r.invUsd, 2)}</td>
-      <td class="py-2.5 text-right font-bold text-[#10B981]">${fmtNum(r.weightPct, 1)}%</td>
-      <td class="py-2.5 text-right space-x-1 whitespace-nowrap">
-        <button data-sell-ticker="${r.ticker}" type="button" class="rounded bg-amber-500/20 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/30">Vender</button>
-        <button data-del-holding="${r.ticker}" type="button" class="rounded bg-rose-500/20 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/30">Eliminar</button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
+const { map: targetMap, isCustom } = getTargetWeightsMap(data.rows);
+const withDiff = data.rows.map(r => {
+const tPct = targetMap[r.ticker] || 0;
+return { ...r, targetPct: tPct, diff: r.weightPct - tPct };
+});
+const mostOver = [...withDiff].sort((a, b) => b.diff - a.diff)[0];
+const mostUnder = [...withDiff].sort((a, b) => a.diff - b.diff)[0];
+const maxDeviation = Math.max(Math.abs(mostOver.diff), Math.abs(mostUnder.diff));
+const isUnbalanced = maxDeviation > 3;
+
+// Lo primero (fijo): cuántos títulos faltan exactamente para alcanzar el peso objetivo
+const tFrac = Math.min(0.95, Math.max(0.01, (mostUnder.targetPct || 0) / 100));
+const rawNeedBs = tFrac < 1 ? Math.max(0, (tFrac * (data.totalCurrentBs || 0) - (mostUnder.valBs || 0)) / (1 - tFrac)) : 0;
+const needShares = mostUnder.currentPrice > 0 ? Math.max(1, Math.round(rawNeedBs / mostUnder.currentPrice)) : 0;
+const needCostBs = needShares * mostUnder.currentPrice * (1 + MERCOSUR_ENTRY_FEE);
+const needCostUsd = needCostBs / ratePar;
+
+// Lo segundo: si y solo si colocan un monto en Capital disponible ($) let budgetHtml = ''; if (budgetUsd &gt; 0) { const netBs = budgetUsd * ratePar * (1 - MERCOSUR_ENTRY_FEE); const estShares = mostUnder.currentPrice &gt; 0 ? Math.floor(netBs / mostUnder.currentPrice) : 0; budgetHtml = Con tus <strong>{estShares} títulos de {fmtNum(mostUnder.currentPrice, 2)}/tít.).`;
 }
 
-function renderTradesTable() {
-  const tbody = document.getElementById('trades-tbody');
-  if (!tbody) return;
-  const trades = Array.isArray(state.trades) ? state.trades : [];
-  const filtered = tradeFilterTicker ? trades.filter((t) => t.ticker === tradeFilterTicker) : trades;
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-500">Sin operaciones registradas.</td></tr>';
-    return;
-  }
-  tbody.innerHTML = '';
-  [...filtered].reverse().forEach((t) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td class="py-2 text-slate-300">${t.date || ''}</td>
-      <td class="py-2 font-bold text-slate-200">${t.type || 'BUY'}</td>
-      <td class="py-2 font-bold text-white">${t.ticker || ''}</td>
-      <td class="py-2 text-right text-slate-200">${fmtNum(t.shares, 0)}</td>
-      <td class="py-2 text-right text-slate-300">${fmtNum(t.price, 2)}</td>
-      <td class="py-2 text-right font-medium text-white">$${fmtNum(t.totalUsd, 2)}</td>
-      <td class="py-2 text-right whitespace-nowrap">
-        <button data-del-trade="${t.id}" type="button" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/30">×</button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
+if (isUnbalanced) {
+badge.textContent = 'Cartera Desbalanceada';
+badge.className = 'rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+const modeLabel = isCustom ? 'pesos personalizados' : objetivo equitativo: &lt;strong&gt;${fmtNum(100 / data.rows.length, 1)}%</strong> c/u; msg.innerHTML =Tu cartera está desbalanceada (${modeLabel}). &lt;strong&gt;${mostOver.ticker}</strong> pesa <strong>${fmtNum(mostOver.weightPct, 1)}%&lt;/strong&gt; (obj. ${fmtNum(mostOver.targetPct, 1)}%) y <strong>${mostUnder.ticker}&lt;/strong&gt; está rezagada en &lt;strong&gt;${fmtNum(mostUnder.weightPct, 1)}%</strong> (obj. ${fmtNum(mostUnder.targetPct, 1)}%). Te faltan &lt;strong&gt;${needShares} títulos de ${mostUnder.ticker}&lt;/strong&gt; para equilibrarla (~Bs. ${fmtNum(needCostBs, 2)} · ≈ ${fmtNum(needCostUsd, 2)} Par., incl. 4,74% Mercosur).${budgetHtml}; } else { badge.textContent = 'Cartera Balanceada'; badge.className = 'rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-[#10B981]'; msg.innerHTML =Tus ${data.rows.length} acciones están alineadas con tu objetivo (desviación máxima ${fmtNum(maxDeviation, 1)}%).${budgetHtml};
 }
-
-function renderMarketTicker() {
-  const track = document.getElementById('bvc-ticker-track');
-  if (!track || typeof getNormalizedMarketRows !== 'function') return;
-  const rows = getNormalizedMarketRows();
-  if (!rows.length) return;
-  const itemsHtml = rows.map((r) => {
-    const chg = r.change_pct;
-    const cls = chg > 0 ? 'text-[#10B981]' : (chg < 0 ? 'text-rose-400' : 'text-slate-400');
-    const sign = chg > 0 ? '+' : '';
-    return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap"><strong class="text-white">${r.ticker}</strong><span>Bs. ${fmtNum(r.price_bs, 2)}</span><span class="${cls}">${sign}${fmtNum(chg, 2)}%</span></span>`;
-  }).join('');
-  track.innerHTML = itemsHtml + itemsHtml;
 }
 
 function renderAll() {
-  renderPortfolioNameBox();
-  if (!state.macro) state.macro = { bcv: 939.32, parallel: 1095.05, ibc: 9667.93 };
-  if (Number(state.macro.ibc) < 1000) state.macro.ibc = 9667.93;
-  const data = (typeof computePortfolio === 'function')
-    ? computePortfolio()
-    : { rows: [], totalCurrentBs: 0, totalInvestedBs: 0, totalInvestedUsd: 0, totalInvestedUsdBcv: 0, totalUsdBcv: 0, totalUsdParallel: 0, gainUsd: 0, gainUsdBcv: 0, gainPct: 0, gapPct: 0 };
+renderPortfolioNameBox();
+if (Number(state.macro.ibc) < 1000) state.macro.ibc = 9667.93;
+const data = computePortfolio();
+const bcv = Number(state.macro.bcv);
+const parallel = Number(state.macro.parallel);
 
-  const bcv = Number(state.macro.bcv || 1);
-  const parallel = Number(state.macro.parallel || bcv);
-
-  const inBcv = document.getElementById('input-bcv');
-  const inPar = document.getElementById('input-parallel');
-  const inIbc = document.getElementById('input-ibc');
-  const badgeGap = document.getElementById('badge-gap');
-  if (inBcv) inBcv.value = bcv.toFixed(2);
-  if (inPar) inPar.value = parallel.toFixed(2);
-  if (inIbc) inIbc.value = Number(state.macro.ibc).toFixed(2);
-  if (badgeGap) badgeGap.textContent = `Brecha: ${fmtNum(data.gapPct, 1)}%`;
-
-  const kInvUsd = document.getElementById('kpi-invested-usd');
-  const kInvBs = document.getElementById('kpi-invested-bs');
-  const kCurUsd = document.getElementById('kpi-current-usd');
-  const kCurBs = document.getElementById('kpi-current-bs');
-  const gainEl = document.getElementById('kpi-gain-usd');
-  const gainPctEl = document.getElementById('kpi-gain-pct');
-  const kCount = document.getElementById('kpi-count');
-  const badgeCnt = document.getElementById('badge-assets-count');
-
-  if (kInvUsd) kInvUsd.textContent = `$${fmtNum(data.totalInvestedUsd, 2)}`;
-  if (kInvBs) kInvBs.textContent = `Bs. ${fmtNum(data.totalInvestedBs, 2)} invertidos`;
-  if (kCurUsd) kCurUsd.textContent = `$${fmtNum(data.totalUsdParallel, 2)}`;
-  if (kCurBs) kCurBs.textContent = `Bs. ${fmtNum(data.totalCurrentBs, 2)} · BCV: $${fmtNum(data.totalUsdBcv, 2)}`;
-  if (gainEl) {
-    gainEl.textContent = `${data.gainUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(data.gainUsd), 2)}`;
-    gainEl.className = `mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
-  }
-  if (gainPctEl) gainPctEl.textContent = `${data.gainPct >= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% retorno real`;
-  if (kCount) kCount.textContent = `${data.rows.length} ${data.rows.length === 1 ? 'empresa' : 'empresas'}`;
-  if (badgeCnt) badgeCnt.textContent = `${data.rows.length} ${data.rows.length === 1 ? 'Activo' : 'Activos'}`;
-
-  renderAdvisor(data);
-  renderPoliList(data);
-  renderHoldingsTable(data);
-  renderTradesTable();
-  renderMarketTicker();
-  if (typeof renderProjection === 'function') renderProjection();
-  if (typeof renderVsStocks === 'function') renderVsStocks();
-  if (typeof renderVs2Stocks === 'function') renderVs2Stocks();
-  if (typeof renderVsMulti === 'function') renderVsMulti();
-  if (typeof renderCierreBvc === 'function') renderCierreBvc();
-  if (typeof refreshBreakevenAndAlerts === 'function') refreshBreakevenAndAlerts();
-  if (typeof renderGoalSimulator === 'function') renderGoalSimulator();
-  if (typeof runUxPolish === 'function') runUxPolish();
-  if (window.lucide) lucide.createIcons();
+const modeBtn = document.getElementById('btn-mode-badge');
+const modeLbl = modeBtn?.querySelector('.sidebar-label');
+if (state.mode === 'FREE') {
+if (modeLbl) modeLbl.textContent = 'Modo: Inversión Libre';
+modeBtn.className = 'sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-left text-[11px] font-bold text-sky-300 hover:bg-sky-500/20';
+} else {
+if (modeLbl) modeLbl.textContent = (state.mode === 'DCA' && state.dcaAmount) ? Modo: DCA (${state.dcaAmount})` : (state.mode === 'DCA' ? 'Modo: DCA' : 'Elegir Modalidad');
+modeBtn.className = 'sidebar-nav-btn flex w-full items-center gap-2.5 rounded-xl border border-[#2563EB]/30 bg-[#2563EB]/10 px-3 py-2 text-left text-[11px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/20';
 }
+
+document.getElementById('input-bcv').value = bcv.toFixed(2);
+document.getElementById('input-parallel').value = parallel.toFixed(2);
+document.getElementById('input-ibc').value = Number(state.macro.ibc).toFixed(2);
+document.getElementById('badge-gap').textContent = Brecha:${fmtNum(data.gapPct, 1)}%`;
+
+document.getElementById('kpi-invested-usd').textContent = ${fmtNum(data.totalInvestedUsd, 2)}; document.getElementById('kpi-invested-bs').textContent =A BCV: ${fmtNum(data.totalInvestedUsdBcv, 2)} · Bs. ${fmtNum(data.totalInvestedBs, 2)}`;
+
+document.getElementById('kpi-current-usd').textContent = ``${fmtNum(data.totalUsdParallel, 2)}; document.getElementById('kpi-current-bs').textContent =A BCV: {fmtNum(data.totalCurrentBs, 2)}`;
+
+const gainEl = document.getElementById('kpi-gain-usd');
+gainEl.textContent = ${data.gainUsd >= 0 ? '+' : '-'}${fmtNum(Math.abs(data.gainUsd), 2)};
+gainEl.className = mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight ${data.gainUsd >= 0 ? 'text-[#10B981]' : 'text-rose-400'}; const gainPctBcv = data.totalInvestedUsdBcv &gt; 0 ? (data.gainUsdBcv / data.totalInvestedUsdBcv) * 100 : 0; document.getElementById('kpi-gain-pct').textContent = ``${data.gainPct &gt;= 0 ? '+' : ''}${fmtNum(data.gainPct, 2)}% Par. · A BCV: ${data.gainUsdBcv &gt;= 0 ? '+' : '-'}${fmtNum(Math.abs(data.gainUsdBcv), 2)} (${gainPctBcv &gt;= 0 ? '+' : ''}${fmtNum(gainPctBcv, 2)}%)`;
+
+document.getElementById('kpi-count').textContent = ``${data.rows.length} {state.dcaAmount}/período` : 'Estrategia: DCA') : 'Elige una modalidad');
+
+document.getElementById('badge-assets-count').textContent = ${data.rows.length} ${data.rows.length === 1 ? 'Activo' : 'Activos'};
+
+renderAdvisor(data);
+renderPoliList(data);
+renderSectorChart(data);
+renderHeatmap(data);
+renderHoldingsTable(data);
+renderTradesTable();
+renderIbcHomeChart();
+renderContrastChart();
+renderOrderCalc();
+if (typeof renderProjection === 'function') renderProjection();
+if (typeof renderVsStocks === 'function') renderVsStocks();
+if (typeof renderVs2Stocks === 'function') renderVs2Stocks();
+if (typeof renderVsMulti === 'function') renderVsMulti();
+renderDividends();
+renderSidebarCalendar();
+renderMarketTicker();
+renderMarketMovers();
+renderMarketSectorsChart();
+if (typeof renderCierreBvc === 'function') renderCierreBvc();
+if (typeof refreshBreakevenAndAlerts === 'function') refreshBreakevenAndAlerts();
+if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
+if (typeof renderGoalSimulator === 'function') renderGoalSimulator();
+if (window.lucide) lucide.createIcons();
+}
+
+function renderDividends() {
+const totalDivBs = state.dividends.filter(d => d.mode !== 'SHARES').reduce((acc, d) => acc + Number(d.amountBs || 0), 0);
+const totalDivShares = state.dividends.filter(d => d.mode === 'SHARES').reduce((acc, d) => acc + Number(d.shares || 0), 0);
+const usdEq = totalDivBs / Number(state.macro.parallel);
+document.getElementById('dividends-summary').innerHTML = Efectivo cobrado: &lt;strong class="text-[#10B981]"&gt;Bs. ${fmtNum(totalDivBs, 2)}</strong> (~${fmtNum(usdEq, 2)}) · Acciones recibidas: &lt;strong class="text-sky-300"&gt;${totalDivShares} títulos</strong>.
+; const list = document.getElementById('dividends-list'); list.innerHTML = state.dividends.length === 0 ? '&lt;p class="text-slate-500"&gt;Aún no hay dividendos registrados.&lt;/p&gt;' : state.dividends.map(d =&gt; d.mode === 'SHARES' ?<div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
+<span><strong class="text-white">${d.ticker}&lt;/strong&gt; · ${d.date} (Acciones)</span>
+<span class="font-bold text-sky-300">+${d.shares} títulos&lt;/span&gt; &lt;/div>
+: <div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800"&gt; &lt;span&gt;&lt;strong class="text-white"&gt;${d.ticker}</strong> · ${d.date}&lt;/span&gt; &lt;span class="font-bold text-[#10B981]"&gt;+Bs. ${fmtNum(d.amountBs, 2)}</span>
+</div>`
+).join('');
+}
+
+// Sync Modal helpers
+
+function getTickerBidAsk(ticker) {
+const tk = String(ticker || '').toUpperCase().trim();
+const row = (state.marketPricesList || []).find(r => String(r.ticker || '').toUpperCase().trim() === tk);
+return {
+bidPrice: Number(row?.bid_price || 0),
+bidVol: Number(row?.bid_vol || 0),
+askPrice: Number(row?.ask_price || 0),
+askVol: Number(row?.ask_vol || 0)
+};
+}
+
+function renderTradeBidAskBar() {
+const bar = document.getElementById('trade-bid-ask-bar');
+if (!bar) return;
+const tk = document.getElementById('trade-ticker')?.value;
+const { bidPrice, bidVol, askPrice, askVol } = getTickerBidAsk(tk);
+if (bidPrice <= 0 && askPrice <= 0) {
+bar.classList.add('hidden');
+return;
+}
+bar.classList.remove('hidden');
+const bBtn = document.getElementById('btn-use-bid');
+const aBtn = document.getElementById('btn-use-ask');
+if (bBtn) {
+bBtn.disabled = bidPrice <= 0;
+bBtn.dataset.price = bidPrice > 0 ? String(bidPrice) : '';
+bBtn.textContent = bidPrice > 0 ? Bid (Compra): Bs.${fmtNum(bidPrice, 2)}latex
+{bidVol &gt; 0 ? ' (' + fmtNum(bidVol, 0) + ')' : ''}` : 'Bid: —'; } if (aBtn) { aBtn.disabled = askPrice &lt;= 0; aBtn.dataset.price = askPrice &gt; 0 ? String(askPrice) : ''; aBtn.textContent = askPrice &gt; 0 ? `Ask (Venta): Bs. 
+
+{fmtNum(askPrice, 2)}latex
+{askVol &gt; 0 ? ' (' + fmtNum(askVol, 0) + ')' : ''}` : 'Ask: —'; } const spBadge = document.getElementById('trade-spread-badge'); if (spBadge) { const sp = getSpreadInfo(bidPrice, askPrice); if (sp) { spBadge.className = `rounded-full px-2 py-0.5 text-[10px] font-bold 
+
+{sp.cls}; spBadge.textContent =Spread {sp.label}`;
+spBadge.classList.remove('hidden');
+} else {
+spBadge.classList.add('hidden');
+}
+}
+}
+
+function getNormalizedMarketRows() {
+const list = Array.isArray(state.marketPricesList) && state.marketPricesList.length > 0
+? state.marketPricesList
+: Object.keys(KNOWN_NAMES).map(tk => ({
+ticker: tk,
+price_bs: getLivePriceBs(tk),
+change_pct: 0,
+volume_bs: 0
+}));
+return list.filter(r => r && r.ticker && Number(r.price_bs) > 0).map(r => {
+const pBs = Number(r.price_bs || 0);
+const vBs = Number(r.volume_bs || 0);
+const rawShares = Number(r.volume_shares || r.shares_traded || 0);
+const vShares = rawShares > 0 ? rawShares : (pBs > 0 && vBs > 0 ? Math.round(vBs / pBs) : 0);
+return {
+ticker: String(r.ticker).toUpperCase().trim(),
+price_bs: pBs,
+change_pct: Number(r.change_pct || 0),
+volume_bs: vBs,
+volume_shares: vShares,
+shares_exact: rawShares > 0,
+bid_price: Number(r.bid_price || 0),
+bid_vol: Number(r.bid_vol || 0),
+ask_price: Number(r.ask_price || 0),
+ask_vol: Number(r.ask_vol || 0)
+};
+});
+}
+
+function renderMarketTicker() {
+const track = document.getElementById('bvc-ticker-track');
+if (!track) return;
+const rows = getNormalizedMarketRows();
+if (rows.length === 0) return;
+const itemsHtml = rows.map(r => {
+const chg = r.change_pct;
+const cls = chg > 0 ? 'text-[#10B981]' : (chg < 0 ? 'text-rose-400' : 'text-slate-400');
+const sign = chg > 0 ? '+' : '';
+return <span class="inline-flex items-center gap-1.5 whitespace-nowrap"&gt;${getCompanyLogoHtml(r.ticker, 'sm')}<strong class="text-white">${r.ticker}&lt;/strong&gt;&lt;span&gt;Bs. ${fmtNum(r.price_bs, 2)}</span><span class="${cls}"&gt;${sign}${fmtNum(chg, 2)}%&lt;/span&gt;&lt;/span>;
+}).join('');
+track.innerHTML = itemsHtml + itemsHtml;
+}
+
+function renderMarketMovers() {
+const rows = getNormalizedMarketRows();
+const renderList = (elId, items, mode) => {
+const el = document.getElementById(elId);
+if (!el) return;
+if (items.length === 0) {
+el.innerHTML = '<p class="text-slate-500">Sin datos disponibles.</p>';
+return;
+}
+el.innerHTML = items.map(r => {
+const chg = r.change_pct;
+const cls = chg > 0 ? 'text-[#10B981]' : (chg < 0 ? 'text-rose-400' : 'text-slate-400');
+const rightVal = mode === 'vol'
+? <span class="font-bold text-amber-300"&gt;Bs. ${fmtNum(r.volume_bs, 0)}</span>:<span class="font-bold ${cls}"&gt;${chg > 0 ? '+' : ''}${fmtNum(chg, 2)}%&lt;/span>;
+return &lt;div class="flex items-center justify-between rounded-lg bg-slate-900/60 px-2.5 py-1.5"&gt; &lt;div class="flex items-center gap-2 min-w-0"&gt; ${getCompanyLogoHtml(r.ticker)}
+<div class="min-w-0">
+<div class="font-bold text-white truncate">${r.ticker}&lt;/div&gt; &lt;div class="text-[10px] text-slate-400"&gt;Bs. ${fmtNum(r.price_bs, 2)}</div>
+</div>
+</div>
+${rightVal} &lt;/div>;
+}).join('');
+};
+
+const gainers = [...rows].filter(r => r.change_pct > 0).sort((a, b) => b.change_pct - a.change_pct).slice(0, 5);
+const losers = [...rows].filter(r => r.change_pct < 0).sort((a, b) => a.change_pct - b.change_pct).slice(0, 5);
+const flat = [...rows].filter(r => Math.abs(r.change_pct) < 0.005).slice(0, 5);
+const vol = [...rows].filter(r => r.volume_bs > 0).sort((a, b) => b.volume_bs - a.volume_bs).slice(0, 5);
+
+renderList('movers-gainers', gainers, 'chg');
+renderList('movers-losers', losers, 'chg');
+renderList('movers-flat', flat, 'chg');
+renderList('movers-volume', vol, 'vol');
+}
+
+function renderSectorChart(data) {
+const listEl = document.getElementById('sector-breakdown-list');
+const ctx = document.getElementById('chart-sectors');
+if (!listEl || !ctx) return;
+if (!data || !data.rows || data.rows.length === 0) {
+listEl.innerHTML = '<p class="text-slate-400">Agrega acciones para ver el balance por sectores.</p>';
+if (charts.sectors) { charts.sectors.destroy(); charts.sectors = null; }
+return;
+}
+const tot = Math.max(0.01, Number(data.totalUsdParallel || 0));
+const map = {};
+Object.keys(SECTOR_COLORS).forEach(s => { map[s] = 0; });
+data.rows.forEach(r => {
+const sec = TICKER_SECTORS[r.ticker] || 'Otros';
+map[sec] = (map[sec] || 0) + Number(r.valUsdParallel || 0);
+});
+const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+const activeEntries = entries.filter(([, usd]) => usd > 0);
+const labels = (activeEntries.length > 0 ? activeEntries : entries).map(e => e[0]);
+const vals = (activeEntries.length > 0 ? activeEntries : entries).map(e => Number(e[1].toFixed(2)));
+const colors = labels.map(l => SECTOR_COLORS[l] || '#94A3B8');
+
+listEl.innerHTML = entries.map(([sec, usd]) => {
+const pct = (usd / tot) * 100;
+const col = SECTOR_COLORS[sec] || '#94A3B8';
+const isZero = usd <= 0;
+return &lt;div class="space-y-1 ${isZero ? 'opacity-65' : ''}">
+<div class="flex items-center justify-between gap-2">
+<span class="flex items-center gap-2 font-semibold ${isZero ? 'text-slate-400' : 'text-slate-200'}"&gt; &lt;span class="inline-block h-2.5 w-2.5 rounded-sm shrink-0" style="background:${col}"></span>
+<span class="truncate">${sec}&lt;/span&gt; &lt;/span&gt; &lt;span class="font-mono-num font-bold ${isZero ? 'text-slate-400' : 'text-white'} whitespace-nowrap">${fmtNum(pct, 1)}% &lt;span class="text-slate-400 font-normal"&gt;(${isZero ? 'Falta' : '$' + fmtNum(usd, 2)})&lt;/span&gt;&lt;/span&gt; &lt;/div&gt; &lt;div class="h-1.5 w-full overflow-hidden rounded bg-slate-800/80"&gt; &lt;div class="h-full rounded" style="width:${Math.min(100, pct)}%;background:${col}"&gt;&lt;/div&gt; &lt;/div&gt; &lt;/div>;
+}).join('');
+
+if (charts.sectors) charts.sectors.destroy();
+charts.sectors = new Chart(ctx, {
+type: 'doughnut',
+data: {
+labels,
+datasets: [{ data: vals, backgroundColor: colors, borderWidth: 1, borderColor: isLightTheme() ? '#FFFFFF' : '#0F172A' }]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+cutout: '62%',
+plugins: {
+legend: { display: false },
+tooltip: {
+callbacks: {
+label: (c) => ${c.label}: ${fmtNum(c.parsed, 2)} (${fmtNum((c.parsed / tot) * 100, 1)}%)`
+}
+}
+}
+}
+});
+}
+
+function renderMarketSectorsChart() {
+const ctx = document.getElementById('chart-market-sectors');
+if (!ctx) return;
+const rows = getNormalizedMarketRows();
+const secMap = {};
+Object.keys(SECTOR_COLORS).forEach(s => { secMap[s] = { sumChg: 0, count: 0, up: 0, down: 0, volBs: 0 }; });
+rows.forEach(r => {
+const sec = TICKER_SECTORS[r.ticker] || 'Otros';
+if (!secMap[sec]) secMap[sec] = { sumChg: 0, count: 0, up: 0, down: 0, volBs: 0 };
+secMap[sec].sumChg += Number(r.change_pct || 0);
+secMap[sec].count += 1;
+if (r.change_pct > 0.004) secMap[sec].up += 1;
+else if (r.change_pct < -0.004) secMap[sec].down += 1;
+secMap[sec].volBs += Number(r.volume_bs || 0);
+});
+const entries = Object.entries(secMap)
+.filter(([, st]) => st.count > 0)
+.map(([sec, st]) => ({
+sec,
+avg: Number((st.sumChg / st.count).toFixed(2)),
+count: st.count,
+up: st.up,
+down: st.down,
+volBs: st.volBs
+}))
+.sort((a, b) => b.avg - a.avg);
+
+const labels = entries.map(e => e.sec);
+const vals = entries.map(e => e.avg);
+const bgColors = vals.map(v => v > 0.004 ? 'rgba(16, 185, 129, 0.85)' : (v < -0.004 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(148, 163, 184, 0.55)'));
+const borderColors = vals.map(v => v > 0.004 ? '#10B981' : (v < -0.004 ? '#F43F5E' : '#94A3B8'));
+
+const stamp = document.getElementById('market-sectors-updated');
+if (stamp) {
+const now = new Date();
+stamp.textContent = En vivo ·${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')};
+}
+
+if (charts.marketSectors) charts.marketSectors.destroy();
+charts.marketSectors = new Chart(ctx, {
+type: 'bar',
+data: {
+labels,
+datasets: [{
+label: 'Variación promedio (%)',
+data: vals,
+backgroundColor: bgColors,
+borderColor: borderColors,
+borderWidth: 1,
+borderRadius: 6
+}]
+},
+options: {
+indexAxis: 'y',
+responsive: true,
+maintainAspectRatio: false,
+animation: { duration: 350 },
+plugins: {
+legend: { display: false },
+tooltip: {
+callbacks: {
+label: (c) => {
+const e = entries[c.dataIndex];
+return ${e.avg >= 0 ? '+' : ''}{e.count} acc · ↑{e.down}); } } } }, scales: { x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v =&gt;{v}%`
+},
+grid: { color: isLightTheme() ? 'rgba(148,163,184,0.22)' : 'rgba(51,65,85,0.45)' }
+},
+y: {
+ticks: { color: isLightTheme() ? '#0F172A' : '#E2E8F0', font: { size: 11, weight: '600' } },
+grid: { display: false }
+}
+}
+}
+});
+}
+
+function renderHeatmap(data) {
+const grid = document.getElementById('heatmap-grid');
+if (!grid) return;
+if (data.rows.length === 0) {
+grid.innerHTML = '<p class="col-span-full py-6 text-center text-xs text-slate-500">Añade acciones en Inversión para generar tu mapa de calor.</p>';
+return;
+}
+grid.innerHTML = '';
+data.rows.forEach(r => {
+const isNeg = r.returnPct < 0;
+const intensity = Math.min(0.45, Math.max(0.14, Math.abs(r.returnPct) / 100));
+const bg = isNeg
+? rgba(244, 63, 94, ${intensity.toFixed(2)}):rgba(0, 230, 118, ${intensity.toFixed(2)});
+const border = isNeg ? 'border-rose-500/40' : 'border-emerald-500/40';
+const textCol = isNeg ? 'text-rose-300' : 'text-[#10B981]';
+const spanClass = r.weightPct >= 35 ? 'col-span-2' : 'col-span-1';
+
+const tile = document.createElement('div');
+tile.className = ${spanClass} rounded-xl border ${border} p-3.5 transition hover:scale-[1.01];
+tile.style.backgroundColor = bg;
+tile.innerHTML = &lt;div class="flex items-center justify-between"&gt; &lt;span class="text-sm font-extrabold text-white"&gt;${r.ticker}</span>
+<span class="text-xs font-bold ${textCol}"&gt;${r.returnPct >= 0 ? '+' : ''}${fmtNum(r.returnPct, 1)}%&lt;/span&gt; &lt;/div&gt; &lt;div class="mt-2 flex items-end justify-between text-[11px] text-slate-200"&gt; &lt;span&gt;Peso: &lt;strong&gt;${fmtNum(r.weightPct, 1)}%</strong></span>
+<span>${fmtNum(r.valUsdParallel, 0)}&lt;/span&gt; &lt;/div&gt;;
+grid.appendChild(tile);
+});
+}
+
+function renderPoliList(data) {
+const container = document.getElementById('poli-distribution-list');
+if (data.rows.length === 0) {
+container.innerHTML = '<p class="py-10 text-center text-xs text-slate-500">Sin acciones registradas aún. Añade una en la pestaña Inversión.</p>';
+return;
+}
+const { map: targetMap } = getTargetWeightsMap(data.rows);
+renderTargetWeightsInputs(data.rows);
+container.innerHTML = '';
+data.rows.forEach(r => {
+const isNeg = r.returnPct < 0;
+const retColor = isNeg ? 'text-[#EF4444]' : 'text-[#10B981]';
+const barColor = isNeg ? 'bg-[#EF4444]' : 'bg-[#10B981]';
+const barWidth = Math.min(100, Math.max(4, r.weightPct));
+const tPct = targetMap[r.ticker] || 0;
+const item = document.createElement('div');
+item.className = 'space-y-1.5 cursor-pointer rounded-xl p-2 -mx-2 transition hover:bg-slate-800/50';
+item.title = Ver historial de compras de ${r.ticker}; item.dataset.jumpTicker = r.ticker; item.innerHTML =
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+${getCompanyLogoHtml(r.ticker)} &lt;div class="min-w-0"&gt; &lt;div class="flex flex-wrap items-center gap-1.5"&gt; &lt;span class="text-sm font-bold text-white leading-tight"&gt;${r.ticker}</span>
+${(() =&gt; { const diff = r.weightPct - tPct; if (diff &gt; 3) return<span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">Sobreponderado</span>; if (diff &lt; -3) return<span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">Subponderado</span>; return<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-[#10B981]">En rango</span>; })()} &lt;/div&gt; &lt;div class="text-xs text-slate-400"&gt;${r.shares} títulos · ${fmtNum(r.valUsdParallel, 2)}&lt;/div&gt; ${(() => {
+const { n, sma } = getTickerSmaInfo(r.ticker, r.currentPrice);
+const sugBs = sma * 0.95;
+const diffSma = sma > 0 ? (((r.currentPrice - sma) / sma) * 100) : 0;
+const smaTag = sma > 0
+? (diffSma >= 0 ? <span class="text-[#10B981]"&gt;(+${fmtNum(diffSma, 1)}% sobre SMA)</span>:<span class="text-amber-400">({n}: Bs. {smaTag} · Sug. (-5%): <strong class="text-sky-300">Bs. latex
+{fmtNum(sugBs, 2)}&lt;/strong&gt;&lt;/div>`; })()} &lt;/div&gt; &lt;/div&gt; &lt;div class="text-right"&gt; &lt;div class="text-sm font-semibold text-slate-200"&gt;
+
+{fmtNum(r.weightPct, 1)}% <span class="text-[10px] font-normal text-slate-400">/ Obj {retColor}">{fmtNum(r.returnPct, 2)}%</div>
+</div>
+</div>
+<div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+<div class="h-full rounded-full {barWidth.toFixed(1)}%"></div>
+</div>
+`;
+container.appendChild(item);
+});
+}
+
+function renderHoldingsTable(data) {
+const tbody = document.getElementById('holdings-tbody');
+if (data.rows.length === 0) {
+tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">No hay acciones en tu cartera todavía.</td></tr>';
+return;
+}
+tbody.innerHTML = '';
+data.rows.forEach(r => {
+const tr = document.createElement('tr');
+tr.innerHTML = &lt;td class="py-2.5 pr-2"&gt; &lt;div class="font-bold text-white"&gt;${r.ticker}</div>
+<div class="text-[11px] text-slate-400">${r.name}&lt;/div&gt; &lt;/td&gt; &lt;td class="py-2.5 text-right font-semibold text-white"&gt;${r.shares}</td>
+<td class="py-2.5 text-right">
+<input data-price-ticker="${r.ticker}" type="number" step="0.01" min="0.01" value="${r.currentPrice}" class="w-24 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs font-semibold text-white focus:border-[#10B981] focus:outline-none" />
+</td>
+<td class="py-2.5 text-right text-slate-300">${fmtNum(r.invUsd, 2)}&lt;/td&gt; &lt;td class="py-2.5 text-right font-semibold text-amber-300"&gt;${fmtNum(r.valUsdParallel, 2)}</td>
+<td class="py-2.5 text-right font-bold text-[#10B981]">${fmtNum(r.weightPct, 1)}%&lt;/td&gt; &lt;td class="py-2.5 text-right space-x-1 whitespace-nowrap"&gt; &lt;button data-sell-ticker="${r.ticker}" type="button" class="rounded bg-amber-500/20 px-2 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/30">Vender</button>
+<button data-del-holding="${r.ticker}" type="button" class="rounded bg-rose-500/20 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/30"&gt;Eliminar&lt;/button&gt; &lt;/td&gt;;
+tbody.appendChild(tr);
+});
+}
+
+function renderTradesTable() {
+const commBadge = document.getElementById('total-commissions-badge');
+if (commBadge) {
+const totalCommBs = (state.trades || []).reduce((acc, t) => {
+if (t.type !== 'BUY' && t.type !== 'SELL') return acc;
+const gross = Number(t.shares || 0) * Number(t.price || 0);
+const feePct = Number(t.feePct !== undefined ? t.feePct : (t.type === 'BUY' ? 4.74 : 0));
+const feeBs = t.totalBs ? Math.max(0, Math.abs(Number(t.totalBs) - gross)) : (gross * (feePct / 100));
+return acc + feeBs;
+}, 0);
+const parallel = Math.max(1, Number(state.macro.parallel || 1));
+commBadge.textContent = Comisiones Mercosur: Bs. ${fmtNum(totalCommBs, 2)} (~${fmtNum(totalCommBs / parallel, 2)});
+}
+const tbody = document.getElementById('trades-tbody');
+const badge = document.getElementById('trade-filter-badge');
+const clearBtn = document.getElementById('btn-clear-trade-filter');
+if (badge && clearBtn) {
+if (tradeFilterTicker) {
+badge.textContent = Filtro: ${tradeFilterTicker}; badge.classList.remove('hidden'); clearBtn.classList.remove('hidden'); } else { badge.classList.add('hidden'); clearBtn.classList.add('hidden'); } } const filtered = tradeFilterTicker ? state.trades.filter(t =&gt; t.ticker === tradeFilterTicker) : state.trades; if (filtered.length === 0) { tbody.innerHTML = '&lt;tr&gt;&lt;td colspan="7" class="py-4 text-center text-slate-500"&gt;Sin operaciones registradas para este filtro.&lt;/td&gt;&lt;/tr&gt;'; return; } tbody.innerHTML = ''; [...filtered].reverse().forEach(t =&gt; { const badgeMap = { BUY: '&lt;span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"&gt;COMPRA&lt;/span&gt;', SELL: '&lt;span class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300"&gt;VENTA&lt;/span&gt;', STOCK_DIV: '&lt;span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300"&gt;DIV. ACC&lt;/span&gt;', SPLIT: '&lt;span class="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"&gt;SPLIT&lt;/span&gt;', REVERSE_SPLIT: '&lt;span class="rounded bg-purple-500/20 px-1.5 py-0.5 text-[10px] font-bold text-purple-300"&gt;REV. SPLIT&lt;/span&gt;' }; const badge = badgeMap[t.type] || badgeMap.BUY; const tr = document.createElement('tr'); tr.innerHTML =
+<td class="py-2 text-slate-300">${t.date}&lt;/td&gt; &lt;td class="py-2"&gt;${badge}</td>
+<td class="py-2 font-bold text-white">${t.ticker}&lt;/td&gt; &lt;td class="py-2 text-right text-slate-200"&gt;${t.shares}</td>
+<td class="py-2 text-right text-slate-300">${fmtNum(t.price, 2)}&lt;/td&gt; &lt;td class="py-2 text-right font-medium text-white"&gt;${fmtNum(t.totalUsd, 2)}</td>
+<td class="py-2 text-right space-x-1 whitespace-nowrap">
+<button data-edit-trade="${t.id}" type="button" class="rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300 hover:bg-sky-500/30"&gt;Editar&lt;/button&gt; &lt;button data-del-trade="${t.id}" type="button" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/30">×</button>
+</td>
+`;
+tbody.appendChild(tr);
+});
+}
+
+function computePortfolioStatsAtDate(dateStr) {
+const curPrices = {};
+state.holdings.forEach(h => { curPrices[h.ticker] = Number(h.currentPrice || 0); });
+const ordered = state.trades
+.map((t, idx) => ({ t, idx }))
+.sort((a, b) => a.t.date.localeCompare(b.t.date) || a.idx - b.idx)
+.map(x => x.t);
+
+const sharesMap = {};
+const invBsMap = {};
+const invUsdMap = {};
+const lastTradePrice = {};
+const futureSplitAdj = {};
+ordered.forEach(t => {
+const tk = t.ticker;
+if (t.date > dateStr) {
+const f = Math.max(1, Number(t.price || 1));
+if (t.type === 'REVERSE_SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) / f;
+else if (t.type === 'SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) * f;
+return;
+}
+if (!sharesMap[tk]) { sharesMap[tk] = 0; invBsMap[tk] = 0; invUsdMap[tk] = 0; }
+if (t.type === 'BUY') {
+sharesMap[tk] += Number(t.shares);
+invBsMap[tk] += Number(t.totalBs || (Number(t.shares) * Number(t.price || 0)));
+invUsdMap[tk] += Number(t.totalUsd || (Number(t.totalBs || 0) / Math.max(1, Number(t.rateParallel || state.macro.parallel || 1))));
+lastTradePrice[tk] = Number(t.price || 0);
+} else if (t.type === 'STOCK_DIV') {
+sharesMap[tk] += Number(t.shares);
+} else if (t.type === 'SPLIT') {
+sharesMap[tk] = Number((sharesMap[tk] * Math.max(1, Number(t.price))).toFixed(4));
+} else if (t.type === 'REVERSE_SPLIT') {
+sharesMap[tk] = Number((sharesMap[tk] / Math.max(1, Number(t.price))).toFixed(4));
+} else if (t.type === 'SELL') {
+const sellRatio = sharesMap[tk] > 0 ? Math.min(1, Number(t.shares) / sharesMap[tk]) : 1;
+sharesMap[tk] = Math.max(0, sharesMap[tk] - Number(t.shares));
+invBsMap[tk] = Math.max(0, invBsMap[tk] * (1 - sellRatio));
+invUsdMap[tk] = Math.max(0, invUsdMap[tk] * (1 - sellRatio));
+}
+});
+let currentBs = 0;
+let investedBs = 0;
+let investedUsd = 0;
+Object.entries(sharesMap).forEach(([tk, sh]) => {
+if (sh > 0) {
+const baseP = curPrices[tk] ? curPrices[tk] * (futureSplitAdj[tk] || 1) : (lastTradePrice[tk] || 0);
+currentBs += sh * baseP;
+investedBs += (invBsMap[tk] || 0);
+investedUsd += (invUsdMap[tk] || 0);
+}
+});
+return { currentBs, investedBs, investedUsd };
+}
+
+var histParaleloPromise = null;
+function loadParallelCacheFromStorage() {
+if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) return cachedHistParalelo;
+try {
+const raw = localStorage.getItem('bvc_hist_paralelo_cache');
+if (raw) {
+const parsed = JSON.parse(raw);
+if (Array.isArray(parsed) && parsed.length > 0) {
+cachedHistParalelo = parsed;
+return cachedHistParalelo;
+}
+}
+} catch (e) {}
+return null;
+}
+
+async function ensureParallelHistoryLoaded() {
+if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) return cachedHistParalelo;
+if (histParaleloPromise) return histParaleloPromise;
+histParaleloPromise = (async () => {
+try {
+const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+if (rAll.ok) {
+const arr = await rAll.json();
+if (Array.isArray(arr)) {
+cachedHistParalelo = arr
+.filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+.map(x => ({ fecha: String(x.fecha).slice(0, 10), valor: Number(x.promedio || x.venta || x.compra) }))
+.sort((a, b) => a.fecha.localeCompare(b.fecha));
+try { localStorage.setItem('bvc_hist_paralelo_cache', JSON.stringify(cachedHistParalelo)); } catch (e) {}
+return cachedHistParalelo;
+}
+}
+} catch (e) {}
+return null;
+})();
+const res = await histParaleloPromise;
+histParaleloPromise = null;
+return res;
+}
+
+function getCachedParallelRateAtDate(dateStr) {
+const todayStr = getLocalTodayStr();
+if (dateStr >= todayStr) return Number(state.macro.parallel || 0) || null;
+const arr = loadParallelCacheFromStorage();
+if (!Array.isArray(arr) || arr.length === 0) return null;
+let best = null;
+for (const row of arr) {
+const f = String(row.fecha).slice(0, 10);
+const v = Number(row.valor || row.promedio || row.venta || row.compra || 0);
+if (f <= dateStr && v > 0) best = v;
+else if (f > dateStr) break;
+}
+return best;
+}
+
+var homeChartRangeMonths = 8;
+var homeChartStepOffset = 0;
+
+function shiftMonthsStr(dateStr, deltaMonths) {
+const d = new Date(dateStr + 'T00:00:00');
+d.setMonth(d.getMonth() + deltaMonths);
+return d.toISOString().slice(0, 10);
+}
+
+function applySlidingWindow(allDates, rangeMonths, stepOffset) {
+if (!allDates || allDates.length === 0) return { dates: [], canPrev: false, canNext: false };
+const minDate = allDates[0];
+const maxDate = allDates[allDates.length - 1];
+if (!rangeMonths || rangeMonths <= 0) {
+return { dates: allDates, canPrev: false, canNext: false };
+}
+// Ventana rodante en pasos de 2 meses cuando supera rangeMonths
+let offset = Math.max(0, stepOffset);
+let endDate = offset === 0 ? maxDate : shiftMonthsStr(maxDate, -offset * 2);
+let startDate = shiftMonthsStr(endDate, -rangeMonths);
+if (startDate < minDate) {
+startDate = minDate;
+// Si ya tocó el inicio, ajustar endDate para cubrir hasta rangeMonths desde minDate (si hay datos)
+const minPlusRange = shiftMonthsStr(minDate, rangeMonths);
+if (endDate < minPlusRange && minPlusRange <= maxDate) endDate = minPlusRange;
+}
+const filtered = allDates.filter(d => d >= startDate && d <= endDate);
+const dates = filtered.length >= 2 ? filtered : allDates;
+const canPrev = dates[0] > minDate;
+const canNext = offset > 0 && dates[dates.length - 1] < maxDate;
+return { dates: thinDatesForDisplay(dates, rangeMonths), canPrev, canNext };
+}
+
+function thinDatesForDisplay(dates, rangeMonths) {
+if (!dates || dates.length <= 2 || !rangeMonths || rangeMonths === 0) return dates;
+const lastDate = dates[dates.length - 1];
+const lastMs = new Date(lastDate + 'T00:00:00').getTime();
+const oneWeekAgoMs = lastMs - (7 * 86400000);
+const out = [dates[0]];
+let lastKeptMs = new Date(dates[0] + 'T00:00:00').getTime();
+for (let i = 1; i < dates.length; i++) {
+const d = dates[i];
+const dMs = new Date(d + 'T00:00:00').getTime();
+if (dMs >= oneWeekAgoMs) {
+out.push(d);
+lastKeptMs = dMs;
+} else if (dMs - lastKeptMs >= 14 * 86400000) {
+out.push(d);
+lastKeptMs = dMs;
+}
+}
+return out;
+}
+
+function updateChartRangeButtonsUI(canPrev, canNext, dates) {
+document.querySelectorAll('.chart-range-btn').forEach(btn => {
+const active = Number(btn.dataset.chartRange) === homeChartRangeMonths;
+btn.className = active
+? 'chart-range-btn rounded-lg border border-[#2563EB] bg-[#2563EB]/20 px-2 py-1 text-[11px] font-bold text-white'
+: 'chart-range-btn rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-bold text-slate-300 hover:border-[#2563EB]';
+});
+const prevBtn = document.getElementById('btn-chart-prev-2m');
+const nextBtn = document.getElementById('btn-chart-next-2m');
+const lbl = document.getElementById('home-chart-window-lbl');
+if (prevBtn) {
+prevBtn.classList.toggle('hidden', homeChartRangeMonths === 0 || (!canPrev && !canNext));
+prevBtn.disabled = !canPrev;
+}
+if (nextBtn) {
+nextBtn.classList.toggle('hidden', homeChartRangeMonths === 0 || (!canPrev && !canNext));
+nextBtn.disabled = !canNext;
+}
+if (lbl && dates.length > 0) {
+const tag = homeChartRangeMonths === 0 ? 'Todo el historial' : Tramo${homeChartRangeMonths}M; lbl.textContent ={dates[0]} → ${dates[dates.length - 1]});
+}
+}
+
+function renderIbcHomeChart() {
+const ctx = document.getElementById('chart-ibc-home');
+if (!ctx) return;
+const todayStr = getLocalTodayStr();
+const live = computePortfolio();
+
+// 1. Cierres históricos oficiales del IBC (junio - noviembre 2026) + snapshots guardados
+const IBC_SEED = {
+'2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
+'2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
+'2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
+'2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-22': 7247.61,
+'2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
+'2026-10-13': 9385.56, '2026-10-16': 9907.90, '2026-10-30': 8483.27,
+'2026-11-06': 8351.09, '2026-11-13': 8745.52, '2026-11-17': 9009.34,
+'2026-11-20': 9157.61, '2026-11-25': 9584.94, '2026-11-26': 9667.93
+};
+const ibcByDate = new Map(Object.entries(IBC_SEED));
+state.snapshots.forEach(s => {
+if (s?.date && Number(s.ibc) >= 1000) ibcByDate.set(s.date, Number(s.ibc));
+});
+if (Number(state.macro.ibc) >= 1000) {
+ibcByDate.set(todayStr, Number(state.macro.ibc));
+}
+
+// 2. Fechas reales de operaciones + hitos mensuales + snapshots IBC
+const validTrades = (state.trades || [])
+.filter(t => t && t.date && t.date <= todayStr)
+.sort((a, b) => a.date.localeCompare(b.date));
+const firstTradeDate = validTrades.length > 0 ? validTrades[0].date : null;
+
+const dateSet = new Set();
+ibcByDate.forEach((_, d) => {
+if (!firstTradeDate || d >= firstTradeDate) dateSet.add(d);
+});
+validTrades.forEach(t => dateSet.add(t.date));
+dateSet.add(todayStr);
+
+const fullDates = Array.from(dateSet).sort();
+if (fullDates.length === 0) return;
+const win = applySlidingWindow(fullDates, homeChartRangeMonths, homeChartStepOffset);
+updateChartRangeButtonsUI(win.canPrev, win.canNext, win.dates);
+const allDates = win.dates;
+
+// 3. Reconstrucción de cartera sin saltos falsos por depósitos nuevos:
+// Cada lote comprado en fecha t.date progresa suavemente desde su precio de compra hasta el precio vivo de hoy.
+const curPrices = {};
+state.holdings.forEach(h => { curPrices[h.ticker] = Number(h.currentPrice || 0); });
+const todayMs = new Date(todayStr + 'T00:00:00').getTime();
+
+const computeAtDateSmooth = (dateStr) => {
+if (dateStr === todayStr && live.totalCurrentBs > 0) {
+return { currentBs: live.totalCurrentBs, investedBs: live.totalInvestedBs };
+}
+const dMs = new Date(dateStr + 'T00:00:00').getTime();
+const lotsByTicker = {};
+const invByTicker = {};
+const futureSplitAdj = {};
+
+validTrades.forEach(t => {
+const tk = t.ticker;
+if (t.date > dateStr) {
+const f = Math.max(1, Number(t.price || 1));
+if (t.type === 'REVERSE_SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) / f;
+else if (t.type === 'SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) * f;
+return;
+}
+if (!lotsByTicker[tk]) { lotsByTicker[tk] = []; invByTicker[tk] = 0; }
+if (t.type === 'BUY') {
+const sh = Number(t.shares || 0);
+const costBs = Number(t.totalBs || (sh * Number(t.price || 0)));
+lotsByTicker[tk].push({ sh, buyPrice: Number(t.price || 0), ms: new Date(t.date + 'T00:00:00').getTime() });
+invByTicker[tk] += costBs;
+} else if (t.type === 'STOCK_DIV') {
+const sh = Number(t.shares || 0);
+lotsByTicker[tk].push({ sh, buyPrice: 0, ms: new Date(t.date + 'T00:00:00').getTime(), isDiv: true });
+} else if (t.type === 'SPLIT') {
+const f = Math.max(1, Number(t.price || 1));
+lotsByTicker[tk].forEach(l => { l.sh *= f; l.buyPrice /= f; });
+} else if (t.type === 'REVERSE_SPLIT') {
+const f = Math.max(1, Number(t.price || 1));
+lotsByTicker[tk].forEach(l => { l.sh /= f; l.buyPrice *= f; });
+} else if (t.type === 'SELL') {
+const sellSh = Number(t.shares || 0);
+const totalSh = lotsByTicker[tk].reduce((s, l) => s + l.sh, 0);
+const ratio = totalSh > 0 ? Math.min(1, sellSh / totalSh) : 1;
+lotsByTicker[tk].forEach(l => { l.sh *= (1 - ratio); });
+invByTicker[tk] = Math.max(0, invByTicker[tk] * (1 - ratio));
+}
+});
+
+let cBs = 0, iBs = 0;
+Object.entries(lotsByTicker).forEach(([tk, lots]) => {
+const totalSh = lots.reduce((s, l) => s + l.sh, 0);
+if (totalSh <= 0) return;
+iBs += invByTicker[tk] || 0;
+const liveP = (curPrices[tk] || 0) * (futureSplitAdj[tk] || 1);
+lots.forEach(l => {
+if (l.sh <= 0) return;
+if (l.isDiv || l.buyPrice <= 0) {
+const span = Math.max(1, todayMs - l.ms);
+const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+cBs += l.sh * (liveP * prog);
+} else {
+const endP = liveP > 0 ? liveP : l.buyPrice;
+const span = Math.max(1, todayMs - l.ms);
+const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+const estP = l.buyPrice + (endP - l.buyPrice) * prog;
+cBs += l.sh * estP;
+}
+});
+});
+return { currentBs: cBs, investedBs: iBs };
+};
+
+// 4. Obtener el IBC más cercano (<= fecha) si un día exacto de compra no tiene cierre propio
+const sortedIbcDates = Array.from(ibcByDate.keys()).sort();
+const getIbcAtOrBefore = (d) => {
+if (ibcByDate.has(d)) return ibcByDate.get(d);
+let best = null;
+for (const k of sortedIbcDates) {
+if (k <= d) best = ibcByDate.get(k);
+else break;
+}
+return best;
+};
+
+const chartSnaps = allDates.map(d => {
+const stats = computeAtDateSmooth(d);
+return { date: d, ibc: getIbcAtOrBefore(d), currentBs: stats.currentBs, investedBs: stats.investedBs };
+});
+
+const firstPortIdx = chartSnaps.findIndex(s => s.investedBs > 0 && s.currentBs > 0);
+const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
+const baseIbc = chartSnaps[baseIdx].ibc;
+const labels = chartSnaps.map(s => s.date);
+
+const ibcPct = chartSnaps.map((s, idx) => {
+if (idx < baseIdx || !s.ibc || !baseIbc) return null;
+return Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2));
+});
+
+const isFullStart = !firstTradeDate || allDates[0] <= firstTradeDate;
+const basePortRatio = (firstPortIdx >= 0 && chartSnaps[firstPortIdx].investedBs > 0 && chartSnaps[firstPortIdx].currentBs > 0)
+? (isFullStart ? 1 : (chartSnaps[firstPortIdx].currentBs / chartSnaps[firstPortIdx].investedBs))
+: 1;
+const portPct = chartSnaps.map((s, idx) => {
+if (firstPortIdx < 0 || idx < firstPortIdx || s.investedBs <= 0 || s.currentBs <= 0) return null;
+if (idx === firstPortIdx) return 0;
+const r = s.currentBs / s.investedBs;
+return Number((((r / basePortRatio) - 1) * 100).toFixed(2));
+});
+
+const baseParDate = chartSnaps[baseIdx].date;
+const baseParRate = getCachedParallelRateAtDate(baseParDate);
+if (!baseParRate) {
+ensureParallelHistoryLoaded().then(arr => { if (arr) renderIbcHomeChart(); });
+}
+const infPct = chartSnaps.map((s, idx) => {
+if (idx < baseIdx) return null;
+if (!baseParRate || baseParRate <= 0) return null;
+const r = getCachedParallelRateAtDate(s.date);
+if (!r || r <= 0) return null;
+return Number((((r - baseParRate) / baseParRate) * 100).toFixed(2));
+});
+
+const validPort = portPct.filter(x => x !== null);
+const validIbc = ibcPct.filter(x => x !== null);
+const validInf = infPct.filter(x => x !== null);
+const badge = document.getElementById('alpha-badge-home');
+if (validPort.length >= 1) {
+const lastP = validPort[validPort.length - 1];
+const lastI = validIbc.length > 0 ? validIbc[validIbc.length - 1] : 0;
+const diffIbc = lastP - lastI;
+if (validInf.length >= 1) {
+const lastInf = validInf[validInf.length - 1];
+const diffInf = lastP - lastInf;
+badge.textContent = Mi Inv.:${lastP >= 0 ? '+' : ''}{diffIbc >= 0 ? '+' : ''}{diffInf >= 0 ? '+' : ''}{diffInf >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}; } else { badge.textContent =Mi Inv.: {fmtNum(lastP, 2)}% · vs. IBC: {fmtNum(diffIbc, 2)}% · Cargando Paralelo...; badge.className =rounded-full px-3 py-1 text-xs font-bold ${diffIbc &gt;= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'};
+}
+} else {
+badge.textContent = 'Agrega inversiones para comparar';
+badge.className = 'rounded-full bg-slate-800 px-3 py-1 text-xs font-bold text-slate-300';
+}
+
+if (charts.ibcHome) charts.ibcHome.destroy();
+charts.ibcHome = new Chart(ctx, {
+type: 'line',
+data: {
+labels,
+datasets: [
+{
+label: 'Mi Inversión (%)',
+data: portPct,
+borderColor: '#10B981',
+backgroundColor: 'rgba(16, 185, 129, 0.10)',
+fill: true,
+spanGaps: true,
+tension: 0.3,
+borderWidth: 1.75
+},
+{
+label: 'IBC Caracas (%)',
+data: ibcPct,
+borderColor: '#2563EB',
+backgroundColor: 'transparent',
+spanGaps: true,
+tension: 0.3,
+borderWidth: 2.2
+},
+{
+label: 'Inflación / Paralelo Real (%)',
+data: infPct,
+borderColor: '#F59E0B',
+backgroundColor: 'transparent',
+borderDash: [5, 4],
+spanGaps: true,
+tension: 0.3,
+pointRadius: 2,
+borderWidth: 2
+}
+]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+interaction: { mode: 'index', intersect: false },
+plugins: {
+legend: { labels: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } } },
+tooltip: {
+callbacks: {
+label: ctx => {
+const v = ctx.parsed.y;
+return v === null ? '' : ``${ctx.dataset.label}: {fmtNum(v, 2)}%; } } } }, scales: { x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } }, y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v =&gt;{v}%`
+},
+grid: { color: 'rgba(148,163,184,0.04)' }
+}
+}
+}
+});
+}
+
+function renderContrastChart() {
+const ctx = document.getElementById('chart-contrast');
+if (!ctx) return;
+const data = computePortfolio();
+const gainColor = data.gainUsd >= 0 ? '#10B981' : '#EF4444';
+
+if (charts.contrast) charts.contrast.destroy();
+charts.contrast = new Chart(ctx, {
+type: 'bar',
+data: {
+labels: ['Capital Invertido ()', 'Ganancia / Pérdida Neta (latex
+)'], datasets: [{ label: 'Dólares (
+
+ Paralelo)',
+data: [
+Number(data.totalInvestedUsd.toFixed(2)),
+Number(data.totalUsdParallel.toFixed(2)),
+Number(data.gainUsd.toFixed(2))
+ ],
+backgroundColor: ['#64748b', '#f59e0b', gainColor],
+borderRadius: 8
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+scales: {
+x: { ticks: { color: isLightTheme() ? '#1E293B' : '#CBD5E1', font: { size: 11 } }, grid: { display: false } },
+y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: v => '$`' + v }, grid: { color: 'rgba(51,65,85,0.3)' } }
+},
+plugins: { legend: { display: false } }
+}
+});
+}
+
+function renderOrderCalc() {
+const ticker = document.getElementById('calc-ticker')?.value || 'BVCC';
+const grossBs = Math.max(0, Number(document.getElementById('calc-bs-amount')?.value) || 0);
+const feePct = Math.max(0, Number(document.getElementById('calc-fee-pct')?.value ?? 4.74));
+const liveP = getLivePriceBs(ticker);
+const limitEl = document.getElementById('calc-limit-price');
+if (limitEl && liveP > 0) limitEl.placeholder = Hoy BVC: Bs.${fmtNum(liveP, 2)}`;
+const price = Number(limitEl?.value || 0) > 0 ? Number(limitEl.value) : (liveP || 1);
+
+const feeRatio = feePct / 100;
+const feeBs = grossBs * feeRatio;
+const netBs = Math.max(0, grossBs - feeBs);
+const shares = price > 0 ? Math.floor(netBs / price) : 0;
+const spentNetBs = shares * price;
+const leftoverBs = Math.max(0, netBs - spentNetBs);
+const parallel = Math.max(1, Number(state.macro.parallel || 1));
+
+const outEl = document.getElementById('calc-output');
+if (!outEl) return;
+if (grossBs <= 0) {
+outEl.innerHTML = Precio actual de &lt;strong&gt;${ticker}</strong>: <strong>Bs. ${fmtNum(price, 2)}&lt;/strong&gt; (${fmtNum(price / parallel, 2)}). Ingresa un monto en Bs. para calcular cuántos títulos puedes comprar.; return; } outEl.innerHTML =
+<div>Con <strong>Bs. ${fmtNum(grossBs, 2)}&lt;/strong&gt; (~${fmtNum(grossBs / parallel, 2)} Paralelo) y comisión de <strong>${fmtNum(feePct, 2)}%&lt;/strong&gt; (Bs. ${fmtNum(feeBs, 2)}):</div>
+<div class="mt-1 text-sm font-extrabold text-[#10B981]">Alcanza para ${shares} títulos de ${ticker} <span class="text-xs font-normal text-slate-300">a Bs. ${fmtNum(price, 2)}&lt;/span&gt;&lt;/div&gt; &lt;div class="mt-1 text-[11px] text-slate-400"&gt;Neto invertido: Bs. ${fmtNum(spentNetBs, 2)} · Vuelto libre: Bs. ${fmtNum(leftoverBs, 2)}&lt;/div&gt;;
+}
+
+function updateSimTradePreview() {
+const ticker = document.getElementById('sim-ticker')?.value || 'BVCC';
+const shares = Number(document.getElementById('sim-shares')?.value || 0);
+const unitRaw = document.getElementById('sim-unit-price')?.value;
+const liveBs = getLivePriceBs(ticker);
+const unitInput = document.getElementById('sim-unit-price');
+if (unitInput && liveBs > 0) unitInput.placeholder = Hoy: Bs. ${fmtNum(liveBs, 2)}; const unitBs = unitRaw !== '' && Number(unitRaw) &gt; 0 ? Number(unitRaw) : liveBs; const parallel = Math.max(1, Number(state.macro.parallel || 1)); const totalBs = shares * unitBs * (1 + MERCOSUR_ENTRY_FEE); const totalUsd = totalBs / parallel; const prevEl = document.getElementById('sim-trade-preview'); if (prevEl) prevEl.textContent =Total simulado: Bs. ${fmtNum(totalBs, 2)} (~${fmtNum(totalUsd, 2)} al Paralelo, incl. 4,74% comisión)`;
+}
+
+['sim-ticker', 'sim-shares', 'sim-unit-price'].forEach(id => {
+document.getElementById(id)?.addEventListener('input', updateSimTradePreview);
+document.getElementById(id)?.addEventListener('change', updateSimTradePreview);
+});
+
+document.getElementById('dividend-form').addEventListener('submit', e => {
+e.preventDefault();
+const mode = document.getElementById('div-mode').value;
+const ticker = document.getElementById('div-ticker').value.toUpperCase().trim();
+const val = Number(document.getElementById('div-amount').value);
+const date = document.getElementById('div-date').value || new Date().toISOString().slice(0, 10);
+if (!ticker || val <= 0) return;
+
+if (mode === 'SHARES') {
+state.dividends.unshift({ mode: 'SHARES', ticker, shares: val, date });
+state.trades.push({ id: 'tr-' + Date.now(), date, type: 'STOCK_DIV', ticker, name: KNOWN_NAMES[ticker] || ticker, shares: val, price: 0, fee: 0, totalBs: 0, totalUsd: 0 });
+recomputeHoldingsFromTrades();
+saveState();
+renderAll();
+showToast(+${val} títulos por dividendo de latex
+{ticker} agregados.`); } else { state.dividends.unshift({ mode: 'CASH', ticker, amountBs: val, date }); saveState(); renderDividends(); showToast(`Dividendo en efectivo de 
+
+{ticker} registrado.`);
+}
+e.target.reset();
+document.getElementById('div-amount').placeholder = 'Monto Bs.';
+document.getElementById('div-date').value = new Date().toISOString().slice(0, 10);
+});
+
+var updateSplitPreview = () => {
+const type = document.getElementById('split-type').value;
+const rNew = Math.max(1, Number(document.getElementById('split-ratio-new').value) || 1);
+const rOld = Math.max(1, Number(document.getElementById('split-ratio-old').value) || 1);
+const prevEl = document.getElementById('split-preview');
+if (!prevEl) return;
+if (type === 'SPLIT') {
+prevEl.textContent = Proporción ${rNew}:${rOld} → Recibes ${rNew} acciones nuevas por cada ${rOld} anterior(es) (multiplica por ${(rNew / rOld).toFixed(2)}x).; } else { prevEl.textContent =Proporción ${rNew}:${rOld} → Cada ${rOld} acciones anteriores se agrupan en ${rNew} acción(es) nueva(s) (divide entre ${(rOld / rNew).toFixed(2)}x).;
+}
+};
+
+document.getElementById('split-type').addEventListener('change', e => {
+if (e.target.value === 'SPLIT') {
+document.getElementById('split-ratio-new').value = 2;
+document.getElementById('split-ratio-old').value = 1;
+} else {
+document.getElementById('split-ratio-new').value = 1;
+document.getElementById('split-ratio-old').value = 10;
+}
+updateSplitPreview();
+});
+document.getElementById('split-ratio-new').addEventListener('input', updateSplitPreview);
+document.getElementById('split-ratio-old').addEventListener('input', updateSplitPreview);
+
+document.getElementById('split-form').addEventListener('submit', e => {
+e.preventDefault();
+const type = document.getElementById('split-type').value;
+const ticker = document.getElementById('split-ticker').value.toUpperCase().trim();
+const rNew = Number(document.getElementById('split-ratio-new').value);
+const rOld = Number(document.getElementById('split-ratio-old').value);
+const date = document.getElementById('split-date').value;
+const h = state.holdings.find(x => x.ticker === ticker);
+if (!h || rNew <= 0 || rOld <= 0) {
+showToast(Debes tener ${ticker} en cartera y proporciones válidas., 'error'); return; } if (rNew === rOld) { showToast('La proporción debe ser distinta de 1:1.', 'error'); return; } const factor = Math.max(rNew, rOld) / Math.min(rNew, rOld); const preSplitPrice = Number(h.currentPrice || 0); const existingIdx = state.trades.findIndex(x =&gt; x.ticker === ticker && x.type === type && x.date === date); if (existingIdx !== -1) { state.trades[existingIdx] = { ...state.trades[existingIdx], shares: h.shares, price: factor }; } else { state.trades.push({ id: 'tr-' + Date.now(), date, type, ticker, name: h.name, shares: h.shares, price: factor, fee: 0, totalBs: 0, totalUsd: 0 }); } recomputeHoldingsFromTrades(); const hAfter = state.holdings.find(x =&gt; x.ticker === ticker); if (hAfter && preSplitPrice &gt; 0) { hAfter.currentPrice = type === 'SPLIT' ? Number((preSplitPrice / factor).toFixed(4)) : Number((preSplitPrice * factor).toFixed(2)); } saveState(); document.getElementById('split-date').value = new Date().toISOString().slice(0, 10); renderAll(); syncMarketRatesAndPrices(true); showToast(``${type === 'SPLIT' ? 'Split' : 'Split Inverso'} ${rNew}:${rOld} aplicado a ${ticker}.`);
+});
+
+var exportData = () => {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = corpinv_bvc_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+a.click();
+URL.revokeObjectURL(url);
+};
+document.getElementById('btn-export-modal').addEventListener('click', exportData);
+
+document.getElementById('btn-export-summary-pdf')?.addEventListener('click', () => {
+if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
+const resumenBtn = document.querySelector('[data-tab="resumen"]');
+if (resumenBtn && !resumenBtn.classList.contains('active')) {
+resumenBtn.click();
+}
+const metaEl = document.getElementById('print-summary-meta');
+if (metaEl) {
+const pName = (state.portfolioName || '').trim() || 'Cartera Principal';
+metaEl.textContent = ${pName} · Fecha: ${getLocalTodayStr()};
+}
+const wasLight = typeof isLightTheme === 'function' ? isLightTheme() : false;
+const prevAnim = (typeof Chart !== 'undefined' && Chart.defaults) ? Chart.defaults.animation : undefined;
+if (typeof Chart !== 'undefined' && Chart.defaults) Chart.defaults.animation = false;
+if (!wasLight && typeof applyTheme === 'function') {
+applyTheme('light');
+} else {
+renderAll();
+}
+Object.values(charts || {}).forEach(c => {
+try { if (c && c.resize) c.resize(); if (c && c.update) c.update('none'); } catch (e) {}
+});
+const restoreAfterPrint = () => {
+if (typeof Chart !== 'undefined' && Chart.defaults && prevAnim !== undefined) {
+Chart.defaults.animation = prevAnim;
+}
+if (!wasLight && typeof applyTheme === 'function') {
+applyTheme('dark');
+}
+};
+window.addEventListener('afterprint', restoreAfterPrint, { once: true });
+setTimeout(() => {
+window.print();
+}, 250);
+});
+
+document.getElementById('input-import').addEventListener('change', e => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = ev => {
+try {
+const parsed = JSON.parse(ev.target.result);
+if (parsed && parsed.macro && Array.isArray(parsed.holdings)) {
+state = parsed;
+saveState();
+renderAll();
+showToast('Respaldo importado.');
+} else {
+showToast('Archivo inválido.', 'error');
+}
+} catch (err) {
+showToast('Error al leer JSON.', 'error');
+}
+};
+reader.readAsText(file);
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+showConfirm('Vaciar cartera completa', 'Se eliminarán todas tus acciones y registros locales para empezar desde cero.', () => {
+state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+saveState();
+renderAll();
+openModeModal(false);
+showToast('Cartera vaciada.');
+});
+});
+
+// PWA dynamic manifest for mobile installation
+async function updatePushBellUI() {
+const btn = document.getElementById('btn-cal-notify');
+if (!btn) return;
+let active = false;
+if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && isProActive()) {
+if ('serviceWorker' in navigator && 'PushManager' in window) {
+try {
+const reg = await navigator.serviceWorker.getRegistration('./sw.js') || await navigator.serviceWorker.getRegistration();
+if (reg) {
+const sub = await reg.pushManager.getSubscription();
+if (sub) active = true;
+}
+} catch (e) {}
+} else {
+active = true;
+}
+}
+if (active) {
+btn.textContent = '🔔 ON';
+btn.title = 'Alarmas activas — toca para desactivar';
+btn.className = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-[#10B981] ring-1 ring-emerald-500/50 hover:bg-emerald-500/30';
+} else {
+btn.textContent = '🔕 Off';
+btn.title = 'Alarmas desactivadas — toca para activar';
+btn.className = 'inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700';
+}
+}
+
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Multi-currency converter
+var convBs = document.getElementById('conv-bs');
+var convBcv = document.getElementById('conv-bcv');
+var convPar = document.getElementById('conv-par');
+if (convBs && convBcv && convPar) {
+convBs.addEventListener('input', () => {
+const v = Number(convBs.value) || 0;
+convBcv.value = v > 0 ? (v / Number(state.macro.bcv)).toFixed(2) : '';
+convPar.value = v > 0 ? (v / Number(state.macro.parallel)).toFixed(2) : '';
+});
+convBcv.addEventListener('input', () => {
+const bs = (Number(convBcv.value) || 0) * Number(state.macro.bcv);
+convBs.value = bs > 0 ? bs.toFixed(2) : '';
+convPar.value = bs > 0 ? (bs / Number(state.macro.parallel)).toFixed(2) : '';
+});
+convPar.addEventListener('input', () => {
+const bs = (Number(convPar.value) || 0) * Number(state.macro.parallel);
+convBs.value = bs > 0 ? bs.toFixed(2) : '';
+convBcv.value = bs > 0 ? (bs / Number(state.macro.bcv)).toFixed(2) : '';
+});
+}
+
+function renderInflation6m() {
+const baseEl = document.getElementById('inf-base-usd');
+const pctEl = document.getElementById('inf-monthly-pct');
+const outEl = document.getElementById('inf-6m-result');
+if (!baseEl || !pctEl || !outEl) return;
+const base = Math.max(0, Number(baseEl.value || 0));
+const mPct = Math.max(0, Number(pctEl.value || 0)) / 100;
+const realVal = base / Math.pow(1 + mPct, 6);
+const lossPct = base > 0 ? ((realVal - base) / base) * 100 : 0;
+outEl.innerHTML = En 6 meses valdrá &lt;strong class="text-amber-300"&gt;${fmtNum(realVal, 2)}</strong> reales (<span class="text-rose-400">${fmtNum(lossPct, 1)}%&lt;/span&gt; poder de compra).;
+}
+document.getElementById('inf-base-usd')?.addEventListener('input', renderInflation6m);
+document.getElementById('inf-monthly-pct')?.addEventListener('input', renderInflation6m);
+renderInflation6m();
+
+document.getElementById('btn-div-add-capital')?.addEventListener('click', () => {
+const totalDivBs = (state.dividends || []).filter(d => d.mode !== 'SHARES').reduce((acc, d) => acc + Number(d.amountBs || 0), 0);
+if (totalDivBs <= 0) {
+showToast('No tienes dividendos en efectivo registrados aún.', 'error');
+return;
+}
+const parallel = Math.max(1, Number(state.macro.parallel || 1));
+const divUsd = Number((totalDivBs / parallel).toFixed(2));
+const curBudget = Number(document.getElementById('advisor-budget-usd')?.value || state.dcaAmount || 80);
+const nextBudget = Number((curBudget + divUsd).toFixed(2));
+const advInput = document.getElementById('advisor-budget-usd');
+if (advInput) advInput.value = nextBudget;
+renderAdvisor(computePortfolio());
+showToast(Sumados ${fmtNum(divUsd, 2)} en dividendos al presupuesto del Asesor (Total: ${fmtNum(nextBudget, 2)}).);
+});
+function getLocalTodayStr() {
+const d = new Date();
+return ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// === Sidebar Interactive Event Calendar & Today Alerts ===
+var CAL_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+var calViewDate = new Date();
+var calSelectedDate = getLocalTodayStr();
+var calNotifiedToday = false;
+
+function getCalendarNotesMap() {
+if (!state.calendarNotes || typeof state.calendarNotes !== 'object') state.calendarNotes = {};
+return state.calendarNotes;
+}
+
+function renderTodayCalendarBanner() {
+const banner = document.getElementById('today-calendar-alerts-banner');
+const notesMap = getCalendarNotesMap();
+const todayStr = getLocalTodayStr();
+const todayNotes = Array.isArray(notesMap[todayStr]) ? notesMap[todayStr] : [];
+if (banner) {
+if (todayNotes.length === 0) {
+banner.classList.add('hidden');
+} else {
+const items = todayNotes.map(n => <li class="flex items-center justify-between gap-2"&gt;&lt;span&gt;•${n.time ? <span class="font-bold text-sky-300"&gt;[${n.time}]</span> : ''}&lt;strong class="text-white"&gt;${n.text}</strong></span><button type="button" data-cal-done-today="latex
+{n.id}" class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/30"&gt;Listo&lt;/button&gt;&lt;/li>`).join(''); banner.innerHTML = `<div class="font-extrabold text-[#60A5FA] mb-1"&gt;📅 Recordatorio para hoy (
+
+{todayStr}):</div><ul class="space-y-1">${items}&lt;/ul>;
+banner.classList.remove('hidden');
+}
+}
+if (todayNotes.length > 0 && !calNotifiedToday) {
+calNotifiedToday = true;
+if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+try {
+new Notification('PORTAFOLIO.BVC · Recordatorio de hoy', {
+body: todayNotes.map(n => '• ' + n.text).join('\n')
+});
+} catch (e) {}
+}
+}
+}
+
+function renderSidebarCalendar() {
+const grid = document.getElementById('cal-days-grid');
+const lbl = document.getElementById('cal-month-label');
+if (!grid || !lbl) return;
+if (!calViewDate || typeof calViewDate.getFullYear !== 'function') calViewDate = new Date();
+const year = calViewDate.getFullYear();
+const month = calViewDate.getMonth();
+const monthsArr = (typeof CAL_MONTHS !== 'undefined' && Array.isArray(CAL_MONTHS) && CAL_MONTHS.length === 12)
+? CAL_MONTHS
+: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+lbl.textContent = ``${monthsArr[month]} ${year};
+const firstDay = new Date(year, month, 1).getDay();
+const offset = (firstDay + 6) % 7;
+const daysInMonth = new Date(year, month + 1, 0).getDate();
+const todayStr = getLocalTodayStr();
+const notesMap = getCalendarNotesMap();
+
+let cellsHtml = '';
+for (let i = 0; i < offset; i++) cellsHtml += '<span></span>';
+for (let d = 1; d <= daysInMonth; d++) {
+const dStr = ``${year}-{String(d).padStart(2, '0')}; const hasNotes = Array.isArray(notesMap[dStr]) && notesMap[dStr].length &gt; 0; const isToday = dStr === todayStr; const isSel = dStr === calSelectedDate; const cls = isSel ? 'cal-day-sel bg-slate-700 text-white font-bold ring-1 ring-[#2563EB]' : (isToday ? 'ring-1 ring-slate-500 text-slate-100 font-bold hover:bg-slate-800' : 'text-slate-300 hover:bg-slate-800'); const dot = hasNotes ? '&lt;span class="block mx-auto mt-0.5 h-1 w-1 rounded-full bg-[#10B981]"&gt;&lt;/span&gt;' : '&lt;span class="block h-1.5"&gt;&lt;/span&gt;'; cellsHtml +=<button type="button" data-cal-day="{cls}">{dot}</button>`;
+}
+grid.innerHTML = cellsHtml;
+
+const editor = document.getElementById('cal-day-editor');
+const selLbl = document.getElementById('cal-selected-date-lbl');
+const notesList = document.getElementById('cal-day-notes-list');
+if (calSelectedDate && editor && selLbl && notesList) {
+editor.classList.remove('hidden');
+selLbl.textContent = calSelectedDate;
+const dayNotes = Array.isArray(notesMap[calSelectedDate]) ? notesMap[calSelectedDate] : [];
+notesList.innerHTML = dayNotes.length === 0
+? '<p class="text-slate-500">Sin notas para este día.</p>'
+: dayNotes.map(n => <div class="flex items-center justify-between gap-1 rounded bg-slate-950/80 px-2 py-1 text-slate-200"&gt;&lt;span class="truncate"&gt;${n.time ? <strong class="text-sky-300"&gt;[${n.time}]</strong> : ''}${n.text}</span><button type="button" data-del-cal-note="${n.id}" class="text-rose-400 hover:text-rose-300 font-bold"&gt;×&lt;/button&gt;&lt;/div>).join('');
+}
+const hint = document.getElementById('cal-sync-hint');
+if (hint) {
+if (!sbUser || !sbToken) {
+hint.textContent = 'Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.';
+hint.classList.remove('hidden');
+} else if (!sbRefreshToken) {
+hint.textContent = 'Sesión antigua: cierra sesión en tu usuario y vuelve a entrar para sincronizar.';
+hint.classList.remove('hidden');
+} else {
+hint.classList.add('hidden');
+}
+}
+renderTodayCalendarBanner();
+}
+
+document.getElementById('cal-prev-month')?.addEventListener('click', () => {
+calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+renderSidebarCalendar();
+});
+document.getElementById('cal-next-month')?.addEventListener('click', () => {
+calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+renderSidebarCalendar();
+});
+document.getElementById('cal-days-grid')?.addEventListener('click', e => {
+const btn = e.target.closest('[data-cal-day]');
+if (!btn) return;
+calSelectedDate = btn.dataset.calDay;
+renderSidebarCalendar();
+});
+document.getElementById('cal-close-day')?.addEventListener('click', () => {
+calSelectedDate = null;
+document.getElementById('cal-day-editor')?.classList.add('hidden');
+renderSidebarCalendar();
+});
+document.getElementById('cal-note-form')?.addEventListener('submit', e => {
+e.preventDefault();
+const inp = document.getElementById('cal-note-input');
+const timeInp = document.getElementById('cal-note-time');
+const text = inp?.value.trim();
+const timeVal = (timeInp?.value || '08:00').trim();
+if (!text || !calSelectedDate) return;
+const notesMap = getCalendarNotesMap();
+const totalCalEvents = Object.values(notesMap).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+if (!isProActive() && totalCalEvents >= 3) {
+showToast('Plan Free: máximo 3 eventos activos a la vez. Pásate a PRO para ilimitados.', 'error');
+openProModal('Plan Free: máximo 3 eventos activos a la vez. Elimina uno o pásate a PRO.');
+return;
+}
+if (!Array.isArray(notesMap[calSelectedDate])) notesMap[calSelectedDate] = [];
+notesMap[calSelectedDate].push({ id: 'cn-' + Date.now(), text, time: timeVal });
+state.calendarUpdatedAt = Date.now();
+saveState();
+pushToCloud(true);
+if (inp) inp.value = '';
+renderSidebarCalendar();
+showToast(Nota guardada para ${calSelectedDate} a las ${timeVal}.);
+});
+document.getElementById('cal-day-notes-list')?.addEventListener('click', e => {
+const btn = e.target.closest('[data-del-cal-note]');
+if (!btn || !calSelectedDate) return;
+const notesMap = getCalendarNotesMap();
+notesMap[calSelectedDate] = (notesMap[calSelectedDate] || []).filter(n => n.id !== btn.dataset.delCalNote);
+if (notesMap[calSelectedDate].length === 0) delete notesMap[calSelectedDate];
+state.calendarUpdatedAt = Date.now();
+saveState();
+pushToCloud(true);
+renderSidebarCalendar();
+});
+document.getElementById('today-calendar-alerts-banner')?.addEventListener('click', e => {
+const btn = e.target.closest('[data-cal-done-today]');
+if (!btn) return;
+const todayStr = getLocalTodayStr();
+const notesMap = getCalendarNotesMap();
+notesMap[todayStr] = (notesMap[todayStr] || []).filter(n => n.id !== btn.dataset.calDoneToday);
+if (notesMap[todayStr].length === 0) delete notesMap[todayStr];
+saveState();
+renderSidebarCalendar();
+});
+document.getElementById('btn-cal-sync')?.addEventListener('click', async () => {
+if (!sbUser || !sbToken) {
+showToast('Inicia sesión en "Entrar" primero para sincronizar.', 'error');
+return;
+}
+await pushToCloud(true);
+await pullFromCloud(false);
+renderSidebarCalendar();
+});
+
+var VAPID_PUBLIC_KEY = 'BN26B_1jAZiiYZZP_6nXZthesGrvWZmX9oMoj9gX5aGdRzY-Dd6m0uEq0kFv4DM50RL2T0S4NfrrVj4vPFdrhu8';
+function urlBase64ToUint8Array(base64String) {
+const padding = '='.repeat((4 - base64String.length % 4) % 4);
+const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+const rawData = atob(base64);
+const outputArray = new Uint8Array(rawData.length);
+for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+return outputArray;
+}
+
+if ('serviceWorker' in navigator) {
+window.addEventListener('load', () => {
+navigator.serviceWorker.register('./sw.js').then(() => updatePushBellUI()).catch(() => updatePushBellUI());
+});
+}
+
+document.getElementById('btn-cal-notify')?.addEventListener('click', async () => {
+if (!isProActive()) {
+showToast('Las notificaciones al celular (con app cerrada) son exclusivas del Plan PRO.', 'error');
+openProModal('Las notificaciones al teléfono son exclusivas de PRO. Activa PRO para recibir tus alarmas.');
+return;
+}
+if (typeof Notification === 'undefined') {
+showToast('Tu navegador no soporta notificaciones nativas; las verás en la portada.', 'error');
+return;
+}
+const perm = await Notification.requestPermission();
+if (perm !== 'granted') {
+showToast('Permiso de notificaciones denegado en el navegador.', 'error');
+return;
+}
+if (!sbUser || !sbToken) {
+showToast('Permiso local activo. Inicia sesión para recibir alarmas con la app cerrada.');
+return;
+}
+try {
+if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+showToast('Avisos locales activados (este navegador no soporta Push en segundo plano).');
+return;
+}
+const reg = await navigator.serviceWorker.register('./sw.js');
+await navigator.serviceWorker.ready;
+let sub = await reg.pushManager.getSubscription();
+if (sub) {
+const ep = sub.endpoint;
+await sub.unsubscribe().catch(() => {});
+const cfg = getSbConfig();
+await fetch(${cfg.url}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(ep)}, {
+method: 'DELETE',
+headers: {
+'apikey': cfg.key,
+'Authorization': Bearer ${sbToken}} }).catch(() =&gt; {}); await updatePushBellUI(); showToast('Notificaciones Push desactivadas en este teléfono.'); return; } if (!sub) { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) }); } const subJson = sub.toJSON(); const cfg = getSbConfig(); const res = await fetch(``${cfg.url}/rest/v1/push_subscriptions?on_conflict=endpoint, {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+'apikey': cfg.key,
+'Authorization': Bearer ${sbToken}`,
+'Prefer': 'resolution=merge-duplicates,return=minimal'
+},
+body: JSON.stringify({
+user_id: sbUser.id,
+endpoint: subJson.endpoint,
+p256dh: subJson.keys?.p256dh || '',
+auth: subJson.keys?.auth || '',
+updated_at: new Date().toISOString()
+})
+});
+if (res.ok) {
+await updatePushBellUI();
+showToast('¡Teléfono vinculado! Recibirás tus alarmas aunque la app esté cerrada.');
+} else {
+showToast('Permiso local activo (revisa la tabla push_subscriptions en Supabase).', 'error');
+}
+} catch (err) {
+showToast('Avisos locales activados. En iPhone agrega la web a Pantalla de inicio primero.');
+}
+});
 
 var THEME_KEY = 'corpinv_bvc_theme_v1';
 function isLightTheme() {
-  return Boolean(document.body && document.body.classList && document.body.classList.contains('theme-light'));
+return document.body?.classList?.contains('theme-light');
 }
 function applyTheme(theme) {
-  const light = theme === 'light';
-  document.body?.classList?.toggle('theme-light', light);
-  document.documentElement?.classList?.toggle('dark', !light);
-  const lbl = document.getElementById('lbl-theme-toggle');
-  const knob = document.getElementById('switch-theme-knob');
-  const landBtn = document.getElementById('btn-theme-landing');
-  if (lbl) lbl.textContent = light ? 'Modo Claro' : 'Modo Oscuro';
-  if (knob) {
-    knob.textContent = light ? '☀️' : '🌙';
-    knob.style.transform = light ? 'translateX(20px)' : 'translateX(2px)';
-  }
-  if (landBtn) {
-    landBtn.innerHTML = light
-      ? '<span>🌙</span><span class="hidden sm:inline"> Oscuro</span>'
-      : '<span>☀️</span><span class="hidden sm:inline"> Claro</span>';
-  }
-  try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
+const light = theme === 'light';
+if (document.body && document.body.classList) {
+document.body.classList.toggle('theme-light', light);
+}
+if (document.documentElement && document.documentElement.classList) {
+document.documentElement.classList.toggle('dark', !light);
+}
+const lbl = document.getElementById('lbl-theme-toggle');
+const knob = document.getElementById('switch-theme-knob');
+const sw = document.getElementById('btn-theme-toggle');
+const topBtn = document.getElementById('btn-theme-top');
+if (lbl) lbl.textContent = light ? 'Modo Claro' : 'Modo Oscuro';
+if (knob) {
+knob.textContent = light ? '☀️' : '🌙';
+knob.style.transform = light ? 'translateX(20px)' : 'translateX(2px)';
+}
+if (sw) sw.setAttribute('aria-checked', light ? 'true' : 'false');
+if (topBtn) topBtn.textContent = light ? '🌙' : '☀️';
+const landBtn = document.getElementById('btn-theme-landing');
+if (landBtn) landBtn.innerHTML = light ? '<span>🌙</span><span class="hidden sm:inline"> Oscuro</span>' : '<span>☀️</span><span class="hidden sm:inline"> Claro</span>';
+try { localStorage.setItem(THEME_KEY, light ? 'light' : 'dark'); } catch (e) {}
 }
 function toggleTheme() {
-  applyTheme(isLightTheme() ? 'dark' : 'light');
-  renderAll();
+applyTheme(isLightTheme() ? 'dark' : 'light');
+if (typeof renderAll === 'function') renderAll();
+}
+document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
+document.getElementById('btn-theme-top')?.addEventListener('click', toggleTheme);
+document.getElementById('btn-theme-landing')?.addEventListener('click', toggleTheme);
+try {
+const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+applyTheme(savedTheme);
+} catch (e) {}
+
+var isEditingPortfolioName = false;
+function renderPortfolioNameBox() {
+const disp = document.getElementById('portfolio-name-display');
+const txt = document.getElementById('portfolio-name-text');
+const form = document.getElementById('portfolio-name-form');
+const inp = document.getElementById('portfolio-name-input');
+const name = String(state.portfolioName || '').trim();
+if (name && !isEditingPortfolioName) {
+if (txt) txt.textContent = name;
+if (disp) disp.classList.remove('hidden');
+if (form) form.classList.add('hidden');
+} else {
+if (disp) disp.classList.add('hidden');
+if (form) form.classList.remove('hidden');
+if (inp && document.activeElement !== inp) inp.value = name;
+}
+}
+var savePortfolioName = () => {
+const inp = document.getElementById('portfolio-name-input');
+if (!inp) return;
+state.portfolioName = inp.value.trim();
+isEditingPortfolioName = false;
+saveState();
+renderPortfolioNameBox();
+showToast(state.portfolioName ? Nombre guardado:${state.portfolioName}` : 'Nombre de cartera limpiado.');
+};
+document.getElementById('portfolio-name-form')?.addEventListener('submit', e => {
+e.preventDefault();
+savePortfolioName();
+});
+document.getElementById('btn-edit-portfolio-name')?.addEventListener('click', () => {
+isEditingPortfolioName = true;
+renderPortfolioNameBox();
+const inp = document.getElementById('portfolio-name-input');
+if (inp && inp.focus) inp.focus();
+});
+
+// === Historical USD Rate Lookup (<= 3 years auto, > 3 years manual) ===
+var cachedHistParalelo = null;
+var cachedHistBcv = null;
+function isOlderThan3Years(dateStr) {
+if (!dateStr) return false;
+const d = new Date(dateStr + 'T00:00:00');
+const cutoff = new Date();
+cutoff.setFullYear(cutoff.getFullYear() - 3);
+return d < cutoff;
 }
 
-document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
-document.getElementById('btn-theme-landing')?.addEventListener('click', toggleTheme);
-document.getElementById('btn-auth-tab-signin')?.addEventListener('click', () => setAuthTab('signin'));
-document.getElementById('btn-auth-tab-signup')?.addEventListener('click', () => setAuthTab('signup'));
-document.getElementById('btn-go-signup-link')?.addEventListener('click', () => setAuthTab('signup'));
-document.getElementById('btn-go-signin-link')?.addEventListener('click', () => setAuthTab('signin'));
-document.getElementById('btn-auth-open')?.addEventListener('click', () => openAuthModal('signin'));
-document.getElementById('btn-auth-mobile')?.addEventListener('click', () => openAuthModal('signin'));
-document.getElementById('btn-close-auth')?.addEventListener('click', closeAuthModal);
+async function fetchHistoricalParallelRate(dateStr) {
+if (!dateStr) return null;
+const todayStr = getLocalTodayStr();
+if (dateStr >= todayStr) return Number(state.macro.parallel || 0) || null;
 
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+const [yyyy, mm, dd] = dateStr.split('-');
+try {
+const r = await fetch(https://ve.dolarapi.com/v1/historicos/dolares/paralelo/${yyyy}/${mm}/${dd}`);
+if (r.ok) {
+const d = await r.json();
+const v = Number(d.promedio || d.venta || d.compra || 0);
+if (v > 0) return v;
+}
+} catch (e) {}
+
+try {
+if (!Array.isArray(cachedHistParalelo)) {
+const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+if (rAll.ok) {
+const arr = await rAll.json();
+if (Array.isArray(arr)) {
+cachedHistParalelo = arr
+.filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}
+}
+}
+if (Array.isArray(cachedHistParalelo) && cachedHistParalelo.length > 0) {
+let best = null;
+for (const row of cachedHistParalelo) {
+const f = String(row.fecha).slice(0, 10);
+if (f <= dateStr) best = row;
+else break;
+}
+if (best) return Number(best.promedio || best.venta || best.compra || 0);
+}
+} catch (e) {}
+
+// Fallback to official BCV historical rate for that date if paralelo is unavailable
+try {
+const rOf = await fetch(https://ve.dolarapi.com/v1/historicos/dolares/oficial/${yyyy}/{dd}`);
+if (rOf.ok) {
+const d = await rOf.json();
+const v = Number(d.promedio || d.venta || d.compra || 0);
+if (v > 0) return v;
+}
+} catch (e) {}
+return null;
+}
+
+async function fetchHistoricalBcvRate(dateStr) {
+if (!dateStr) return null;
+const todayStr = getLocalTodayStr();
+if (dateStr >= todayStr) return Number(state.macro.bcv || 0) || null;
+
+const [yyyy, mm, dd] = dateStr.split('-');
+try {
+const r = await fetch(https://ve.dolarapi.com/v1/historicos/dolares/oficial/${yyyy}/${mm}/${dd}`);
+if (r.ok) {
+const d = await r.json();
+const v = Number(d.promedio || d.venta || d.compra || 0);
+if (v > 0) return v;
+}
+} catch (e) {}
+
+try {
+if (!Array.isArray(cachedHistBcv)) {
+const rAll = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/oficial');
+if (rAll.ok) {
+const arr = await rAll.json();
+if (Array.isArray(arr)) {
+cachedHistBcv = arr
+.filter(x => x && x.fecha && Number(x.promedio || x.venta || x.compra) > 0)
+.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}
+}
+}
+if (Array.isArray(cachedHistBcv) && cachedHistBcv.length > 0) {
+let best = null;
+for (const row of cachedHistBcv) {
+const f = String(row.fecha).slice(0, 10);
+if (f <= dateStr) best = row;
+else break;
+}
+if (best) return Number(best.promedio || best.venta || best.compra || 0);
+}
+} catch (e) {}
+return null;
+}
+
+async function handleTradeDateRateLookup(preserveExisting) {
+const dateEl = document.getElementById('trade-date');
+const rateEl = document.getElementById('trade-rate-parallel');
+const hintEl = document.getElementById('trade-rate-hint');
+if (!dateEl || !rateEl || !hintEl) return;
+const dateStr = dateEl.value;
+if (!dateStr) return;
+
+rateEl.required = false;
+const todayStr = getLocalTodayStr();
+if (dateStr >= todayStr) {
+if (!preserveExisting || !rateEl.value) rateEl.value = Number(state.macro.parallel || 0).toFixed(2);
+hintEl.textContent = 'Tasa de hoy en vivo';
+hintEl.className = 'text-[10px] font-semibold text-sky-300';
+updateTradePreview();
+return;
+}
+
+hintEl.textContent = 'Buscando tasa histórica...';
+hintEl.className = 'text-[10px] font-semibold text-slate-400';
+const histRate = await fetchHistoricalParallelRate(dateStr);
+if (histRate && histRate > 0) {
+if (!preserveExisting || !rateEl.value) rateEl.value = Number(histRate).toFixed(2);
+hintEl.textContent = Tasa histórica (${dateStr}): Bs. `;
+hintEl.className = 'text-[10px] font-bold text-[#10B981]';
+} else {
+hintEl.textContent = 'Sin dato histórico: ingresa la tasa manual';
+hintEl.className = 'text-[10px] font-bold text-amber-300';
+}
+updateTradePreview();
+}
+
+function syncFeeBreakdownToTotal() {
+const c = document.getElementById('trade-fee-comision')?.value;
+const i = document.getElementById('trade-fee-iva')?.value;
+const r = document.getElementById('trade-fee-reg')?.value;
+if (c !== '' || i !== '' || r !== '') {
+const sum = (Number(c || 0) + Number(i || 0) + Number(r || 0));
+const feeEl = document.getElementById('trade-fee');
+if (feeEl) feeEl.value = sum.toFixed(2);
+}
+updateTradePreview();
+}
+['trade-fee-comision', 'trade-fee-iva', 'trade-fee-reg'].forEach(id => {
+document.getElementById(id)?.addEventListener('input', syncFeeBreakdownToTotal);
+document.getElementById(id)?.addEventListener('change', syncFeeBreakdownToTotal);
+});
+document.getElementById('trade-date')?.addEventListener('change', () => handleTradeDateRateLookup(false));
+['trade-type', 'trade-ticker', 'trade-shares', 'trade-price', 'trade-fee', 'trade-rate-parallel'].forEach(id => {
+document.getElementById(id)?.addEventListener('input', updateTradePreview);
+document.getElementById(id)?.addEventListener('change', updateTradePreview);
+});
+document.getElementById('trade-ticker')?.addEventListener('change', () => {
+const tk = document.getElementById('trade-ticker')?.value;
+const nameEl = document.getElementById('trade-name');
+if (nameEl && tk) nameEl.value = KNOWN_NAMES[tk] || tk;
+renderTradeBidAskBar();
+});
+['btn-use-bid', 'btn-use-ask'].forEach(btnId => {
+document.getElementById(btnId)?.addEventListener('click', e => {
+const p = Number(e.currentTarget?.dataset?.price || 0);
+const inp = document.getElementById('trade-price');
+if (p > 0 && inp) {
+inp.value = p.toFixed(2);
+updateTradePreview();
+}
+});
+});
+
+document.getElementById('btn-cancel-edit')?.addEventListener('click', () => {
+resetTradeFormMode();
+showToast('Edición cancelada.');
+});
+
+document.getElementById('trades-tbody')?.addEventListener('click', e => {
+const editBtn = e.target.closest('[data-edit-trade]');
+if (editBtn) {
+const t = state.trades.find(x => x.id === editBtn.dataset.editTrade);
+if (!t) return;
+editingTradeId = t.id;
+document.getElementById('trade-type').value = t.type;
+document.getElementById('trade-date').value = t.date;
+const sEl = document.getElementById('trade-settle-date');
+if (sEl) sEl.value = t.settleDate || '';
+document.getElementById('trade-ticker').value = t.ticker;
+document.getElementById('trade-name').value = t.name || KNOWN_NAMES[t.ticker] || t.ticker;
+document.getElementById('trade-shares').value = t.shares;
+document.getElementById('trade-price').value = t.price;
+document.getElementById('trade-fee').value = t.fee;
+if (document.getElementById('trade-fee-comision')) document.getElementById('trade-fee-comision').value = t.feeComision ?? '';
+if (document.getElementById('trade-fee-iva')) document.getElementById('trade-fee-iva').value = t.feeIva ?? '';
+if (document.getElementById('trade-fee-reg')) document.getElementById('trade-fee-reg').value = t.feeReg ?? '';
+const rEl = document.getElementById('trade-rate-parallel');
+if (rEl) rEl.value = t.rateParallel ? Number(t.rateParallel).toFixed(2) : '';
+document.getElementById('btn-submit-trade').textContent = 'Guardar Cambios de la Orden';
+document.getElementById('btn-cancel-edit').classList.remove('hidden');
+handleTradeDateRateLookup(Boolean(t.rateParallel));
+document.getElementById('trade-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+showToast(Editando orden de ${t.ticker}.`);
+return;
+}
+const delBtn = e.target.closest('[data-del-trade]');
+if (delBtn) {
+const id = delBtn.dataset.delTrade;
+showConfirm('Eliminar orden', '¿Deseas eliminar esta operación? Tu cartera y pesos se recalcularán automáticamente.', () => {
+state.trades = state.trades.filter(x => x.id !== id);
+if (editingTradeId === id) resetTradeFormMode();
+recomputeHoldingsFromTrades();
+saveState();
+renderAll();
+showToast('Orden eliminada y cartera recalculada.');
+});
+}
+});
+
+document.getElementById('trade-form')?.addEventListener('submit', async e => {
+e.preventDefault();
+const type = document.getElementById('trade-type').value;
+const date = document.getElementById('trade-date').value || getLocalTodayStr();
+const ticker = document.getElementById('trade-ticker').value.toUpperCase().trim();
+const nameInput = document.getElementById('trade-name').value.trim();
+const shares = Number(document.getElementById('trade-shares').value);
+const price = Number(document.getElementById('trade-price').value);
+if (!ticker || shares <= 0 || price <= 0) return;
+
+let rateParallel = Number(document.getElementById('trade-rate-parallel')?.value || 0);
+if (rateParallel <= 0) {
+
+rateParallel = (await fetchHistoricalParallelRate(date)) || Number(state.macro.parallel || 1);
+}
+
+const feeRate = type === 'BUY' ? MERCOSUR_ENTRY_FEE : MERCOSUR_EXIT_FEE;
+const feeRaw = document.getElementById('trade-fee').value;
+const fee = feeRaw !== '' ? Number(feeRaw) : Number((shares * price * feeRate).toFixed(2));
+const totalBs = type === 'BUY' ? (shares * price + fee) : Math.max(0, shares * price - fee);
+const totalUsd = Number((totalBs / Math.max(0.01, rateParallel)).toFixed(2));
+const rateBcv = (await fetchHistoricalBcvRate(date)) || Number(state.macro.bcv || 1);
+const totalUsdBcv = Number((totalBs / Math.max(0.01, rateBcv)).toFixed(2));
+const name = nameInput || KNOWN_NAMES[ticker] || ticker;
+const settleDate = document.getElementById('trade-settle-date')?.value || '';
+const fcRaw = document.getElementById('trade-fee-comision')?.value;
+const fiRaw = document.getElementById('trade-fee-iva')?.value;
+const frRaw = document.getElementById('trade-fee-reg')?.value;
+const feeComision = fcRaw !== '' && fcRaw !== undefined ? Number(fcRaw) : undefined;
+const feeIva = fiRaw !== '' && fiRaw !== undefined ? Number(fiRaw) : undefined;
+const feeReg = frRaw !== '' && frRaw !== undefined ? Number(frRaw) : undefined;
+
+if (editingTradeId) {
+const idx = state.trades.findIndex(x => x.id === editingTradeId);
+if (idx !== -1) {
+state.trades[idx] = { id: editingTradeId, date, settleDate, type, ticker, name, shares, price, fee, feeComision, feeIva, feeReg, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv };
+}
+recomputeHoldingsFromTrades();
+const hEdit = state.holdings.find(x => x.ticker === ticker);
+if (hEdit) hEdit.currentPrice = getLivePriceBs(ticker) || price;
+showToast(Orden de${ticker} actualizada (tasa Bs. ).); resetTradeFormMode(); } else { const h = state.holdings.find(x =&gt; x.ticker === ticker); if (type === 'SELL' && (!h || shares &gt; h.shares)) { showToast(No tienes suficientes títulos de latex
+{ticker} para vender.`, 'error'); return; } state.trades.push({ id: 'tr-' + Date.now(), date, settleDate, type, ticker, name, shares, price, fee, feeComision, feeIva, feeReg, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv }); recomputeHoldingsFromTrades(); const hNew = state.holdings.find(x =&gt; x.ticker === ticker); if (hNew) hNew.currentPrice = getLivePriceBs(ticker) || price; showToast(`
+
+{type === 'BUY' ? 'Compra' : 'Venta'} de {ticker} guardada (tasa Bs. ).`);
+resetTradeFormMode();
+}
+saveState();
+renderAll();
+});
+
+document.getElementById('btn-recalc-historical-rates')?.addEventListener('click', async () => {
+if (!Array.isArray(state.trades) || state.trades.length === 0) {
+showToast('No hay operaciones registradas para recalcular.', 'error');
+return;
+}
+showToast('Buscando tasas históricas en DolarApi...');
+let updatedCount = 0;
+let manualNeeded = 0;
+for (const t of state.trades) {
+if (t.type !== 'BUY' && t.type !== 'SELL') continue;
+
+const [histRate, histBcv] = await Promise.all([
+fetchHistoricalParallelRate(t.date),
+fetchHistoricalBcvRate(t.date)
+ ]);
+let touched = false;
+if (histRate && histRate > 0) {
+t.rateParallel = Number(histRate.toFixed(2));
+t.totalUsd = Number((Number(t.totalBs || 0) / histRate).toFixed(2));
+touched = true;
+}
+if (histBcv && histBcv > 0) {
+t.rateBcv = Number(histBcv.toFixed(2));
+t.totalUsdBcv = Number((Number(t.totalBs || 0) / histBcv).toFixed(2));
+touched = true;
+}
+if (touched) updatedCount++;
+}
+recomputeHoldingsFromTrades();
+saveState();
+renderAll();
+if (manualNeeded > 0) {
+showToast(${updatedCount} órdenes actualizadas. ${manualNeeded} sin dato histórico en DolarApi requieren tasa manual., 'error');
+} else {
+showToast(Listo: ${updatedCount} órdenes recalculadas con su tasa histórica real.`);
+}
+});
+
+document.getElementById('holdings-tbody')?.addEventListener('click', e => {
+const sellBtn = e.target.closest('[data-sell-ticker]');
+if (sellBtn) {
+const ticker = sellBtn.dataset.sellTicker;
+const h = state.holdings.find(x => x.ticker === ticker);
+if (h) {
+document.getElementById('trade-type').value = 'SELL';
+document.getElementById('trade-ticker').value = h.ticker;
+document.getElementById('trade-name').value = h.name;
+document.getElementById('trade-shares').value = h.shares;
+document.getElementById('trade-price').value = h.currentPrice;
+handleTradeDateRateLookup(false);
+showToast(Formulario listo para vender${h.ticker}.); } return; } const delBtn = e.target.closest('[data-del-holding]'); if (delBtn) { const ticker = delBtn.dataset.delHolding; showConfirm(Eliminar {ticker} de tu cartera?, () =&gt; { state.holdings = state.holdings.filter(x =&gt; x.ticker !== ticker); saveState(); renderAll(); showToast(${ticker} eliminado.);
+});
+}
+});
+
+document.getElementById('calc-usd')?.addEventListener('input', renderOrderCalc);
+document.getElementById('calc-limit-price')?.addEventListener('input', renderOrderCalc);
+document.querySelectorAll('.quick-usd-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+const el = document.getElementById('calc-usd');
+if (el) el.value = btn.dataset.quickUsd;
+renderOrderCalc();
+});
+});
+
+function exportTradesToCsv() {
+const rows = [['Fecha', 'Tipo', 'Ticker', 'Titulos', 'Precio_Bs', 'Total_Bs', 'Comision_Pct', 'Notas']];
+(state.trades || []).forEach(t => {
+rows.push([
+t.date || '',
+t.type || '',
+t.ticker || '',
+t.shares || 0,
+t.price || 0,
+t.totalBs || 0,
+t.feePct || 0,
+String(t.note || '').replace(/[\r\n,]+/g, ' ')
+]);
+});
+const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = corpinv_bvc_historial_${new Date().toISOString().slice(0, 10)}.csv`;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+showToast('Historial exportado en CSV.');
+}
+
+// === Restored Navigation, Sidebar, Modals & Weights Events ===
+function closeMobileSidebar() {
+const sb = document.getElementById('app-sidebar');
+const bd = document.getElementById('sidebar-backdrop');
+if (sb) sb.classList.add('-translate-x-full');
+if (bd) bd.classList.add('hidden');
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+switchTab(btn.dataset.tab);
+closeMobileSidebar();
+});
+});
+
+document.getElementById('btn-mobile-menu')?.addEventListener('click', () => {
+const sb = document.getElementById('app-sidebar');
+const bd = document.getElementById('sidebar-backdrop');
+if (sb) sb.classList.remove('-translate-x-full');
+if (bd) bd.classList.remove('hidden');
+});
+
+document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
+
+document.getElementById('btn-toggle-sidebar')?.addEventListener('click', () => {
+if (window.innerWidth < 1024) {
+closeMobileSidebar();
+return;
+}
+const sb = document.getElementById('app-sidebar');
+const icon = document.getElementById('icon-sidebar-toggle');
+if (!sb) return;
+const collapsed = sb.classList.toggle('sidebar-collapsed');
+if (icon) icon.style.transform = collapsed ? 'rotate(180deg)' : '';
+});
+
+document.getElementById('btn-go-invest')?.addEventListener('click', () => switchTab('inversion'));
+
+document.getElementById('poli-distribution-list')?.addEventListener('click', e => {
+const row = e.target.closest('[data-jump-ticker]');
+if (!row) return;
+tradeFilterTicker = row.dataset.jumpTicker;
+switchTab('inversion');
+renderTradesTable();
+document.getElementById('trades-tbody')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+document.getElementById('btn-clear-trade-filter')?.addEventListener('click', () => {
+tradeFilterTicker = null;
+renderTradesTable();
+});
+
+document.getElementById('advisor-budget-usd')?.addEventListener('input', () => renderAdvisor(computePortfolio()));
+document.querySelectorAll('.chart-range-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+homeChartRangeMonths = Number(btn.dataset.chartRange || 0);
+homeChartStepOffset = 0;
+renderIbcHomeChart();
+if (typeof renderMarketSim === 'function') renderMarketSim();
+});
+});
+document.getElementById('btn-chart-prev-2m')?.addEventListener('click', () => {
+homeChartStepOffset += 1;
+renderIbcHomeChart();
+if (typeof renderMarketSim === 'function') renderMarketSim();
+});
+document.getElementById('btn-chart-next-2m')?.addEventListener('click', () => {
+homeChartStepOffset = Math.max(0, homeChartStepOffset - 1);
+renderIbcHomeChart();
+if (typeof renderMarketSim === 'function') renderMarketSim();
+});
+
+document.getElementById('btn-mode-badge')?.addEventListener('click', () => openModeModal(true));
+document.getElementById('btn-close-mode')?.addEventListener('click', closeModeModal);
+document.getElementById('btn-select-dca')?.addEventListener('click', () => {
+const rawAmt = Number(document.getElementById('input-dca-amount')?.value || 0);
+if (rawAmt <= 0) {
+showToast('Ingresa tu monto periódico DCA (latex
+).', 'error'); return; } const amt = Math.max(1, rawAmt); state.mode = 'DCA'; state.dcaAmount = amt; const advIn = document.getElementById('advisor-budget-usd'); if (advIn) advIn.value = amt; const calcIn = document.getElementById('calc-usd'); if (calcIn) calcIn.value = amt; saveState(); closeModeModal(); renderAll(); showToast(`Modalidad DCA (
+
+{amt}) activada.`);
+});
+document.getElementById('btn-select-free')?.addEventListener('click', () => {
+state.mode = 'FREE';
+saveState();
+closeModeModal();
+renderAll();
+showToast('Modalidad Inversión Libre activada.');
+});
+
+function openSyncModal() {
+const jsonStr = JSON.stringify(state);
+const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+const outEl = document.getElementById('sync-code-out');
+const inEl = document.getElementById('sync-code-in');
+if (outEl) outEl.value = b64;
+if (inEl) inEl.value = '';
+const modal = document.getElementById('sync-modal');
+if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+}
+function closeSyncModal() {
+const modal = document.getElementById('sync-modal');
+if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+}
+
+document.getElementById('btn-sync-open')?.addEventListener('click', openSyncModal);
+document.getElementById('btn-sync-mobile')?.addEventListener('click', openSyncModal);
+document.getElementById('btn-close-sync')?.addEventListener('click', closeSyncModal);
+
+document.getElementById('btn-copy-sync')?.addEventListener('click', () => {
+const area = document.getElementById('sync-code-out');
+if (!area) return;
+area.select();
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(area.value);
+else document.execCommand('copy');
+showToast('Código copiado. Pégalo en tu otra PC.');
+} catch (e) {
+showToast('Código listo para copiar.');
+}
+});
+
+document.getElementById('btn-load-sync')?.addEventListener('click', () => {
+const raw = document.getElementById('sync-code-in')?.value.trim();
+if (!raw) return;
+try {
+const decoded = decodeURIComponent(escape(atob(raw)));
+const parsed = JSON.parse(decoded);
+if (parsed && parsed.macro && Array.isArray(parsed.holdings)) {
+state = parsed;
+saveState();
+closeSyncModal();
+renderAll();
+showToast('Cartera sincronizada correctamente.');
+} else {
+showToast('Código inválido.', 'error');
+}
+} catch (e) {
+showToast('No se pudo leer el código.', 'error');
+}
+});
+
+document.getElementById('btn-toggle-weights')?.addEventListener('click', () => {
+document.getElementById('target-weights-panel')?.classList.toggle('hidden');
+});
+
+document.getElementById('btn-equal-weights')?.addEventListener('click', () => {
+state.targetWeights = {};
+saveState();
+renderAll();
+showToast('Pesos restablecidos a equitativo.');
+});
+
+document.getElementById('btn-save-weights')?.addEventListener('click', () => {
+const weights = {};
+let sum = 0;
+document.querySelectorAll('[data-weight-ticker]').forEach(inp => {
+const val = Math.max(0, Number(inp.value || 0));
+weights[inp.dataset.weightTicker] = val;
+sum += val;
+});
+if (sum <= 0) {
+showToast('La suma de los pesos debe ser mayor a 0%.', 'error');
+return;
+}
+state.targetWeights = weights;
+saveState();
+renderAll();
+document.getElementById('target-weights-panel')?.classList.add('hidden');
+showToast('Pesos objetivo guardados.');
 });
 
 document.getElementById('btn-save-prices')?.addEventListener('click', () => {
-  let changed = false;
-  document.querySelectorAll('[data-price-ticker]').forEach((inp) => {
-    const tk = inp.dataset.priceTicker;
-    const val = Number(inp.value);
-    if (val > 0) {
-      const h = (state.holdings || []).find((x) => x.ticker === tk);
-      if (h) { h.currentPrice = val; changed = true; }
-    }
-  });
-  if (changed) {
-    if (typeof saveState === 'function') saveState();
-    renderAll();
-    showToast('Precios actualizados.');
-  }
+let changed = false;
+document.querySelectorAll('[data-price-ticker]').forEach(inp => {
+const tk = inp.dataset.livePriceTicker;
+const val = Number(inp.value);
+if (val > 0) {
+const h = state.holdings.find(x => x.ticker === tk);
+if (h) { h.currentPrice = val; changed = true; }
+}
+});
+if (changed) {
+saveState();
+renderAll();
+showToast('Precios actualizados.');
+}
 });
 
+function parseVeNumber(str) {
+if (!str) return 0;
+const cleaned = str.replace(/Bs.?/gi, '').trim().replace(/.(?=\d{3}(?:\D|$`))/g, '').replace(',', '.');
+const val = parseFloat(cleaned);
+return isNaN(val) ? 0 : val;
+}
+
+document.getElementById('btn-parse-paste')?.addEventListener('click', async () => {
+const curMonth = getLocalTodayStr().slice(0, 7);
+const usage = (state.pasteMonthlyUsage && state.pasteMonthlyUsage.month === curMonth)
+? Number(state.pasteMonthlyUsage.count || 0)
+: 0;
+if (!isProActive() && usage >= 1) {
+showToast('Plan Free: 1 autocompletado por mes. Pásate a PRO para uso ilimitado.', 'error');
+openProModal('En Plan Free tienes 1 autocompletado al mes. Pásate a PRO para usarlo sin límites.');
+return;
+}
+const raw = document.getElementById('paste-order-text')?.value || '';
+if (!raw.trim()) {
+showToast('Pega primero el texto del detalle de operación.', 'error');
+return;
+}
+
+// 1. Operación (Debitado = Compra, Acreditado/Abonado = Venta)
+if (/\b(VENTA|SELL|ACREDITADO|ABONADO)\b/i.test(raw)) {
+document.getElementById('trade-type').value = 'SELL';
+} else if (/\b(COMPRA|BUY|DEBITADO)\b/i.test(raw)) {
+document.getElementById('trade-type').value = 'BUY';
+}
+
+// 2. Fechas: Pacto y Liquidación (soporta saltos de línea entre etiqueta y fecha)
+const pactoMatch = raw.match(/Fecha\s*Pacto[\s\S]{0,60}?(\d{2})/-/-/i)
+|| raw.match(/(\d{2})/-/-/);
+if (pactoMatch) {
+document.getElementById('trade-date').value = ``${pactoMatch[3]}-{pactoMatch[1]}; } const liqMatch = raw.match(/Fecha\s*Liquidaci[oó]n[\s\S]{0,60}?(\d{2})[\/-](\d{2})[\/-](20\d{2})/i); if (liqMatch && document.getElementById('trade-settle-date')) { document.getElementById('trade-settle-date').value ={liqMatch[2]}-${liqMatch[1]};
+}
+
+// 3. Ejecutado (ej. "3 / 3") o Cantidad
+const ejecMatch = raw.match(/Ejecutado[\s\S]{0,60}?([\d.,]+)\s*/\s*[\d.,]+/i)
+|| raw.match(/(?:Ejecutado|Cantidad|T[ií]tulos|Acciones)[\s\S]{0,40}?([\d.,]+)/i);
+if (ejecMatch) {
+const qty = parseVeNumber(ejecMatch[1]);
+if (qty > 0) document.getElementById('trade-shares').value = qty;
+}
+
+// 4. Precio Pactado
+const priceMatch = raw.match(/Precio\sPactado[\s\S]{0,60}?(?:Bs.?\s)?([\d.,]+)/i)
+|| raw.match(/(?:Precio|P.U.)\s*[:-]?\s*(?:Bs.?\s*)?([\d.,]+)/i);
+let parsedPrice = 0;
+if (priceMatch) {
+parsedPrice = parseVeNumber(priceMatch[1]);
+if (parsedPrice > 0) document.getElementById('trade-price').value = parsedPrice.toFixed(2);
+}
+
+// 5. Comisión, IVA, Der. Registro, Monto Bruto, Monto Neto Final
+const grabBs = (re) => {
+const m = raw.match(re);
+return m ? parseVeNumber(m[1]) : null;
+};
+const comVal = grabBs(/Comisi[oó]n[\s\S]{0,50}?(?:Bs.?\s*)?([\d.,]+)/i);
+const ivaVal = grabBs(/\bIVA\b[\s\S]{0,50}?(?:Bs.?\s*)?([\d.,]+)/i);
+const regVal = grabBs(/Der.?\sRegistro[\s\S]{0,50}?(?:Bs.?\s)?([\d.,]+)/i);
+const brutoVal = grabBs(/Monto\sBruto[\s\S]{0,50}?(?:Bs.?\s)?([\d.,]+)/i);
+const netoVal = grabBs(/Monto\sNeto(?:\sFinal)?[\s\S]{0,50}?(?:Bs.?\s*)?([\d.,]+)/i);
+
+if (document.getElementById('trade-fee-comision')) document.getElementById('trade-fee-comision').value = comVal !== null ? comVal.toFixed(2) : '';
+if (document.getElementById('trade-fee-iva')) document.getElementById('trade-fee-iva').value = ivaVal !== null ? ivaVal.toFixed(2) : '';
+if (document.getElementById('trade-fee-reg')) document.getElementById('trade-fee-reg').value = regVal !== null ? regVal.toFixed(2) : '';
+
+if (comVal !== null || ivaVal !== null || regVal !== null) {
+const totalFees = Number(comVal || 0) + Number(ivaVal || 0) + Number(regVal || 0);
+document.getElementById('trade-fee').value = totalFees.toFixed(2);
+} else if (brutoVal !== null && netoVal !== null && brutoVal > 0 && netoVal > 0) {
+document.getElementById('trade-fee').value = Math.abs(netoVal - brutoVal).toFixed(2);
+}
+
+// 6. Detectar Empresa BVC: primero por símbolo/nombre en texto; si no viene, buscar por Precio Pactado en el mercado
+const upper = raw.toUpperCase();
+let matchedTicker = '';
+let matchMethod = '';
+const tks = Object.keys(KNOWN_NAMES).sort((a, b) => b.length - a.length);
+for (const t of tks) {
+const esc = t.replace('.', '\.');
+if (new RegExp((^|[^A-Z0-9.])${esc}([^A-Z0-9.]|latex
+)`).test(upper)) { matchedTicker = t; matchMethod = 'texto'; break; } } if (!matchedTicker) { for (const [t, fullName] of Object.entries(KNOWN_NAMES)) { const words = String(fullName || '').toUpperCase().split(/\s+/).filter(w =&gt; w.length &gt;= 5 && !/^(BANCO|GRUPO|FONDO|CLASE|INVERSIONES|VALORES|C\.A\.|S\.A\.)
+
+/.test(w));
+if (words.some(w => upper.includes(w))) {
+matchedTicker = t;
+matchMethod = 'nombre';
+break;
+}
+}
+}
+if (!matchedTicker && parsedPrice > 0) {
+const candidates = [];
+(state.marketPricesList || []).forEach(r => {
+if (!r?.ticker || r.ticker === 'IBC') return;
+[r.price_bs, r.ask_price, r.bid_price].forEach(ref => {
+const v = Number(ref || 0);
+if (v > 0) {
+const relDiff = Math.abs(v - parsedPrice) / parsedPrice;
+if (relDiff <= 0.05) candidates.push({ ticker: r.ticker, diff: relDiff, refPrice: v });
+}
+});
+});
+if (candidates.length === 0) {
+(state.holdings || []).forEach(h => {
+const v = Number(h.currentPrice || 0);
+if (v > 0) {
+const relDiff = Math.abs(v - parsedPrice) / parsedPrice;
+if (relDiff <= 0.05) candidates.push({ ticker: h.ticker, diff: relDiff, refPrice: v });
+}
+});
+}
+candidates.sort((a, b) => a.diff - b.diff);
+if (candidates.length > 0) {
+matchedTicker = candidates[0].ticker;
+matchMethod = precio (ref. Bs. ${fmtNum(candidates[0].refPrice, 2)})`;
+}
+}
+
+if (matchedTicker) {
+const tkEl = document.getElementById('trade-ticker');
+if (tkEl) tkEl.value = matchedTicker;
+const nmEl = document.getElementById('trade-name');
+if (nmEl) nmEl.value = KNOWN_NAMES[matchedTicker] || matchedTicker;
+if (typeof renderTradeBidAskBar === 'function') renderTradeBidAskBar();
+}
+
+if (pactoMatch && typeof handleTradeDateRateLookup === 'function') {
+await handleTradeDateRateLookup(false);
+} else if (typeof updateTradePreview === 'function') {
+updateTradePreview();
+}
+
+state.pasteMonthlyUsage = { month: curMonth, count: usage + 1 };
+saveState();
+if (matchedTicker) {
+showToast(Comprobante cargado · Empresa detectada (${matchMethod}): ${matchedTicker});
+} else {
+showToast('Comprobante cargado. Selecciona la Empresa BVC para completar.');
+}
+});
+
+function toggleChartFullscreen(cardId, btnId, chartKey) {
+const card = document.getElementById(cardId);
+const btn = document.getElementById(btnId);
+if (!card || !btn) return;
+const isFs = card.classList.toggle('chart-fullscreen-card');
+btn.textContent = isFs ? '✕ Replegar' : '⛶ Ampliar';
+setTimeout(() => {
+if (charts[chartKey]) {
+charts[chartKey].resize();
+charts[chartKey].update('none');
+}
+}, 60);
+}
+document.getElementById('btn-fs-home-chart')?.addEventListener('click', () => toggleChartFullscreen('home-chart-card', 'btn-fs-home-chart', 'ibcHome'));
+document.getElementById('btn-fs-sim-chart')?.addEventListener('click', () => toggleChartFullscreen('sim-chart-card', 'btn-fs-sim-chart', 'projection'));
+document.addEventListener('keydown', (e) => {
+if (e.key === 'Escape') {
+if (document.getElementById('home-chart-card')?.classList.contains('chart-fullscreen-card')) {
+toggleChartFullscreen('home-chart-card', 'btn-fs-home-chart', 'ibcHome');
+}
+if (document.getElementById('sim-chart-card')?.classList.contains('chart-fullscreen-card')) {
+toggleChartFullscreen('sim-chart-card', 'btn-fs-sim-chart', 'projection');
+}
+}
+});
+
+var CURRENT_APP_VER = 'v1.8.5';
+function syncVersionBadgeSeenUI() {
+const seen = localStorage.getItem('bvc_seen_version') === CURRENT_APP_VER;
+const btn = document.getElementById('btn-version-changelog');
+const hint = document.getElementById('lbl-version-hint');
+if (btn) {
+btn.className = seen
+? 'rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/30 cursor-pointer'
+: 'rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer';
+}
+if (hint) hint.classList.toggle('hidden', seen);
+}
+syncVersionBadgeSeenUI();
+
+document.getElementById('btn-version-changelog')?.addEventListener('click', () => {
+localStorage.setItem('bvc_seen_version', CURRENT_APP_VER);
+syncVersionBadgeSeenUI();
+const m = document.getElementById('changelog-modal');
+if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+});
+document.getElementById('btn-close-changelog')?.addEventListener('click', () => {
+document.getElementById('changelog-modal')?.classList.add('hidden');
+document.getElementById('changelog-modal')?.classList.remove('flex');
+});
+document.getElementById('changelog-modal')?.addEventListener('click', (e) => {
+if (e.target.id === 'changelog-modal') {
+e.target.classList.add('hidden');
+e.target.classList.remove('flex');
+}
+});
+
+function openTicketModal() {
+const m = document.getElementById('ticket-modal');
+if (!m) return;
+const cEl = document.getElementById('ticket-contact');
+if (cEl && !cEl.value && sbUser?.email) cEl.value = sbUser.email;
+m.classList.remove('hidden');
+m.classList.add('flex');
+}
+function closeTicketModal() {
+const m = document.getElementById('ticket-modal');
+if (!m) return;
+m.classList.add('hidden');
+m.classList.remove('flex');
+}
+document.getElementById('btn-ticket-open')?.addEventListener('click', () => { closeMobileSidebar(); openTicketModal(); });
+document.getElementById('btn-close-ticket')?.addEventListener('click', closeTicketModal);
+document.getElementById('ticket-modal')?.addEventListener('click', e => { if (e.target.id === 'ticket-modal') closeTicketModal(); });
+document.getElementById('ticket-form')?.addEventListener('submit', async e => {
+e.preventDefault();
+const cat = document.getElementById('ticket-category')?.value || 'Soporte';
+const contact = (document.getElementById('ticket-contact')?.value || '').trim();
+const message = (document.getElementById('ticket-message')?.value || '').trim();
+if (!message) return;
+const btn = document.getElementById('btn-submit-ticket');
+if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
 try {
-  const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
-  applyTheme(savedTheme);
-} catch (e) {}
+const cfg = getSbConfig();
+const res = await fetch(``${cfg.url}/functions/v1/telegram, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': cfg.key, 'Authorization':Bearer ${sbToken || cfg.key}`
+},
+body: JSON.stringify({
+type: 'support_ticket',
+category: cat,
+email: sbUser?.email || '',
+contact,
+message,
+version: (typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.5')
+})
+});
+if (!res.ok) throw new Error('Error ' + res.status);
+document.getElementById('ticket-message').value = '';
+closeTicketModal();
+showToast('¡Ticket enviado! Gracias por tu reporte.');
+} catch (err) {
+showToast('No se pudo enviar el ticket. Intenta de nuevo.', 'error');
+} finally {
+if (btn) { btn.disabled = false; btn.textContent = 'Enviar Ticket'; }
+}
+});
+
 </script>
-<script src="bvc-portfolio-core.js"></script>
-<script src="bvc-cloud-sync.js"></script>
 <script src="bvc-sim-vs.js"></script>
 <script src="bvc-auth-pro-ref.js"></script>
 <script src="bvc-cierre-detail.js"></script>
 <script src="bvc-breakeven-alerts.js"></script>
 <script src="bvc-goal-simulator.js"></script>
-<script src="bvc-ux-polish.js"></script>
 <script>
-if (typeof populateBvcSelects === 'function') populateBvcSelects();
-if (typeof initSupabase === 'function') initSupabase();
-if (typeof syncMarketRatesAndPrices === 'function') syncMarketRatesAndPrices(true);
-if (typeof loadBvcNews === 'function') loadBvcNews(true);
+document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
+populateBvcSelects();
+if (document.getElementById('vs-ticker-b')) document.getElementById('vs-ticker-b').value = 'BPV';
+if (document.getElementById('vs2-ticker-a')) document.getElementById('vs2-ticker-a').value = 'RST.B';
+if (document.getElementById('vs2-ticker-b')) document.getElementById('vs2-ticker-b').value = 'MVZ.B';
+document.getElementById('trade-name').value = KNOWN_NAMES[document.getElementById('trade-ticker').value] || '';
+function isUserActivelyEditing() {
+const ae = document.activeElement;
+if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) {
+if (!ae.readOnly && !ae.disabled) return true;
+}
+const draftIds = ['trade-shares', 'trade-price', 'sim-shares', 'sim-unit-price', 'cal-note-input', 'div-amount', 'split-ratio', 'paste-order-text'];
+if (draftIds.some(id => {
+const el = document.getElementById(id);
+return el && String(el.value || '').trim() !== '';
+})) return true;
+const weightsPanel = document.getElementById('target-weights-panel');
+if (weightsPanel && !weightsPanel.classList.contains('hidden')) return true;
+const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal', 'pro-modal'];
+if (openModals.some(id => {
+const m = document.getElementById(id);
+return m && !m.classList.contains('hidden');
+})) return true;
+return false;
+}
+
+async function runBackgroundSync() {
+if (isUserActivelyEditing()) return;
+if (sbRefreshToken) await refreshSbSession();
+if (sbUser && sbToken && !isUserActivelyEditing()) await pullFromCloud(true);
+if (!isUserActivelyEditing()) syncMarketRatesAndPrices(true);
+}
+
+setInterval(runBackgroundSync, 60000);
+document.getElementById('btn-refresh-news').addEventListener('click', () => loadBvcNews(false));
+loadBvcNews(true);
+initSupabase();
+syncMarketRatesAndPrices(true);
+var today = new Date().toISOString().slice(0, 10);
+document.getElementById('trade-date').value = today;
+document.getElementById('split-date').value = today;
+document.getElementById('div-date').value = today;
 renderAll();
 syncAuthLandingVisibility();
+if (sbUser && sbToken && typeof syncReferralProfile === 'function') {
+syncReferralProfile();
+}
+if (!sbUser && !window._sbRecoveryToken) {
+// Public SEO landing is visible; user clicks Iniciar Sesión or Crear Cuenta Gratis
+} else if (!state.mode && !window._sbRecoveryToken) {
+openModeModal(false);
+}
 </script>
 </body>
 </html>
