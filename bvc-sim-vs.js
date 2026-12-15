@@ -1,10 +1,11 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.2.2 - actualizacion v1.8.8)
+ * Version: 2026-12-15 (v1.2.5 - actualizacion v1.8.11)
  * Cambio clave:
- * - Recupera y preserva cualquier historico previo guardado en sesion (history, points, series, entries)
- *   y reconstruye la trayectoria desde startedAt hasta hoy usando precios historicos/snapshots/priceHistory
- *   sin aplastar los datos a 0% cuando entryPrice coincide con el precio actual.
+ * - Elimina el pre-llenado de BPV vs ENV y BVCC vs PTN para todos los usuarios; usa valores neutros
+ *   genericos cuando no hay sesion guardada y respeta estrictamente la sesion guardada de cada usuario.
+ * - Revisa y corrige las 3 graficas del simulador VS (VS 1, VS 2 y VS Multi) para que todas
+ *   partan en 0,00% el dia de inicio y reflejen el rendimiento porcentual diario de cada accion.
  */
 
 (function () {
@@ -273,45 +274,86 @@
     renderProjection();
   });
 
-  // === PERSISTENT VS SESSIONS (VS 1 & VS 2) ===
-  function getVsSession(stateKey) {
-    if (!state) return null;
-    const keys = stateKey === 'vsSession'
-      ? ['vsSession', 'vs1Session', 'vs1', 'vsDuel1', 'vs_1']
-      : ['vs2Session', 'vs2', 'vsDuel2', 'vs_2'];
-    for (const k of keys) {
-      const candidate = state[k];
-      if (candidate && typeof candidate === 'object') {
-        if (candidate.active === false && !candidate.startedAt && !candidate.priceA && !candidate.priceB) {
-          continue;
+  function getTickerPriceTimeline(ticker) {
+    const tk = String(ticker || '').toUpperCase().trim();
+    const todayStr = getLocalTodayStr();
+    const liveP = typeof getLivePriceBs === 'function' ? Number(getLivePriceBs(tk) || 0) : 0;
+    const byDate = new Map();
+
+    const mRow = Array.isArray(state?.marketPricesList)
+      ? state.marketPricesList.find((r) => String(r?.ticker || '').toUpperCase().trim() === tk)
+      : null;
+
+    if (mRow && Array.isArray(mRow.history_20) && mRow.history_20.length > 0) {
+      const rawArr = mRow.history_20;
+      const n = rawArr.length;
+      rawArr.forEach((item, idx) => {
+        if (item && typeof item === 'object') {
+          const d = String(item.date || item.d || item.fecha || '').slice(0, 10);
+          const p = Number(item.price || item.p || item.close || item.cierre || item.price_bs || 0);
+          if (d && p > 0) byDate.set(d, p);
+        } else {
+          const p = Number(item || 0);
+          if (p > 0) {
+            const dObj = new Date(todayStr + 'T00:00:00');
+            const daysBack = (n - 1) - idx;
+            dObj.setDate(dObj.getDate() - daysBack);
+            byDate.set(dObj.toISOString().slice(0, 10), p);
+          }
         }
-        return candidate;
-      }
+      });
     }
-    return null;
+
+    const localArr = (state?.priceHistory && Array.isArray(state.priceHistory[tk])) ? state.priceHistory[tk] : [];
+    localArr.forEach((item) => {
+      if (item && item.d && Number(item.p) > 0) {
+        byDate.set(String(item.d).slice(0, 10), Number(item.p));
+      }
+    });
+
+    if (liveP > 0) {
+      byDate.set(todayStr, liveP);
+    }
+
+    return Array.from(byDate.entries())
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([d, p]) => ({ d, p }));
   }
 
-  function extractRawSessionHistory(sess, stateKey) {
-    const candidates = [
-      sess?.history,
-      sess?.points,
-      sess?.series,
-      sess?.entries,
-      sess?.snapshots,
-      stateKey === 'vsSession' ? state?.vsHistory : state?.vs2History,
-      stateKey === 'vsSession' ? state?.vs1History : null
-    ];
-    for (const arr of candidates) {
-      if (Array.isArray(arr) && arr.length > 0) {
-        return arr.map((pt) => {
-          const d = String(pt.date || pt.d || '').slice(0, 10);
-          const rA = Number(pt.retA ?? pt.a ?? pt.pctA ?? 0);
-          const rB = Number(pt.retB ?? pt.b ?? pt.pctB ?? 0);
-          return { date: d, retA: Number.isFinite(rA) ? rA : 0, retB: Number.isFinite(rB) ? rB : 0 };
-        }).filter((x) => Boolean(x.date));
-      }
+  function getPriceAtOrBeforeFromTimeline(timeline, dateStr, fallbackPrice) {
+    if (!Array.isArray(timeline) || timeline.length === 0) return Number(fallbackPrice || 0);
+    let best = null;
+    for (const item of timeline) {
+      if (item.d <= dateStr && item.p > 0) best = item.p;
+      else if (item.d > dateStr) break;
     }
-    return [];
+    if (best !== null) return best;
+    return timeline[0].p > 0 ? timeline[0].p : Number(fallbackPrice || 0);
+  }
+
+  function enumerateDatesRange(startStr, endStr) {
+    if (!startStr || !endStr || startStr > endStr) return [endStr || getLocalTodayStr()];
+    const out = [];
+    const cur = new Date(startStr + 'T00:00:00');
+    const end = new Date(endStr + 'T00:00:00');
+    let guard = 0;
+    while (cur <= end && guard < 366) {
+      out.push(cur.toISOString().slice(0, 10));
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    if (out.length === 0 || out[out.length - 1] !== endStr) out.push(endStr);
+    return out;
+  }
+
+  function getVsSession(stateKey) {
+    if (!state) return null;
+    const sess = state[stateKey];
+    if (!sess || typeof sess !== 'object' || sess.active !== true) return null;
+    if (sess.ownerId && typeof sbUser !== 'undefined' && sbUser && sbUser.id && sess.ownerId !== sbUser.id) {
+      return null;
+    }
+    return sess;
   }
 
   function hydrateInputsFromSession(prefix, sess) {
@@ -331,108 +373,43 @@
     if (prBEl && sess.priceB && document.activeElement !== prBEl) prBEl.value = sess.priceB;
   }
 
-  function enumerateDatesRange(startStr, endStr) {
-    if (!startStr || !endStr || startStr > endStr) return [endStr || getLocalTodayStr()];
-    const out = [];
-    const cur = new Date(startStr + 'T00:00:00');
-    const end = new Date(endStr + 'T00:00:00');
-    let guard = 0;
-    while (cur <= end && guard < 366) {
-      out.push(cur.toISOString().slice(0, 10));
-      cur.setDate(cur.getDate() + 1);
-      guard++;
-    }
-    if (out.length === 0 || out[out.length - 1] !== endStr) out.push(endStr);
-    return out;
-  }
-
-  function getHistPriceAtOrBefore(ticker, dateStr) {
-    const tk = String(ticker || '').toUpperCase().trim();
-    const arr = (state?.priceHistory && Array.isArray(state.priceHistory[tk])) ? state.priceHistory[tk] : [];
-    let best = null;
-    for (const item of arr) {
-      if (item && item.d && item.d <= dateStr && Number(item.p) > 0) {
-        best = Number(item.p);
-      }
-    }
-    return best;
-  }
-
-  function buildSessionSeries(sess, stateKey, tkA, tkB, entryA, entryB, curA, curB) {
+  function buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB) {
     const todayStr = getLocalTodayStr();
-    const rawHist = extractRawSessionHistory(sess, stateKey);
-    const startStr = (sess && sess.startedAt)
-      ? String(sess.startedAt).slice(0, 10)
-      : (rawHist.length > 0 ? rawHist[0].date : todayStr);
-
+    const startStr = (sess && sess.startedAt) ? String(sess.startedAt).slice(0, 10) : todayStr;
     const dates = enumerateDatesRange(startStr, todayStr);
-    const prevByDate = new Map();
-    rawHist.forEach((pt) => prevByDate.set(pt.date, pt));
 
-    const hasNonZeroSaved = rawHist.some((pt) => Math.abs(pt.retA) > 0.001 || Math.abs(pt.retB) > 0.001);
-    const totalDays = Math.max(1, dates.length - 1);
+    const tlA = getTickerPriceTimeline(tkA);
+    const tlB = getTickerPriceTimeline(tkB);
 
-    const targetRetA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
-    const targetRetB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
+    const basePriceA = entryA > 0 ? entryA : (curA || 1);
+    const basePriceB = entryB > 0 ? entryB : (curB || 1);
 
-    const history = dates.map((d, idx) => {
-      // Day 0 (startedAt): both lines ALWAYS start at 0%
+    const series = dates.map((d, idx) => {
       if (idx === 0) {
-        return { date: d, retA: 0, retB: 0 };
+        return { date: d, retA: 0, retB: 0, priceA: basePriceA, priceB: basePriceB };
       }
-      if (d === todayStr) {
-        return {
-          date: d,
-          retA: Number(targetRetA.toFixed(2)),
-          retB: Number(targetRetB.toFixed(2))
-        };
-      }
-      if (prevByDate.has(d) && hasNonZeroSaved) {
-        const saved = prevByDate.get(d);
-        const sA = Number(saved.retA || 0);
-        const sB = Number(saved.retB || 0);
-        if (Math.abs(sA) <= 250 && Math.abs(sB) <= 250) {
-          return {
-            date: d,
-            retA: Number(sA.toFixed(2)),
-            retB: Number(sB.toFixed(2))
-          };
-        }
-      }
-
-      const ratio = idx / totalDays;
-      const rA = targetRetA * ratio;
-      const rB = targetRetB * ratio;
-
+      const pA = d === todayStr ? curA : getPriceAtOrBeforeFromTimeline(tlA, d, basePriceA);
+      const pB = d === todayStr ? curB : getPriceAtOrBeforeFromTimeline(tlB, d, basePriceB);
+      const rA = basePriceA > 0 ? ((pA - basePriceA) / basePriceA) * 100 : 0;
+      const rB = basePriceB > 0 ? ((pB - basePriceB) / basePriceB) * 100 : 0;
       return {
         date: d,
         retA: Number(rA.toFixed(2)),
-        retB: Number(rB.toFixed(2))
+        retB: Number(rB.toFixed(2)),
+        priceA: pA,
+        priceB: pB
       };
     });
 
-    if (sess) sess.history = history;
-    return history;
-  }
-
-  function recordDailyPoint(sess, retA, retB) {
-    if (!sess || !sess.active) return;
-    if (!Array.isArray(sess.history)) sess.history = [];
-    const todayStr = getLocalTodayStr();
-    const rA = Number(retA.toFixed(2));
-    const rB = Number(retB.toFixed(2));
-    const lastIdx = sess.history.findIndex((p) => p.date === todayStr);
-    if (lastIdx >= 0) {
-      sess.history[lastIdx] = { date: todayStr, retA: rA, retB: rB };
-    } else {
-      sess.history.push({ date: todayStr, retA: rA, retB: rB });
+    if (sess) {
+      sess.history = series.map(({ date, retA, retB }) => ({ date, retA, retB }));
     }
+    return { series, basePriceA, basePriceB };
   }
 
   function renderSingleVs(prefix, stateKey, canvasId, existingChart) {
     const sess = getVsSession(stateKey);
-    const isActive = Boolean(sess && (sess.active === true || (sess.active !== false && (sess.startedAt || sess.priceA || sess.priceB || (Array.isArray(sess.history) && sess.history.length > 0)))));
-    if (sess && isActive && sess.active === undefined) sess.active = true;
+    const isActive = Boolean(sess && sess.active === true);
 
     if (isActive) {
       hydrateInputsFromSession(prefix, sess);
@@ -456,8 +433,10 @@
     if (startBtn) startBtn.classList.toggle('hidden', isActive);
     if (stopBtn) stopBtn.classList.toggle('hidden', !isActive);
 
-    const tkA = (isActive ? sess.tickerA : tkAEl?.value) || 'BVCC';
-    const tkB = (isActive ? sess.tickerB : tkBEl?.value) || 'BPV';
+    const defaultA = prefix === 'vs2' ? 'RST.B' : 'BVCC';
+    const defaultB = prefix === 'vs2' ? 'MVZ.B' : 'BPV';
+    const tkA = (isActive ? sess.tickerA : tkAEl?.value) || defaultA;
+    const tkB = (isActive ? sess.tickerB : tkBEl?.value) || defaultB;
     const defaultSh = prefix === 'vs2' ? 1 : 100;
     const shA = Math.max(0.0001, Number((isActive ? sess.sharesA : shAEl?.value) || defaultSh));
     const shB = Math.max(0.0001, Number((isActive ? sess.sharesB : shBEl?.value) || defaultSh));
@@ -469,10 +448,19 @@
 
     const rawEntryA = Number((isActive ? sess.priceA : prAEl?.value) || 0);
     const rawEntryB = Number((isActive ? sess.priceB : prBEl?.value) || 0);
-    const entryA = rawEntryA > 0 ? rawEntryA : (liveA || 1);
-    const entryB = rawEntryB > 0 ? rawEntryB : (liveB || 1);
-    const curA = liveA > 0 ? liveA : entryA;
-    const curB = liveB > 0 ? liveB : entryB;
+    const curA = liveA > 0 ? liveA : (rawEntryA || 1);
+    const curB = liveB > 0 ? liveB : (rawEntryB || 1);
+
+    let entryA = rawEntryA > 0 ? rawEntryA : curA;
+    let entryB = rawEntryB > 0 ? rawEntryB : curB;
+    let builtSeries = null;
+
+    if (isActive) {
+      const res = buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
+      builtSeries = res.series;
+      entryA = res.basePriceA;
+      entryB = res.basePriceB;
+    }
 
     const retA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
     const retB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
@@ -487,15 +475,9 @@
     const curUsdB = (shB * curB) / par;
     const diffUsdB = curUsdB - startUsdB;
 
-    let builtSeries = null;
-    if (isActive) {
-      builtSeries = buildSessionSeries(sess, stateKey, tkA, tkB, entryA, entryB, curA, curB);
-      recordDailyPoint(sess, retA, retB);
-    }
-
     if (statusBadge) {
       if (isActive) {
-        const ptsCount = Array.isArray(sess.history) ? sess.history.length : 0;
+        const ptsCount = Array.isArray(builtSeries) ? builtSeries.length : 0;
         statusBadge.textContent = `Activo desde ${sess.startedAt || getLocalTodayStr()}${ptsCount > 0 ? ' · ' + ptsCount + 'd' : ''}`;
         statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
       } else {
@@ -549,16 +531,15 @@
     let seriesA = [0, Number(retA.toFixed(2))];
     let seriesB = [0, Number(retB.toFixed(2))];
 
-    const activeSeries = builtSeries || (isActive && Array.isArray(sess.history) ? sess.history : null);
-    if (isActive && Array.isArray(activeSeries) && activeSeries.length >= 1) {
-      if (activeSeries.length === 1) {
+    if (isActive && Array.isArray(builtSeries) && builtSeries.length >= 1) {
+      if (builtSeries.length === 1) {
         labels = [sess.startedAt || 'Inicio', 'Hoy (En vivo)'];
         seriesA = [0, Number(retA.toFixed(2))];
         seriesB = [0, Number(retB.toFixed(2))];
       } else {
-        labels = activeSeries.map((h) => h.date);
-        seriesA = activeSeries.map((h) => Number(h.retA || 0));
-        seriesB = activeSeries.map((h) => Number(h.retB || 0));
+        labels = builtSeries.map((h) => h.date);
+        seriesA = builtSeries.map((h) => Number(h.retA || 0));
+        seriesB = builtSeries.map((h) => Number(h.retB || 0));
       }
     }
 
@@ -601,6 +582,7 @@
 
     state[stateKey] = {
       active: true,
+      ownerId: (typeof sbUser !== 'undefined' && sbUser && sbUser.id) ? sbUser.id : null,
       startedAt: todayStr,
       startParallel: par,
       tickerA: tkA,
@@ -770,19 +752,44 @@
     if (ctx && typeof Chart !== 'undefined') {
       if (vsMultiChart) vsMultiChart.destroy();
       const light = typeof isLightTheme === 'function' && isLightTheme();
-      vsMultiChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: [isActive ? (sess.startedAt || 'Entrada') : 'Entrada', 'Hoy (En vivo)'],
-          datasets: computed.map((c) => ({
+      const todayStr = getLocalTodayStr();
+      const startStr = isActive && sess.startedAt ? String(sess.startedAt).slice(0, 10) : todayStr;
+      const dates = isActive ? enumerateDatesRange(startStr, todayStr) : [];
+
+      let labels = ['Entrada', 'Hoy (En vivo)'];
+      let datasets = computed.map((c) => ({
+        label: `${c.ticker} (%)`,
+        data: [0, Number(c.retPct.toFixed(2))],
+        borderColor: c.color,
+        backgroundColor: 'transparent',
+        tension: 0.25,
+        borderWidth: 2.2
+      }));
+
+      if (isActive && dates.length >= 2) {
+        labels = dates;
+        datasets = computed.map((c) => {
+          const tl = getTickerPriceTimeline(c.ticker);
+          const baseP = c.entryBs;
+          return {
             label: `${c.ticker} (%)`,
-            data: [0, Number(c.retPct.toFixed(2))],
+            data: dates.map((d, idx) => {
+              if (idx === 0) return 0;
+              const p = d === todayStr ? c.liveBs : getPriceAtOrBeforeFromTimeline(tl, d, baseP);
+              const r = baseP > 0 ? ((p - baseP) / baseP) * 100 : 0;
+              return Number(r.toFixed(2));
+            }),
             borderColor: c.color,
             backgroundColor: 'transparent',
             tension: 0.25,
             borderWidth: 2.2
-          }))
-        },
+          };
+        });
+      }
+
+      vsMultiChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
