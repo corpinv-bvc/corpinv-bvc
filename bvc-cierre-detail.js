@@ -7,6 +7,7 @@
 
 (function () {
   var cierreFavOnly = false;
+  var mobilePizarraMode = 'compact'; // 'compact' | 'expanded'
   var stockDetailChart = null;
   var activeDetailTicker = null;
 
@@ -207,6 +208,27 @@
 
     const favBtn = document.getElementById('btn-cierre-fav-filter');
     if (favBtn) favBtn.textContent = `★ Favoritos (${favs.size})`;
+
+    const tableHeaderControls = favBtn?.parentElement;
+    if (tableHeaderControls && !document.getElementById('mobile-pizarra-toggle')) {
+      const modeWrap = document.createElement('div');
+      modeWrap.id = 'mobile-pizarra-toggle';
+      modeWrap.className = 'inline-flex md:hidden rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[10px] font-bold';
+      modeWrap.innerHTML = `
+        <button type="button" data-pizarra-mode="compact" class="rounded-md bg-[#2563EB] px-2 py-1 text-white">Compacta</button>
+        <button type="button" data-pizarra-mode="expanded" class="rounded-md px-2 py-1 text-slate-300">Ampliada</button>
+      `;
+      tableHeaderControls.insertBefore(modeWrap, favBtn);
+    }
+    const modeWrapEl = document.getElementById('mobile-pizarra-toggle');
+    if (modeWrapEl) {
+      modeWrapEl.querySelectorAll('[data-pizarra-mode]').forEach((b) => {
+        const active = b.dataset.pizarraMode === mobilePizarraMode;
+        b.className = active
+          ? 'rounded-md bg-[#2563EB] px-2 py-1 text-white'
+          : 'rounded-md px-2 py-1 text-slate-300';
+      });
+    }
     const totLbl = document.getElementById('cierre-total-rows');
     if (totLbl) totLbl.textContent = `${rows.length} títulos`;
 
@@ -221,7 +243,14 @@
       if (tableWrap) tableCard.insertBefore(mobileCards, tableWrap);
     }
 
+    const tableWrapEl = tableCard?.querySelector('.overflow-x-auto');
+    if (tableWrapEl) tableWrapEl.classList.add('hidden', 'md:block');
+
     if (mobileCards) {
+      const isExpanded = mobilePizarraMode === 'expanded';
+      mobileCards.className = isExpanded
+        ? 'grid grid-cols-1 gap-2.5 md:hidden'
+        : 'grid grid-cols-1 gap-1.5 md:hidden';
       mobileCards.innerHTML = rows.length === 0
         ? '<p class="py-4 text-center text-xs text-slate-500">No hay títulos que coincidan.</p>'
         : rows.map((r) => {
@@ -233,6 +262,24 @@
           const diffSma = smaInfo.sma > 0 ? (((r.price_bs - smaInfo.sma) / smaInfo.sma) * 100) : 0;
           const logo = typeof getCompanyLogoHtml === 'function' ? getCompanyLogoHtml(r.ticker, 'sm') : '';
           const spreadTxt = sp ? `${sp.label} (${fmtNum(sp.pct, 1)}%)` : '—';
+
+          if (!isExpanded) {
+            return `<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-[11px]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" data-toggle-fav="${r.ticker}" class="text-xs font-bold ${isFav ? 'text-amber-400' : 'text-slate-500'}">${isFav ? '★' : '☆'}</button>
+                ${logo}
+                <div data-open-stock="${r.ticker}" class="min-w-0 cursor-pointer">
+                  <div class="font-extrabold text-white leading-tight">${r.ticker}</div>
+                  <div class="text-[9.5px] text-slate-400 truncate">SMA20: ${smaInfo.sma > 0 ? fmtNum(smaInfo.sma, 2) : '—'} · Vol: Bs. ${fmtNum(r.volume_bs, 0)}</div>
+                </div>
+              </div>
+              <div data-open-stock="${r.ticker}" class="text-right cursor-pointer shrink-0">
+                <div class="font-extrabold text-white leading-tight">Bs. ${fmtNum(r.price_bs, 2)}</div>
+                <div class="text-[10px] font-bold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%</div>
+              </div>
+            </div>`;
+          }
+
           return `<div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
@@ -290,6 +337,13 @@
   }
 
   document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
+  document.addEventListener('click', (e) => {
+    const modeBtn = e.target.closest('[data-pizarra-mode]');
+    if (modeBtn) {
+      mobilePizarraMode = modeBtn.dataset.pizarraMode === 'expanded' ? 'expanded' : 'compact';
+      renderCierreBvc();
+    }
+  });
   document.getElementById('btn-cierre-fav-filter')?.addEventListener('click', () => {
     cierreFavOnly = !cierreFavOnly;
     renderCierreBvc();
