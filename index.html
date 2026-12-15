@@ -310,7 +310,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.5</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.6</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -320,6 +320,16 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.6</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Eje X redondeado en Sectores en Vivo:</strong> Corrección de decimales flotantes largos en la gráfica de barras (máximo 2 decimales redondeados).</li>
+<li><strong>Simulador de Mercado hasta +300% y Horizonte en Meses:</strong> Elige cuántos meses proyectar para suavizar la transición sin saltos bruscos y simula alzas hasta +300%.</li>
+<li><strong>Simulador de Meta más allá de 5 años:</strong> Plazos extendidos (hasta 20 años / 240 meses) y campo editable en meses.</li>
+<li><strong>Multi-VS limpio desde cero:</strong> Sin acciones precargadas para que elijas libremente desde la primera empresa.</li>
+<li><strong>Mejor vista móvil:</strong> Más datos visibles en <em>Mercado Vivo & Cierre</em> y mayor separación en <em>Resumen & Asesor</em> en pantallas pequeñas.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.5</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -469,7 +479,7 @@ Cerrar Sesión
 
 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
 <span class="text-[10px] text-slate-400">Actualización automática en vivo cada 60s (±2 min BVC).</span>
-<button id="sd-btn-trade" type="button" class="rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
+<button id="sd-btn-trade" type="button" class="w-full sm:w-auto rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-bold text-emerald-950 hover:bg-emerald-400 text-center">
 Registrar Compra / Venta
 </button>
 </div>
@@ -847,7 +857,7 @@ Probar 30 Días Gratis
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
 <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.5</button>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.6</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1053,28 +1063,28 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <span class="text-xs font-bold text-[#2563EB]">Terminal de Análisis BVC</span>
 </div>
 <!-- TAB 1: RESUMEN GENERAL & ASESOR -->
-<section id="tab-resumen" class="tab-panel mt-6 space-y-6">
+<section id="tab-resumen" class="tab-panel mt-5 sm:mt-6 space-y-5 sm:space-y-6">
 <!-- Top KPI Strip (compact 2x2 on mobile, full 4-col on PC) -->
-<section class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
-<div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+<section class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+<div class="glass-card rounded-2xl p-4 sm:p-4">
 <div class="flex items-center justify-between gap-1">
 <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Capital Invertido ($ Par.)</span></div><p id="kpi-invested-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
 <p id="kpi-invested-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 invertidos</p>
 </div>
 
-<div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+<div class="glass-card rounded-2xl p-4 sm:p-4">
 <div class="flex items-center justify-between gap-1">
 <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Valor Actual ($ Par.)</span></div><p id="kpi-current-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-white">$0,00</p>
 <p id="kpi-current-bs" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-slate-400 leading-tight">Bs. 0,00 · BCV: $`0,00</p>
 </div>
 
-<div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+<div class="glass-card rounded-2xl p-4 sm:p-4">
 <div class="flex items-center justify-between gap-1">
 <span class="text-[10px] sm:text-xs font-medium text-slate-400 leading-tight">Ganancia / Pérdida ($ Par.)</span><i data-lucide="trending-up" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#10B981]"></i></div><p id="kpi-gain-usd" class="mt-1 sm:mt-2 text-lg sm:text-2xl font-extrabold tracking-tight text-[#10B981]">+$0,00</p>
 <p id="kpi-gain-pct" class="mt-0.5 sm:mt-1 text-[10px] sm:text-xs font-semibold text-slate-400 leading-tight">0,00% retorno real</p>
 </div>
 
-<div class="glass-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 border-sky-500/30">
+<div class="glass-card rounded-2xl p-4 sm:p-4 border-sky-500/30">
 <div class="flex items-center justify-between gap-1">
 <span class="text-[10px] sm:text-xs font-medium text-sky-300 leading-tight">Activos & Estrategia</span>
 <i data-lucide="pie-chart" class="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-sky-400"></i>
@@ -1091,7 +1101,7 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <div id="opportunity-alerts-banner" class="hidden rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200"></div>
 
 <!-- Automated Advisor Rebalance Card -->
-<div id="advisor-card" class="glass-card rounded-2xl border-emerald-500/40 p-5">
+<div id="advisor-card" class="glass-card rounded-2xl border-emerald-500/40 p-4 sm:p-5 space-y-4">
 <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 <div class="flex items-start gap-3">
 <div class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10B981]/15 text-[#10B981] ring-1 ring-[#10B981]/30">
@@ -1108,10 +1118,10 @@ Añade tus acciones en la pestaña Inversión para que analice si tu cartera est
 </div>
 </div>
 
-<div class="flex flex-wrap items-center gap-2 shrink-0">
+<div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
 <label class="text-xs font-medium text-slate-400">Capital disponible (`$):</label>
-<input id="advisor-budget-usd" type="number" value="" min="1" step="5" placeholder="Ej: 100" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#10B981] focus:outline-none" />
-<button id="btn-go-invest" type="button" class="rounded-xl bg-[#10B981] px-4 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-400">
+<input id="advisor-budget-usd" type="number" value="" min="1" step="5" placeholder="Ej: 100" class="w-full sm:w-28 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:border-[#10B981] focus:outline-none" />
+<button id="btn-go-invest" type="button" class="w-full sm:w-auto rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-bold text-emerald-950 hover:bg-emerald-400 text-center">
 Ir a Invertir
 </button>
 </div>
@@ -1581,18 +1591,37 @@ Aplicar Split
 <span class="text-xs font-bold text-slate-300">Variación del Mercado BVC</span>
 <span id="mkt-sim-pct-badge" class="rounded-full bg-slate-800 px-3 py-0.5 text-xs font-extrabold text-white">0% (Hoy)</span>
 </div>
-<input id="mkt-sim-slider" type="range" min="-50" max="100" step="1" value="0" class="w-full accent-[#2563EB] cursor-pointer" />
+<input id="mkt-sim-slider" type="range" min="-50" max="300" step="1" value="0" class="w-full accent-[#2563EB] cursor-pointer" />
 <div class="flex justify-between text-[10px] font-semibold text-slate-500">
-<span>-50%</span><span>-25%</span><span>0%</span><span>+50%</span><span>+100%</span>
+<span>-50%</span><span>0%</span><span>+100%</span><span>+200%</span><span>+300%</span>
 </div>
 <div class="flex flex-wrap gap-1.5 pt-1">
 <button type="button" data-mkt-preset="-30" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-30%</button>
 <button type="button" data-mkt-preset="-15" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-15%</button>
-<button type="button" data-mkt-preset="-5" class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20">-5%</button>
 <button type="button" data-mkt-preset="0" class="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-200 hover:bg-slate-700">0%</button>
-<button type="button" data-mkt-preset="10" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+10%</button>
 <button type="button" data-mkt-preset="25" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+25%</button>
 <button type="button" data-mkt-preset="50" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+50%</button>
+<button type="button" data-mkt-preset="100" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+100%</button>
+<button type="button" data-mkt-preset="200" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+200%</button>
+<button type="button" data-mkt-preset="300" class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-[#10B981] hover:bg-emerald-500/20">+300%</button>
+</div>
+</div>
+
+<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 space-y-2">
+<div class="flex items-center justify-between gap-2 text-[11px]">
+<span class="font-semibold text-slate-300">Horizonte de Proyección (Meses)</span>
+<div class="flex items-center gap-1.5">
+<input id="mkt-sim-months" type="number" min="1" max="120" step="1" value="6" class="w-16 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-right text-xs font-extrabold text-sky-300 focus:border-[#2563EB] focus:outline-none" />
+<span class="text-[10px] font-bold text-slate-400">meses</span>
+</div>
+</div>
+<input id="mkt-sim-months-slider" type="range" min="1" max="60" step="1" value="6" class="w-full accent-sky-400 cursor-pointer" />
+<div class="flex flex-wrap gap-1">
+<button type="button" data-mkt-months="3" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:border-sky-400">3m</button>
+<button type="button" data-mkt-months="6" class="rounded border border-sky-500/50 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">6m</button>
+<button type="button" data-mkt-months="12" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:border-sky-400">12m</button>
+<button type="button" data-mkt-months="24" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:border-sky-400">24m</button>
+<button type="button" data-mkt-months="36" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300 hover:border-sky-400">36m</button>
 </div>
 </div>
 
@@ -1601,7 +1630,7 @@ Aplicar Split
 <span class="font-semibold text-slate-400">Variación Dólar Paralelo (opcional)</span>
 <span id="mkt-sim-fx-badge" class="font-bold text-amber-300">0%</span>
 </div>
-<input id="mkt-sim-fx-slider" type="range" min="-20" max="80" step="1" value="0" class="w-full accent-amber-400 cursor-pointer" />
+<input id="mkt-sim-fx-slider" type="range" min="-20" max="300" step="1" value="0" class="w-full accent-amber-400 cursor-pointer" />
 </div>
 
 <div class="border-t border-slate-800 pt-3">
@@ -2017,7 +2046,7 @@ Actualizar Noticias
 </div>
 </div>
 <div class="overflow-x-auto">
-<table class="w-full min-w-[640px] text-left text-xs">
+<table class="w-full min-w-[760px] text-left text-xs">
 <thead class="sticky-thead">
 <tr class="border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
 <th class="sticky-col-symbol py-2 pr-3 pl-1">Símbolo</th>
@@ -2174,7 +2203,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.5';
+var CURRENT_APP_VER = 'v1.8.6';
 
 var sbClient = true;
 var sbUser = null;
@@ -2803,7 +2832,7 @@ function renderMarketSectorsChart() {
       },
       scales: {
         x: {
-          ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `${v}%` },
+          ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `${Number(Number(v).toFixed(2))}%` },
           grid: { color: isLightTheme() ? 'rgba(148,163,184,0.22)' : 'rgba(51,65,85,0.45)' }
         },
         y: {
@@ -3207,7 +3236,7 @@ function renderIbcHomeChart() {
       },
       scales: {
         x: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.04)' } },
-        y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `${v}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
+        y: { ticks: { color: isLightTheme() ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `${Number(Number(v).toFixed(2))}%` }, grid: { color: 'rgba(148,163,184,0.04)' } }
       }
     }
   });
