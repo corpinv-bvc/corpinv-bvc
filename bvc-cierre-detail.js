@@ -1,13 +1,13 @@
 /*
  * Archivo: bvc-cierre-detail.js
- * Version: 2026-12-15 (v1.2.0 - actualizacion v1.8.13)
+ * Version: 2026-12-15 (v1.3.0 - actualizacion v1.8.14)
  * Cambio clave: Vista movil enriquecida en Mercado Vivo & Cierre (tarjetas detalladas en movil
  * con Cierre Bs/USD, Bid, Ask, Spread, Var %, SMA20, Titulos y Monto Bs, ademas de tabla completa y ficha en vivo).
  */
 
 (function () {
   var cierreFavOnly = false;
-  var mobilePizarraMode = 'compact'; // 'compact' | 'expanded'
+  var pizarraViewMode = 'compact'; // 'compact' (tarjetas tipo image_82da4a) | 'expanded' (tabla completa)
   var stockDetailChart = null;
   var activeDetailTicker = null;
 
@@ -210,102 +210,90 @@
     if (favBtn) favBtn.textContent = `★ Favoritos (${favs.size})`;
 
     const tableHeaderControls = favBtn?.parentElement;
-    if (tableHeaderControls && !document.getElementById('mobile-pizarra-toggle')) {
+    if (tableHeaderControls && !document.getElementById('pizarra-view-toggle')) {
       const modeWrap = document.createElement('div');
-      modeWrap.id = 'mobile-pizarra-toggle';
-      modeWrap.className = 'inline-flex md:hidden rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[10px] font-bold';
+      modeWrap.id = 'pizarra-view-toggle';
+      modeWrap.className = 'inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-bold';
       modeWrap.innerHTML = `
-        <button type="button" data-pizarra-mode="compact" class="rounded-md bg-[#2563EB] px-2 py-1 text-white">Compacta</button>
-        <button type="button" data-pizarra-mode="expanded" class="rounded-md px-2 py-1 text-slate-300">Ampliada</button>
+        <button type="button" data-pizarra-mode="compact" class="rounded-md bg-[#2563EB] px-2.5 py-1 text-white">Compacta</button>
+        <button type="button" data-pizarra-mode="expanded" class="rounded-md px-2.5 py-1 text-slate-300 hover:text-white">Ampliada</button>
       `;
       tableHeaderControls.insertBefore(modeWrap, favBtn);
     }
-    const modeWrapEl = document.getElementById('mobile-pizarra-toggle');
+    const modeWrapEl = document.getElementById('pizarra-view-toggle');
     if (modeWrapEl) {
       modeWrapEl.querySelectorAll('[data-pizarra-mode]').forEach((b) => {
-        const active = b.dataset.pizarraMode === mobilePizarraMode;
+        const active = b.dataset.pizarraMode === pizarraViewMode;
         b.className = active
-          ? 'rounded-md bg-[#2563EB] px-2 py-1 text-white'
-          : 'rounded-md px-2 py-1 text-slate-300';
+          ? 'rounded-md bg-[#2563EB] px-2.5 py-1 text-white'
+          : 'rounded-md px-2.5 py-1 text-slate-300 hover:text-white';
       });
     }
     const totLbl = document.getElementById('cierre-total-rows');
     if (totLbl) totLbl.textContent = `${rows.length} títulos`;
 
-    // Mobile rich pizarra cards + scrollable full table visible on mobile
+    // Compact mode = rich cards (both mobile & web); Expanded mode = full table (both mobile & web)
     const tableCard = document.getElementById('cierre-table-card');
-    let mobileCards = document.getElementById('cierre-mobile-cards');
-    if (tableCard && !mobileCards) {
-      mobileCards = document.createElement('div');
-      mobileCards.id = 'cierre-mobile-cards';
-      mobileCards.className = 'grid grid-cols-1 gap-2.5 md:hidden mb-3';
+    let cardsGrid = document.getElementById('cierre-mobile-cards');
+    if (tableCard && !cardsGrid) {
+      cardsGrid = document.createElement('div');
+      cardsGrid.id = 'cierre-mobile-cards';
+      cardsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3';
       const tableWrap = tableCard.querySelector('.overflow-x-auto');
-      if (tableWrap) tableCard.insertBefore(mobileCards, tableWrap);
+      if (tableWrap) tableCard.insertBefore(cardsGrid, tableWrap);
     }
 
     const tableWrapEl = tableCard?.querySelector('.overflow-x-auto');
-    if (tableWrapEl) tableWrapEl.classList.add('hidden', 'md:block');
+    const isExpanded = pizarraViewMode === 'expanded';
 
-    if (mobileCards) {
-      const isExpanded = mobilePizarraMode === 'expanded';
-      mobileCards.className = isExpanded
-        ? 'grid grid-cols-1 gap-2.5 md:hidden'
-        : 'grid grid-cols-1 gap-1.5 md:hidden';
-      mobileCards.innerHTML = rows.length === 0
-        ? '<p class="py-4 text-center text-xs text-slate-500">No hay títulos que coincidan.</p>'
-        : rows.map((r) => {
-          const fullName = (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[r.ticker]) || r.ticker;
-          const isFav = favs.has(r.ticker);
-          const chgCls = r.change_pct > 0 ? 'text-[#10B981]' : (r.change_pct < 0 ? 'text-rose-400' : 'text-slate-300');
-          const sp = typeof getSpreadInfo === 'function' ? getSpreadInfo(r.bid_price, r.ask_price) : null;
-          const smaInfo = getTickerSmaInfo(r.ticker, r.price_bs);
-          const diffSma = smaInfo.sma > 0 ? (((r.price_bs - smaInfo.sma) / smaInfo.sma) * 100) : 0;
-          const logo = typeof getCompanyLogoHtml === 'function' ? getCompanyLogoHtml(r.ticker, 'sm') : '';
-          const spreadTxt = sp ? `${sp.label} (${fmtNum(sp.pct, 1)}%)` : '—';
+    if (tableWrapEl) {
+      tableWrapEl.classList.toggle('hidden', !isExpanded);
+    }
 
-          if (!isExpanded) {
-            return `<div class="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/75 px-2.5 py-2 text-[11px]">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <button type="button" data-toggle-fav="${r.ticker}" class="text-xs font-bold ${isFav ? 'text-amber-400' : 'text-slate-500'}">${isFav ? '★' : '☆'}</button>
-                ${logo}
-                <div data-open-stock="${r.ticker}" class="min-w-0 cursor-pointer">
-                  <div class="font-extrabold text-white leading-tight">${r.ticker}</div>
-                  <div class="text-[9.5px] text-slate-400 truncate">SMA20: ${smaInfo.sma > 0 ? fmtNum(smaInfo.sma, 2) : '—'} · Vol: Bs. ${fmtNum(r.volume_bs, 0)}</div>
+    if (cardsGrid) {
+      cardsGrid.classList.toggle('hidden', isExpanded);
+      cardsGrid.className = isExpanded
+        ? 'hidden'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-3';
+      if (!isExpanded) {
+        cardsGrid.innerHTML = rows.length === 0
+          ? '<p class="col-span-full py-4 text-center text-xs text-slate-500">No hay títulos que coincidan.</p>'
+          : rows.map((r) => {
+            const fullName = (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[r.ticker]) || r.ticker;
+            const isFav = favs.has(r.ticker);
+            const chgCls = r.change_pct > 0 ? 'text-[#10B981]' : (r.change_pct < 0 ? 'text-rose-400' : 'text-slate-300');
+            const sp = typeof getSpreadInfo === 'function' ? getSpreadInfo(r.bid_price, r.ask_price) : null;
+            const smaInfo = getTickerSmaInfo(r.ticker, r.price_bs);
+            const diffSma = smaInfo.sma > 0 ? (((r.price_bs - smaInfo.sma) / smaInfo.sma) * 100) : 0;
+            const logo = typeof getCompanyLogoHtml === 'function' ? getCompanyLogoHtml(r.ticker, 'sm') : '';
+            const spreadTxt = sp ? `${sp.label} (${fmtNum(sp.pct, 1)}%)` : '—';
+            return `<div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <button type="button" data-toggle-fav="${r.ticker}" class="text-sm font-bold ${isFav ? 'text-amber-400' : 'text-slate-500'}">${isFav ? '★' : '☆'}</button>
+                  ${logo}
+                  <div data-open-stock="${r.ticker}" class="min-w-0 cursor-pointer">
+                    <div class="text-xs font-extrabold text-white">${r.ticker}</div>
+                    <div class="truncate text-[10.5px] text-slate-400">${fullName}</div>
+                  </div>
+                </div>
+                <div data-open-stock="${r.ticker}" class="text-right cursor-pointer shrink-0">
+                  <div class="text-[10px] font-semibold uppercase text-slate-400">PRECIO</div>
+                  <div class="text-xs font-extrabold text-white">Bs. ${fmtNum(r.price_bs, 2)}</div>
+                  <div class="text-[11px] font-extrabold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}% · $${fmtNum(r.price_bs / par, 2)} Par.</div>
                 </div>
               </div>
-              <div data-open-stock="${r.ticker}" class="text-right cursor-pointer shrink-0">
-                <div class="font-extrabold text-white leading-tight">Bs. ${fmtNum(r.price_bs, 2)}</div>
-                <div class="text-[10px] font-bold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%</div>
+              <div class="grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-2 text-[10.5px]">
+                <div><span class="text-slate-400 block">Bid (Compra) / Ask (Venta)</span><span class="font-bold text-[#10B981]">${r.bid_price > 0 ? 'Bs. ' + fmtNum(r.bid_price, 2) : '—'}</span> <span class="text-slate-500">/</span> <span class="font-bold text-rose-400">${r.ask_price > 0 ? 'Bs. ' + fmtNum(r.ask_price, 2) : '—'}</span><span class="block text-[9.5px] text-slate-400">Vol. Bid: ${r.bid_vol > 0 ? fmtNum(r.bid_vol, 0) : '—'} · Ask: ${r.ask_vol > 0 ? fmtNum(r.ask_vol, 0) : '—'}</span></div>
+                <div class="text-right"><span class="text-slate-400 block">SMA20 · Spread</span><span class="font-bold text-sky-300">${smaInfo.sma > 0 ? 'Bs. ' + fmtNum(smaInfo.sma, 2) : '—'}</span> <span class="text-[9.5px] text-slate-400">(${smaInfo.sma > 0 ? (diffSma >= 0 ? '+' : '') + fmtNum(diffSma, 1) + '%' : '—'})</span><span class="block text-[10px] text-slate-300">Spread: <strong>${spreadTxt}</strong></span></div>
+              </div>
+              <div class="flex items-center justify-between border-t border-slate-800/60 pt-1.5 text-[10.5px] text-slate-300">
+                <span>Títulos: <strong class="text-white">${fmtNum(r.volume_shares, 0)}</strong></span>
+                <span>Monto: <strong class="text-amber-300">Bs. ${fmtNum(r.volume_bs, 2)}</strong></span>
               </div>
             </div>`;
-          }
-
-          return `<div class="rounded-xl border border-slate-800 bg-slate-900/75 p-3 space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <button type="button" data-toggle-fav="${r.ticker}" class="text-sm font-bold ${isFav ? 'text-amber-400' : 'text-slate-500'}">${isFav ? '★' : '☆'}</button>
-                ${logo}
-                <div data-open-stock="${r.ticker}" class="min-w-0 cursor-pointer">
-                  <div class="text-xs font-extrabold text-white">${r.ticker}</div>
-                  <div class="truncate text-[10.5px] text-slate-400">${fullName}</div>
-                </div>
-              </div>
-              <div data-open-stock="${r.ticker}" class="text-right cursor-pointer shrink-0">
-                <div class="text-[10px] font-semibold uppercase text-slate-400">Precio</div>
-                <div class="text-xs font-extrabold text-white">Bs. ${fmtNum(r.price_bs, 2)}</div>
-                <div class="text-[11px] font-extrabold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}% · $${fmtNum(r.price_bs / par, 2)} Par.</div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-2 text-[10.5px]">
-              <div><span class="text-slate-400 block">Bid (Compra) / Ask (Venta)</span><span class="font-bold text-[#10B981]">${r.bid_price > 0 ? 'Bs. ' + fmtNum(r.bid_price, 2) : '—'}</span> <span class="text-slate-500">/</span> <span class="font-bold text-rose-400">${r.ask_price > 0 ? 'Bs. ' + fmtNum(r.ask_price, 2) : '—'}</span><span class="block text-[9.5px] text-slate-400">Vol. Bid: ${r.bid_vol > 0 ? fmtNum(r.bid_vol, 0) : '—'} · Ask: ${r.ask_vol > 0 ? fmtNum(r.ask_vol, 0) : '—'}</span></div>
-              <div class="text-right"><span class="text-slate-400 block">SMA20 · Spread</span><span class="font-bold text-sky-300">${smaInfo.sma > 0 ? 'Bs. ' + fmtNum(smaInfo.sma, 2) : '—'}</span> <span class="text-[9.5px] text-slate-400">(${smaInfo.sma > 0 ? (diffSma >= 0 ? '+' : '') + fmtNum(diffSma, 1) + '%' : '—'})</span><span class="block text-[10px] text-slate-300">Spread: <strong>${spreadTxt}</strong></span></div>
-            </div>
-            <div class="flex items-center justify-between border-t border-slate-800/60 pt-1.5 text-[10.5px] text-slate-300">
-              <span>Títulos: <strong class="text-white">${fmtNum(r.volume_shares, 0)}</strong></span>
-              <span>Monto: <strong class="text-amber-300">Bs. ${fmtNum(r.volume_bs, 2)}</strong></span>
-            </div>
-          </div>`;
-        }).join('');
+          }).join('');
+      }
     }
 
     tbody.innerHTML = rows.map((r) => {
@@ -340,7 +328,7 @@
   document.addEventListener('click', (e) => {
     const modeBtn = e.target.closest('[data-pizarra-mode]');
     if (modeBtn) {
-      mobilePizarraMode = modeBtn.dataset.pizarraMode === 'expanded' ? 'expanded' : 'compact';
+      pizarraViewMode = modeBtn.dataset.pizarraMode === 'expanded' ? 'expanded' : 'compact';
       renderCierreBvc();
     }
   });
