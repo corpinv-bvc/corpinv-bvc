@@ -61,6 +61,56 @@ fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono
 };</script>
 <link rel="stylesheet" href="styles-base.css" />
 <link rel="stylesheet" href="styles-layout-print.css" />
+<style id="theme-light-fixes">
+body.theme-light {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+body.theme-light .glass-card,
+body.theme-light #goal-sim-card,
+body.theme-light #cierre-table-card,
+body.theme-light #cierre-heatmap-card {
+  background-color: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+body.theme-light #cierre-mobile-cards > div,
+body.theme-light #goal-verdict-box,
+body.theme-light #goal-sim-card .bg-slate-900\/60,
+body.theme-light #goal-sim-card .bg-slate-950,
+body.theme-light #cierre-table-card .bg-slate-900,
+body.theme-light #cierre-table-card .bg-slate-950\/70 {
+  background-color: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+body.theme-light .text-white {
+  color: #0F172A !important;
+}
+body.theme-light .text-slate-200,
+body.theme-light .text-slate-300 {
+  color: #1E293B !important;
+}
+body.theme-light .text-slate-400,
+body.theme-light .text-slate-500 {
+  color: #475569 !important;
+}
+body.theme-light #cierre-mobile-cards .text-rose-400 {
+  color: #DC2626 !important;
+}
+body.theme-light #cierre-mobile-cards .text-sky-300,
+body.theme-light #cierre-mobile-cards .text-sky-400 {
+  color: #0284C7 !important;
+}
+body.theme-light #cierre-mobile-cards .text-amber-300 {
+  color: #B45309 !important;
+}
+body.theme-light #cierre-mobile-cards .border-slate-800,
+body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
+  border-color: #E2E8F0 !important;
+}
+</style>
+
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
