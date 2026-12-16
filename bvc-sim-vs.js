@@ -1,11 +1,12 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-15 (v1.3.0 - actualizacion v1.8.12)
+ * Version: 2026-12-16 (v1.4.1 - Simulador de Mercado Profesional con 3 Escenarios + VS 1, VS 2 y Multi-VS)
  * Cambio clave:
- * - Restaura el formato visual y de calculo original de las tarjetas VS 1 y VS 2:
- *   insignia "En curso desde YYYY-MM-DD (Dia N)", "Ganando: ...", desglose Entrada fija /
- *   Precio hoy / Var. hoy / Simulacion, tarjetas lado a lado en RESUMEN COMPARATIVO VS y
- *   veredicto con trofeo, manteniendo la curva desde 0% en el inicio y sin forzar pares ajenos.
+ * - Incorpora selector rapido y comparativa simultanea de 3 escenarios predefinidos
+ *   (Pesimista: Mercado -15% / Paralelo +35%, Base: Mercado +20% / Paralelo +20%,
+ *    Alcista: Mercado +80% / Paralelo +25%) junto al control manual completo,
+ *   descuento opcional de comision de salida (5,74%) y proyeccion compuesta en USD real.
+ * - Mantiene intactos los 3 modos de duelos VS (VS 1, VS 2 y Multi-VS) con persistencia de sesion.
  */
 
 (function () {
@@ -13,6 +14,12 @@
   var vsChart2 = null;
   var vsMultiChart = null;
   var MULTI_COLORS = ['#10B981', '#38BDF8', '#F59E0B', '#A855F7', '#F43F5E', '#14B8A6', '#FB7185', '#6366F1'];
+
+  var PRO_SCENARIOS = {
+    pessimistic: { key: 'pessimistic', label: 'Pesimista', mkt: -15, fx: 35, badgeCls: 'border-rose-500/40 bg-rose-500/15 text-rose-300' },
+    base:        { key: 'base',        label: 'Base',      mkt: 20,  fx: 20, badgeCls: 'border-sky-500/40 bg-sky-500/15 text-sky-300' },
+    bullish:     { key: 'bullish',     label: 'Alcista',   mkt: 80,  fx: 25, badgeCls: 'border-emerald-500/40 bg-emerald-500/15 text-[#10B981]' }
+  };
 
   function getSimMonths() {
     const inp = document.getElementById('mkt-sim-months');
@@ -26,7 +33,92 @@
     return d.toISOString().slice(0, 10);
   }
 
+  function evalScenarioUsd(data, basePar, mktPct, fxPct, exitMult) {
+    const simPar = Math.max(0.01, basePar * (1 + fxPct / 100));
+    const mktFactor = 1 + mktPct / 100;
+    let totalBs = 0;
+    (data.rows || []).forEach((r) => {
+      const simPrice = Number(r.currentPrice || 0) * mktFactor;
+      totalBs += Number(r.shares || 0) * simPrice * exitMult;
+    });
+    const valUsd = totalBs / simPar;
+    const retPct = data.totalInvestedUsd > 0 ? ((valUsd - data.totalInvestedUsd) / data.totalInvestedUsd) * 100 : 0;
+    return { valUsd, totalBs, retPct, simPar };
+  }
+
+  function ensureProSimToolbar() {
+    const simCard = document.getElementById('mkt-sim-slider')?.closest('.glass-card');
+    if (!simCard) return;
+
+    // 1) Inject 3-Scenario Preset Selector & Mini Matrix right above the market slider box
+    const sliderBox = document.getElementById('mkt-sim-slider')?.closest('.rounded-xl');
+    if (sliderBox && !document.getElementById('mkt-sim-scenarios-bar')) {
+      const scBox = document.createElement('div');
+      scBox.id = 'mkt-sim-scenarios-bar';
+      scBox.className = 'rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2.5';
+      scBox.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Escenarios Predefinidos</span>
+          <span id="mkt-sim-active-scenario" class="text-[10px] font-bold text-slate-400">Personalizado</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-sim-scenario="pessimistic" class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-2 py-1.5 text-center transition hover:bg-rose-500/20">
+            <div class="text-[11px] font-extrabold text-rose-300">Pesimista</div>
+            <div id="sc-card-pessimistic-val" class="text-[10.5px] font-bold text-white mt-0.5">$0,00</div>
+            <div id="sc-card-pessimistic-ret" class="text-[9.5px] text-rose-300">-15% BVC · +35% Par.</div>
+          </button>
+          <button type="button" data-sim-scenario="base" class="rounded-lg border border-sky-500/35 bg-sky-500/10 px-2 py-1.5 text-center transition hover:bg-sky-500/20">
+            <div class="text-[11px] font-extrabold text-sky-300">Base</div>
+            <div id="sc-card-base-val" class="text-[10.5px] font-bold text-white mt-0.5">$0,00</div>
+            <div id="sc-card-base-ret" class="text-[9.5px] text-sky-300">+20% BVC · +20% Par.</div>
+          </button>
+          <button type="button" data-sim-scenario="bullish" class="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-1.5 text-center transition hover:bg-emerald-500/20">
+            <div class="text-[11px] font-extrabold text-[#10B981]">Alcista</div>
+            <div id="sc-card-bullish-val" class="text-[10.5px] font-bold text-white mt-0.5">$0,00</div>
+            <div id="sc-card-bullish-ret" class="text-[9.5px] text-[#10B981]">+80% BVC · +25% Par.</div>
+          </button>
+        </div>
+      `;
+      sliderBox.parentNode.insertBefore(scBox, sliderBox);
+
+      scBox.querySelectorAll('[data-sim-scenario]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sc = PRO_SCENARIOS[btn.dataset.simScenario];
+          if (!sc) return;
+          const mSl = document.getElementById('mkt-sim-slider');
+          const fSl = document.getElementById('mkt-sim-fx-slider');
+          if (mSl) mSl.value = String(sc.mkt);
+          if (fSl) fSl.value = String(sc.fx);
+          renderProjection();
+        });
+      });
+    }
+
+    // 2) Inject Net Exit Commission (5.74%) & Protection vs. Parallel summary below FX slider
+    const fxBox = document.getElementById('mkt-sim-fx-slider')?.closest('.rounded-xl');
+    if (fxBox && !document.getElementById('mkt-sim-pro-options')) {
+      const box = document.createElement('div');
+      box.id = 'mkt-sim-pro-options';
+      box.className = 'rounded-xl border border-slate-800 bg-slate-900/50 p-3 space-y-2 text-[11px]';
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-slate-300">Comisión de salida BVC (5,74%)</span>
+          <label class="inline-flex cursor-pointer items-center gap-1.5 font-bold text-sky-300">
+            <input id="mkt-sim-net-exit" type="checkbox" class="h-3.5 w-3.5 accent-[#2563EB]" />
+            <span>Calcular neto</span>
+          </label>
+        </div>
+        <div id="mkt-sim-fx-summary" class="text-[10.5px] text-slate-400">
+          Retorno vs. Paralelo: <strong class="text-slate-200">0,00%</strong>
+        </div>
+      `;
+      fxBox.parentNode.insertBefore(box, fxBox.nextSibling);
+      document.getElementById('mkt-sim-net-exit')?.addEventListener('change', renderProjection);
+    }
+  }
+
   function renderProjection() {
+    ensureProSimToolbar();
     const slider = document.getElementById('mkt-sim-slider');
     const fxSlider = document.getElementById('mkt-sim-fx-slider');
     const pctBadge = document.getElementById('mkt-sim-pct-badge');
@@ -38,46 +130,86 @@
     const mktPct = Number(slider.value || 0);
     const fxPct = Number(fxSlider?.value || 0);
     const months = getSimMonths();
+    const deductExit = Boolean(document.getElementById('mkt-sim-net-exit')?.checked);
+    const exitMult = deductExit ? (1 - 0.0574) : 1;
 
-    if (pctBadge) {
-      pctBadge.textContent = mktPct === 0 ? '0% (Hoy)' : `${mktPct > 0 ? '+' : ''}${fmtNum(mktPct, 0)}% (${months}m)`;
-    }
-    if (fxBadge) {
-      const basePar = Math.max(1, Number(state.macro?.parallel || 1));
-      const simPar = basePar * (1 + fxPct / 100);
-      fxBadge.textContent = `${fxPct > 0 ? '+' : ''}${fmtNum(fxPct, 0)}% (Bs. ${fmtNum(simPar, 2)}/$)`;
-    }
-
-    const data = computePortfolio();
     const basePar = Math.max(1, Number(state.macro?.parallel || 1));
     const simPar = basePar * (1 + fxPct / 100);
     const mktFactor = 1 + mktPct / 100;
 
-    let simTotalBs = 0;
-    const rowsHtml = (data.rows || []).map((r) => {
-      const simPrice = Number(r.currentPrice || 0) * mktFactor;
-      const simValBs = Number(r.shares || 0) * simPrice;
-      simTotalBs += simValBs;
-      const simValUsd = simValBs / simPar;
-      const simRet = r.invUsd > 0 ? ((simValUsd - r.invUsd) / r.invUsd) * 100 : 0;
-      const retCls = simRet >= 0 ? 'text-[#10B981]' : 'text-rose-400';
-      return `<tr>
-        <td class="py-1.5 font-bold text-white">${r.ticker} <span class="text-[10px] font-normal text-slate-400">(${r.shares})</span></td>
-        <td class="py-1.5 text-right text-slate-200">Bs. ${fmtNum(simPrice, 2)}</td>
-        <td class="py-1.5 text-right font-semibold text-sky-300">$${fmtNum(simValUsd, 2)}</td>
-        <td class="py-1.5 text-right font-bold ${retCls}">${simRet >= 0 ? '+' : ''}${fmtNum(simRet, 2)}%</td>
-      </tr>`;
-    }).join('');
-
-    if (tbody) {
-      tbody.innerHTML = rowsHtml || '<tr><td colspan="4" class="py-4 text-center text-slate-500">Sin acciones en cartera.</td></tr>';
+    // Highlight active preset scenario if sliders match
+    const activeScLbl = document.getElementById('mkt-sim-active-scenario');
+    let matchedSc = null;
+    Object.values(PRO_SCENARIOS).forEach((sc) => {
+      const btn = document.querySelector(`[data-sim-scenario="${sc.key}"]`);
+      const isMatch = mktPct === sc.mkt && fxPct === sc.fx;
+      if (isMatch) matchedSc = sc;
+      if (btn) btn.classList.toggle('ring-2', isMatch);
+      if (btn) btn.classList.toggle('ring-white/60', isMatch);
+    });
+    if (activeScLbl) {
+      activeScLbl.textContent = matchedSc ? `Activo: ${matchedSc.label}` : (mktPct === 0 && fxPct === 0 ? 'Escenario Hoy' : 'Personalizado');
     }
 
-    const realValUsd = data.totalUsdParallel;
-    const realRetPct = data.gainPct;
-    const simValUsd = simTotalBs / simPar;
+    if (pctBadge) {
+      pctBadge.textContent = mktPct === 0
+        ? '0% (Hoy)'
+        : `${mktPct > 0 ? '+' : ''}${fmtNum(mktPct, 0)}% · ${months}m`;
+    }
+    if (fxBadge) {
+      fxBadge.textContent = `${fxPct > 0 ? '+' : ''}${fmtNum(fxPct, 0)}% (Bs. ${fmtNum(simPar, 2)}/$)`;
+    }
+
+    const data = computePortfolio();
+
+    // Update the 3 predefined scenario mini-cards live
+    Object.values(PRO_SCENARIOS).forEach((sc) => {
+      const ev = evalScenarioUsd(data, basePar, sc.mkt, sc.fx, exitMult);
+      const vEl = document.getElementById(`sc-card-${sc.key}-val`);
+      const rEl = document.getElementById(`sc-card-${sc.key}-ret`);
+      if (vEl) vEl.textContent = `$${fmtNum(ev.valUsd, 2)}`;
+      if (rEl) rEl.textContent = `${ev.retPct >= 0 ? '+' : ''}${fmtNum(ev.retPct, 1)}% (${sc.mkt > 0 ? '+' : ''}${sc.mkt}% / +${sc.fx}%)`;
+    });
+
+    let simTotalBs = 0;
+    const perRowSim = (data.rows || []).map((r) => {
+      const simPrice = Number(r.currentPrice || 0) * mktFactor;
+      const simValBs = Number(r.shares || 0) * simPrice * exitMult;
+      simTotalBs += simValBs;
+      const simValUsd = simValBs / Math.max(0.01, simPar);
+      const simRet = r.invUsd > 0 ? ((simValUsd - r.invUsd) / r.invUsd) * 100 : 0;
+      return { ...r, simPrice, simValBs, simValUsd, simRet };
+    });
+
+    const totalSimUsdAll = Math.max(0.01, perRowSim.reduce((a, x) => a + x.simValUsd, 0));
+
+    if (tbody) {
+      tbody.innerHTML = perRowSim.length === 0
+        ? '<tr><td colspan="4" class="py-4 text-center text-slate-500">Sin acciones en cartera.</td></tr>'
+        : perRowSim.map((r) => {
+          const retCls = r.simRet >= 0 ? 'text-[#10B981]' : 'text-rose-400';
+          const wSim = (r.simValUsd / totalSimUsdAll) * 100;
+          return `<tr>
+            <td class="py-1.5 font-bold text-white">${r.ticker} <span class="text-[10px] font-normal text-slate-400">(${r.shares} · ${fmtNum(wSim, 0)}%)</span></td>
+            <td class="py-1.5 text-right text-slate-200">Bs. ${fmtNum(r.simPrice, 2)}</td>
+            <td class="py-1.5 text-right font-semibold text-sky-300">$${fmtNum(r.simValUsd, 2)}</td>
+            <td class="py-1.5 text-right font-bold ${retCls}">${r.simRet >= 0 ? '+' : ''}${fmtNum(r.simRet, 2)}%</td>
+          </tr>`;
+        }).join('');
+    }
+
+    const realValUsd = data.totalUsdParallel * exitMult;
+    const realRetPct = data.totalInvestedUsd > 0 ? ((realValUsd - data.totalInvestedUsd) / data.totalInvestedUsd) * 100 : 0;
+    const simValUsd = simTotalBs / Math.max(0.01, simPar);
     const simRetPct = data.totalInvestedUsd > 0 ? ((simValUsd - data.totalInvestedUsd) / data.totalInvestedUsd) * 100 : 0;
     const diffUsd = simValUsd - realValUsd;
+
+    const fxSumEl = document.getElementById('mkt-sim-fx-summary');
+    if (fxSumEl) {
+      const vsParDiff = simRetPct - fxPct;
+      const clsPar = vsParDiff >= 0 ? 'text-[#10B981]' : 'text-rose-400';
+      fxSumEl.innerHTML = `Retorno vs. Paralelo (${fxPct >= 0 ? '+' : ''}${fmtNum(fxPct, 0)}%): <strong class="${clsPar}">${vsParDiff >= 0 ? '+' : ''}${fmtNum(vsParDiff, 2)}%</strong> · Modo: <strong>${deductExit ? 'Neto (-5,74%)' : 'Bruto'}</strong>`;
+    }
 
     const elRealVal = document.getElementById('sim-kpi-real-val');
     const elRealRet = document.getElementById('sim-kpi-real-ret');
@@ -89,16 +221,17 @@
     if (elRealVal) elRealVal.textContent = `$${fmtNum(realValUsd, 2)}`;
     if (elRealRet) elRealRet.textContent = `${realRetPct >= 0 ? '+' : ''}${fmtNum(realRetPct, 2)}% (Inv: $${fmtNum(data.totalInvestedUsd, 2)})`;
     if (elSimVal) elSimVal.textContent = `$${fmtNum(simValUsd, 2)}`;
-    if (elSimRet) elSimRet.textContent = `${simRetPct >= 0 ? '+' : ''}${fmtNum(simRetPct, 2)}% retorno total`;
+    if (elSimRet) elSimRet.textContent = `${simRetPct >= 0 ? '+' : ''}${fmtNum(simRetPct, 2)}% · Bs. ${fmtNum(simTotalBs, 0)}`;
     if (elDiffVal) elDiffVal.textContent = `${diffUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffUsd), 2)}`;
-    if (elDiffSub) elDiffSub.textContent = mktPct === 0 && fxPct === 0 ? 'Escenario base (hoy)' : `Proyección gradual a ${months} ${months === 1 ? 'mes' : 'meses'}`;
+    if (elDiffSub) {
+      elDiffSub.textContent = mktPct === 0 && fxPct === 0
+        ? 'Escenario base (hoy)'
+        : `${diffUsd >= 0 ? '+' : ''}${fmtNum(realValUsd > 0 ? (diffUsd / realValUsd) * 100 : 0, 1)}% vs. hoy en ${months}m`;
+    }
 
+    // Build USD Real historical + monthly compounded trajectory
     const todayStr = getLocalTodayStr();
     const validTrades = (state.trades || []).filter((t) => t && t.date && t.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
-    const histLabels = [];
-    const histPort = [];
-    const histIbc = [];
-    const histPar = [];
 
     const IBC_SEED = {
       '2026-06-09': 5562.90, '2026-06-30': 5478.02, '2026-07-31': 5134.46,
@@ -114,51 +247,66 @@
     const baseIbc = ibcMap.get(rawDates[0]) || Number(state.macro?.ibc || 9667.93);
     const baseParHist = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(rawDates[0]) : null) || basePar;
 
+    const histLabels = [];
+    const histPortUsd = [];
+    const histIbcUsd = [];
+    const histParPct = [];
+
     rawDates.forEach((d, i) => {
       histLabels.push(d);
       const prog = rawDates.length > 1 ? i / (rawDates.length - 1) : 1;
-      histPort.push(Number((realRetPct * prog).toFixed(2)));
+      histPortUsd.push(Number((realRetPct * prog).toFixed(2)));
+
       const ibcVal = ibcMap.get(d) || baseIbc;
-      histIbc.push(Number((((ibcVal - baseIbc) / baseIbc) * 100).toFixed(2)));
       const pVal = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(d) : null) || basePar;
-      histPar.push(Number((((pVal - baseParHist) / baseParHist) * 100).toFixed(2)));
+      const ibcRatioNow = ibcVal / baseIbc;
+      const parRatioNow = pVal / baseParHist;
+      const ibcUsdReturn = ((ibcRatioNow / Math.max(0.01, parRatioNow)) - 1) * 100;
+      histIbcUsd.push(Number(ibcUsdReturn.toFixed(2)));
+      histParPct.push(Number(((parRatioNow - 1) * 100).toFixed(2)));
     });
 
-    const lastRealPort = histPort.length ? histPort[histPort.length - 1] : realRetPct;
-    const lastRealIbc = histIbc.length ? histIbc[histIbc.length - 1] : 0;
-    const lastRealPar = histPar.length ? histPar[histPar.length - 1] : 0;
+    const lastRealPortUsd = histPortUsd.length ? histPortUsd[histPortUsd.length - 1] : realRetPct;
+    const lastRealIbcUsd = histIbcUsd.length ? histIbcUsd[histIbcUsd.length - 1] : 0;
+    const lastRealParPct = histParPct.length ? histParPct[histParPct.length - 1] : 0;
 
-    const targetPortBsPct = data.totalInvestedBs > 0 ? (((simTotalBs - data.totalInvestedBs) / data.totalInvestedBs) * 100) : mktPct;
-    const targetIbcPct = ((1 + lastRealIbc / 100) * (1 + mktPct / 100) - 1) * 100;
-    const targetParPct = ((1 + lastRealPar / 100) * (1 + fxPct / 100) - 1) * 100;
+    const targetPortUsdPct = simRetPct;
+    const targetIbcUsdPct = ((1 + lastRealIbcUsd / 100) * ((1 + mktPct / 100) / Math.max(0.01, 1 + fxPct / 100)) - 1) * 100;
+    const targetParPct = ((1 + lastRealParPct / 100) * (1 + fxPct / 100) - 1) * 100;
 
     const stepCount = Math.min(months, 24);
     const allLabels = [...histLabels];
-    const realSeries = [...histPort];
-    const simSeries = histPort.map((_, idx) => (idx === histPort.length - 1 ? lastRealPort : null));
-    const ibcSeries = [...histIbc];
-    const parSeries = [...histPar];
+    const realSeries = [...histPortUsd];
+    const simSeries = histPortUsd.map((_, idx) => (idx === histPortUsd.length - 1 ? lastRealPortUsd : null));
+    const ibcSeries = [...histIbcUsd];
+    const parSeries = [...histParPct];
 
     for (let s = 1; s <= stepCount; s++) {
       const mIndex = Math.round((s / stepCount) * months);
-      const t = s / stepCount;
-      const interpPort = lastRealPort + (targetPortBsPct - lastRealPort) * t;
-      const interpIbc = lastRealIbc + (targetIbcPct - lastRealIbc) * t;
-      const interpPar = lastRealPar + (targetParPct - lastRealPar) * t;
+      const frac = mIndex / Math.max(1, months);
+
+      const portMultStep = Math.pow(Math.max(0.01, (1 + targetPortUsdPct / 100) / Math.max(0.01, 1 + lastRealPortUsd / 100)), frac);
+      const pStep = ((1 + lastRealPortUsd / 100) * portMultStep - 1) * 100;
+
+      const ibcMultStep = Math.pow(Math.max(0.01, (1 + targetIbcUsdPct / 100) / Math.max(0.01, 1 + lastRealIbcUsd / 100)), frac);
+      const iStep = ((1 + lastRealIbcUsd / 100) * ibcMultStep - 1) * 100;
+
+      const parMultStep = Math.pow(Math.max(0.01, (1 + targetParPct / 100) / Math.max(0.01, 1 + lastRealParPct / 100)), frac);
+      const fxStep = ((1 + lastRealParPct / 100) * parMultStep - 1) * 100;
 
       allLabels.push(addMonthsToDateStr(todayStr, mIndex));
       realSeries.push(null);
-      simSeries.push(Number(interpPort.toFixed(2)));
-      ibcSeries.push(Number(interpIbc.toFixed(2)));
-      parSeries.push(Number(interpPar.toFixed(2)));
+      simSeries.push(Number(pStep.toFixed(2)));
+      ibcSeries.push(Number(iStep.toFixed(2)));
+      parSeries.push(Number(fxStep.toFixed(2)));
     }
 
     const badgesEl = document.getElementById('sim-chart-badges');
     if (badgesEl) {
       badgesEl.innerHTML = `
-        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Cartera Sim: ${targetPortBsPct >= 0 ? '+' : ''}${fmtNum(targetPortBsPct, 1)}%</span>
-        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">IBC Sim: ${targetIbcPct >= 0 ? '+' : ''}${fmtNum(targetIbcPct, 1)}%</span>
-        <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-300">Paralelo Sim: ${targetParPct >= 0 ? '+' : ''}${fmtNum(targetParPct, 1)}%</span>
+        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Cartera USD: ${targetPortUsdPct >= 0 ? '+' : ''}${fmtNum(targetPortUsdPct, 1)}%</span>
+        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">IBC USD: ${targetIbcUsdPct >= 0 ? '+' : ''}${fmtNum(targetIbcUsdPct, 1)}%</span>
+        <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-300">Paralelo: ${targetParPct >= 0 ? '+' : ''}${fmtNum(targetParPct, 1)}%</span>
       `;
     }
 
@@ -171,7 +319,7 @@
         labels: allLabels,
         datasets: [
           {
-            label: 'Mi Cartera Real (%)',
+            label: 'Mi Cartera Real ($ USD)',
             data: realSeries,
             borderColor: '#10B981',
             backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -181,7 +329,7 @@
             pointRadius: 2.5
           },
           {
-            label: `Mi Cartera Simulada (${months}m) (%)`,
+            label: `Cartera Simulada (${months}m) ($ USD)`,
             data: simSeries,
             borderColor: '#10B981',
             backgroundColor: 'rgba(16, 185, 129, 0.08)',
@@ -192,7 +340,7 @@
             pointRadius: 3
           },
           {
-            label: 'IBC Caracas + Sim. (%)',
+            label: 'IBC Ajustado a USD (%)',
             data: ibcSeries,
             borderColor: '#2563EB',
             backgroundColor: 'transparent',
@@ -201,7 +349,7 @@
             pointRadius: 2
           },
           {
-            label: 'Inflación / Paralelo + Sim. (%)',
+            label: 'Paralelo Acumulado (%)',
             data: parSeries,
             borderColor: '#F59E0B',
             backgroundColor: 'transparent',
@@ -510,7 +658,7 @@
 
     const stA = document.getElementById(`${prefix}-stats-a`);
     const stB = document.getElementById(`${prefix}-stats-b`);
-    const renderLegStats = (el, entryBs, curBs, curUsd, varToday, retPct, diffUsd) => {
+    const renderLegStats = (el, entryBs, curBs, curUsd, varToday, retPct, sharesCount) => {
       if (!el) return;
       const varCls = varToday >= 0 ? 'text-[#10B981]' : 'text-rose-400';
       const retCls = retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400';
@@ -518,11 +666,11 @@
         <div class="flex items-center justify-between"><span class="text-slate-400">Entrada fija:</span><strong class="text-white">Bs. ${fmtNum(entryBs, 2)}</strong></div>
         <div class="flex items-center justify-between"><span class="text-slate-400">Precio hoy:</span><strong class="text-white">Bs. ${fmtNum(curBs, 2)} ($${fmtNum(curUsd, 2)})</strong></div>
         <div class="flex items-center justify-between"><span class="text-slate-400">Var. hoy:</span><strong class="${varCls}">${varToday >= 0 ? '+' : ''}${fmtNum(varToday, 2)}%</strong></div>
-        <div class="flex items-center justify-between"><span class="text-slate-400">Simulación (${shA} tít.):</span><strong class="${retCls}">$${fmtNum(curUsd, 2)} (${retPct >= 0 ? '+' : ''}${fmtNum(retPct, 2)}%)</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Simulación (${sharesCount} tít.):</span><strong class="${retCls}">$${fmtNum(curUsd, 2)} (${retPct >= 0 ? '+' : ''}${fmtNum(retPct, 2)}%)</strong></div>
       `;
     };
-    renderLegStats(stA, entryA, curA, curUsdA, varTodayA, retA, diffUsdA);
-    renderLegStats(stB, entryB, curB, curUsdB, varTodayB, retB, diffUsdB);
+    renderLegStats(stA, entryA, curA, curUsdA, varTodayA, retA, shA);
+    renderLegStats(stB, entryB, curB, curUsdB, varTodayB, retB, shB);
 
     const sumBox = document.getElementById(`${prefix}-summary-box`);
     if (sumBox) {
