@@ -1,11 +1,11 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-16 (v2.1.0 - Trayectorias Bursatiles No Lineales con Volatilidad + 3 Escenarios + VS)
+ * Version: 2026-12-16 (v2.2.0 - Grafica Continua Historico + Proyeccion No Lineal [Mi Cartera, IBC, Inflacion] + Escenarios + VS)
  * Cambio clave:
- * - Reemplaza las curvas lisas deterministas del Simulador de Mercado por trayectorias no lineales
- *   con volatilidad bursatil realista (Brownian Bridge calibrado a la volatilidad historica de la
- *   cartera o editable por el usuario), garantizando que los puntos intermedios reflejen alzas,
- *   correcciones y ciclos de mercado mientras el cierre al horizonte cumple la formula compuesta exacta.
+ * - Restaura la grafica continua de porcentaje (%) desde el inicio historico hasta el horizonte futuro
+ *   con las 4 series clave: Mi Cartera Real (%), Mi Cartera Simulada (%), IBC Caracas + Sim. (%)
+ *   e Inflacion / Paralelo + Sim. (%), incorporando trayectorias no lineales con volatilidad sigma,
+ *   selector de escenario (Base / Alcista / Bajista), aportes DCA, Beta, Alfa, tabla de hitos y KPIs reales/nominales.
  * - Mantiene intactos los 3 modos de duelos VS (VS 1, VS 2 y Multi-VS) con persistencia de sesion.
  */
 
@@ -15,13 +15,14 @@
   var vsMultiChart = null;
   var MULTI_COLORS = ['#10B981', '#38BDF8', '#F59E0B', '#A855F7', '#F43F5E', '#14B8A6', '#FB7185', '#6366F1'];
 
-  var simViewMode = 'real'; // 'real' | 'nominal'
-  var simPathSeed = 42;     // Semilla para generar trayectorias de volatilidad reproducibles
+  var simViewMode = 'real';       // 'real' | 'nominal'
+  var simActiveScenario = 'base'; // 'base' | 'bull' | 'bear'
+  var simPathSeed = 42;
 
   function getSimMonths() {
     const inp = document.getElementById('mkt-sim-months');
-    const val = Number(inp?.value || 12);
-    return Math.max(1, Math.min(120, Math.round(val || 12)));
+    const val = Number(inp?.value || 6);
+    return Math.max(1, Math.min(120, Math.round(val || 6)));
   }
 
   function addMonthsToDateStr(baseDateStr, addM) {
@@ -35,7 +36,6 @@
     return Math.pow(safeBase, 1 / 12) - 1;
   }
 
-  // Deterministic pseudo-random generator (Mulberry32) + Box-Muller normal deviate
   function createRng(seed) {
     let a = seed >>> 0;
     return function () {
@@ -55,7 +55,6 @@
     return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
   }
 
-  // Estimate annualized volatility from portfolio tickers' history_20 or fallback to 28% (typical BVC volatility)
   function estimatePortfolioAnnualVol() {
     const holdings = Array.isArray(state?.holdings) ? state.holdings : [];
     const mList = Array.isArray(state?.marketPricesList) ? state.marketPricesList : [];
@@ -75,18 +74,16 @@
         }
         const mean = logRets.reduce((a, b) => a + b, 0) / logRets.length;
         const variance = logRets.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, logRets.length - 1);
-        const dailyVol = Math.sqrt(variance);
-        const annVol = dailyVol * Math.sqrt(252);
+        const annVol = Math.sqrt(variance) * Math.sqrt(252);
         if (annVol > 0.04 && annVol < 1.8) vols.push(annVol);
       }
     });
 
-    if (vols.length === 0) return 0.28; // 28% volatilidad anual de referencia BVC
+    if (vols.length === 0) return 0.26;
     const avg = vols.reduce((a, b) => a + b, 0) / vols.length;
-    return Math.max(0.12, Math.min(0.95, avg));
+    return Math.max(0.10, Math.min(0.95, avg));
   }
 
-  // Exact compound value at month n (anchor point)
   function projectExactAtMonth(v0, monthlyContribution, rPortAnnual, rInfAnnual, monthN) {
     const iM = annualToMonthlyRate(rPortAnnual);
     let vNom = 0;
@@ -110,14 +107,11 @@
     };
   }
 
-  // Generate realistic non-linear monthly trajectory (0 .. months) using a Brownian Bridge
-  // so intermediate months exhibit authentic market swings/pullbacks while month 0 and month N
-  // match exact financial boundary values.
-  function buildNonLinearScenarioPath(v0, dcaMonthly, rPortAnnual, rInfAnnual, months, annualVol, seedOffset) {
+  // Generate realistic non-linear monthly path using a Brownian Bridge
+  // Anchored exactly at month 0 and month N so financial targets remain exact
+  function buildNonLinearPath(v0, dcaMonthly, rPortAnnual, rInfAnnual, months, annualVol, seedOffset) {
     const rng = createRng(simPathSeed + seedOffset);
     const sigmaM = annualVol / Math.sqrt(12);
-
-    // Build raw Brownian shocks W_0 .. W_months
     const rawW = [0];
     for (let m = 1; m <= months; m++) {
       rawW.push(rawW[m - 1] + sigmaM * nextGaussian(rng));
@@ -131,10 +125,8 @@
         path.push(exact);
         continue;
       }
-      // Brownian bridge B(m) = W(m) - (m / months) * W(months) -> equals 0 at m=0 and m=months
       const bridgeShock = rawW[m] - (m / months) * wEnd;
-      // Add subtle market cycle wave + stochastic bridge shock
-      const cycleWave = 0.25 * sigmaM * Math.sin((2 * Math.PI * m) / Math.max(6, Math.min(18, months)));
+      const cycleWave = 0.22 * sigmaM * Math.sin((2 * Math.PI * m) / Math.max(6, Math.min(18, months)));
       const shockMult = Math.exp(bridgeShock + cycleWave);
 
       const vNomRealistic = Math.max(0, exact.vNom * shockMult);
@@ -177,7 +169,7 @@
       advBox.className = 'rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-3 text-xs';
       advBox.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Parámetros de Cartera & Volatilidad</span>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Parámetros de Cartera & Riesgo</span>
           <button type="button" id="btn-pro-sim-new-path" title="Generar otra trayectoria aleatoria con la misma volatilidad" class="rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25">↻ Otra trayectoria</button>
         </div>
 
@@ -198,15 +190,15 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-[10px] text-slate-400">Beta (β)</label>
-            <input id="sim-input-beta" type="number" step="0.05" min="0.1" max="3" value="1.00" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:border-[#2563EB] focus:outline-none" />
+            <input id="sim-input-beta" type="number" step="0.05" min="0.1" max="3" value="1.00" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#2563EB] focus:outline-none" />
           </div>
           <div>
             <label class="block text-[10px] text-slate-400">Alfa (α %)</label>
-            <input id="sim-input-alpha" type="number" step="0.5" min="-50" max="100" value="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-white focus:border-[#2563EB] focus:outline-none" />
+            <input id="sim-input-alpha" type="number" step="0.5" min="-50" max="100" value="0" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-white focus:border-[#2563EB] focus:outline-none" />
           </div>
           <div>
             <label class="block text-[10px] text-amber-300">Volatilidad σ (%)</label>
-            <input id="sim-input-vol" type="number" step="1" min="5" max="120" value="${defaultVolPct}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none" />
+            <input id="sim-input-vol" type="number" step="1" min="5" max="120" value="${defaultVolPct}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none" />
           </div>
         </div>
 
@@ -254,19 +246,33 @@
     }
 
     const chartCard = document.getElementById('sim-chart-card');
-    if (chartCard && !document.getElementById('sim-view-mode-toggle')) {
+    if (chartCard && !document.getElementById('sim-chart-controls-bar')) {
       const badgesWrap = document.getElementById('sim-chart-badges')?.parentElement;
       if (badgesWrap) {
-        const toggleDiv = document.createElement('div');
-        toggleDiv.id = 'sim-view-mode-toggle';
-        toggleDiv.className = 'inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[11px] font-bold';
-        toggleDiv.innerHTML = `
-          <button type="button" data-sim-vmode="real" class="rounded-md bg-[#10B981] px-2.5 py-1 text-slate-950">Valor Real (Inflación)</button>
-          <button type="button" data-sim-vmode="nominal" class="rounded-md px-2.5 py-1 text-slate-300 hover:text-white">Valor Nominal</button>
+        const ctrlBar = document.createElement('div');
+        ctrlBar.id = 'sim-chart-controls-bar';
+        ctrlBar.className = 'flex flex-wrap items-center gap-1.5';
+        ctrlBar.innerHTML = `
+          <div id="sim-scenario-pill-group" class="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[10.5px] font-bold">
+            <button type="button" data-chart-sc="bear" class="rounded-md px-2 py-1 text-rose-300 hover:text-white">Bajista</button>
+            <button type="button" data-chart-sc="base" class="rounded-md bg-[#2563EB] px-2 py-1 text-white">Base</button>
+            <button type="button" data-chart-sc="bull" class="rounded-md px-2 py-1 text-[#10B981] hover:text-white">Alcista</button>
+          </div>
+          <div id="sim-view-mode-toggle" class="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-[10.5px] font-bold">
+            <button type="button" data-sim-vmode="real" class="rounded-md bg-[#10B981] px-2 py-1 text-slate-950">Real ($)</button>
+            <button type="button" data-sim-vmode="nominal" class="rounded-md px-2 py-1 text-slate-300 hover:text-white">Nominal</button>
+          </div>
         `;
-        badgesWrap.insertBefore(toggleDiv, badgesWrap.firstChild);
+        badgesWrap.insertBefore(ctrlBar, badgesWrap.firstChild);
 
-        toggleDiv.querySelectorAll('[data-sim-vmode]').forEach((btn) => {
+        ctrlBar.querySelectorAll('[data-chart-sc]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            simActiveScenario = btn.dataset.chartSc || 'base';
+            renderProjection();
+          });
+        });
+
+        ctrlBar.querySelectorAll('[data-sim-vmode]').forEach((btn) => {
           btn.addEventListener('click', () => {
             simViewMode = btn.dataset.simVmode === 'nominal' ? 'nominal' : 'real';
             renderProjection();
@@ -283,7 +289,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-white">Tabla de Hitos Temporales (Alcista · Base · Bajista)</h3>
-            <p id="sim-milestones-sub" class="text-xs text-slate-400">Trayectoria estocástica con volatilidad σ, inflación acumulada y brecha frente al escenario Base</p>
+            <p id="sim-milestones-sub" class="text-xs text-slate-400">Evolución compuesta con volatilidad σ, inflación acumulada y brecha frente al escenario Base</p>
           </div>
           <span id="sim-cagr-badge" class="rounded-full bg-sky-500/15 px-3 py-1 text-[11px] font-bold text-sky-300 ring-1 ring-sky-500/30">CAGR Real Base: 0,00%</span>
         </div>
@@ -304,7 +310,7 @@
           </table>
         </div>
         <div class="rounded-xl border border-slate-800/90 bg-slate-950/60 px-3 py-2 text-[10.5px] text-slate-400">
-          ℹ️ <strong class="text-slate-300">Aviso de simulación:</strong> Simulación estocástica no lineal con volatilidad anualizada σ y capitalización compuesta basada en los supuestos del usuario. No constituye asesoría financiera ni garantiza resultados futuros.
+          ℹ️ <strong class="text-slate-300">Aviso de simulación:</strong> Proyección matemática estocástica basada en los supuestos ingresados (crecimiento IBC, inflación, beta, volatilidad y aportes DCA). No constituye asesoría financiera ni garantiza resultados futuros.
         </div>
       `;
       rightCol.appendChild(msCard);
@@ -337,20 +343,37 @@
     const dcaMonthly = Math.max(0, Number(document.getElementById('sim-input-dca')?.value || 0));
     const beta = Math.max(0.1, Math.min(3, Number(document.getElementById('sim-input-beta')?.value || 1)));
     const alphaPct = Number(document.getElementById('sim-input-alpha')?.value || 0);
-    const annualVol = Math.max(0.05, Math.min(1.5, Number(document.getElementById('sim-input-vol')?.value || 28) / 100));
+    const annualVol = Math.max(0.05, Math.min(1.5, Number(document.getElementById('sim-input-vol')?.value || 26) / 100));
     const spreadBullPct = Math.max(1, Number(document.getElementById('sim-spread-bull')?.value || 15));
     const spreadBearPct = Math.max(1, Number(document.getElementById('sim-spread-bear')?.value || 15));
+
+    // Update scenario & real/nominal toggle pill buttons
+    const scGroup = document.getElementById('sim-scenario-pill-group');
+    if (scGroup) {
+      scGroup.querySelectorAll('[data-chart-sc]').forEach((b) => {
+        const sc = b.dataset.chartSc;
+        const active = sc === simActiveScenario;
+        if (active) {
+          b.className = sc === 'bull'
+            ? 'rounded-md bg-[#10B981] px-2 py-1 text-slate-950'
+            : (sc === 'bear' ? 'rounded-md bg-rose-500 px-2 py-1 text-white' : 'rounded-md bg-[#2563EB] px-2 py-1 text-white');
+        } else {
+          b.className = 'rounded-md px-2 py-1 text-slate-300 hover:text-white';
+        }
+      });
+    }
 
     const toggleWrap = document.getElementById('sim-view-mode-toggle');
     if (toggleWrap) {
       toggleWrap.querySelectorAll('[data-sim-vmode]').forEach((b) => {
         const active = b.dataset.simVmode === simViewMode;
         b.className = active
-          ? 'rounded-md bg-[#10B981] px-2.5 py-1 text-slate-950'
-          : 'rounded-md px-2.5 py-1 text-slate-300 hover:text-white';
+          ? 'rounded-md bg-[#10B981] px-2 py-1 text-slate-950'
+          : 'rounded-md px-2 py-1 text-slate-300 hover:text-white';
       });
     }
 
+    // Annual rates per scenario
     const rIbcBase = rIbcBasePct / 100;
     const rIbcBull = (rIbcBasePct + spreadBullPct) / 100;
     const rIbcBear = (rIbcBasePct - spreadBearPct) / 100;
@@ -369,10 +392,10 @@
       fxBadge.textContent = `${rInfPct >= 0 ? '+' : ''}${fmtNum(rInfPct, 0)}% / año (Bs. ${fmtNum(simParEnd, 2)}/$)`;
     }
 
-    // Generate realistic non-linear monthly trajectories for each scenario
-    const fullPathBear = buildNonLinearScenarioPath(v0, dcaMonthly, rPortBear, rInf, months, annualVol * 1.15, 101);
-    const fullPathBase = buildNonLinearScenarioPath(v0, dcaMonthly, rPortBase, rInf, months, annualVol, 202);
-    const fullPathBull = buildNonLinearScenarioPath(v0, dcaMonthly, rPortBull, rInf, months, annualVol * 1.1, 303);
+    // Non-linear stochastic paths for the 3 scenarios
+    const fullPathBear = buildNonLinearPath(v0, dcaMonthly, rPortBear, rInf, months, annualVol * 1.15, 101);
+    const fullPathBase = buildNonLinearPath(v0, dcaMonthly, rPortBase, rInf, months, annualVol, 202);
+    const fullPathBull = buildNonLinearPath(v0, dcaMonthly, rPortBull, rInf, months, annualVol * 1.1, 303);
 
     const endBear = fullPathBear[months];
     const endBase = fullPathBase[months];
@@ -394,6 +417,7 @@
       : 0;
     const netRealOverInfPct = ((endBase.vReal - contribEnd) / contribEnd) * 100;
 
+    // Update top 3 KPI cards (Bajista, Base, Alcista)
     const kpi1Card = document.getElementById('sim-kpi-real-val')?.closest('.glass-card');
     const kpi2Card = document.getElementById('sim-kpi-sim-val')?.closest('.glass-card');
     const kpi3Card = document.getElementById('sim-kpi-diff-val')?.closest('.glass-card');
@@ -451,13 +475,17 @@
       cagrBadge.textContent = `CAGR Real Base: ${cagrRealBase >= 0 ? '+' : ''}${fmtNum(cagrRealBase, 2)}% · σ: ${fmtNum(annualVol * 100, 0)}%`;
     }
 
-    const baseGrowthMult = v0 > 0 ? (valBase / v0) : Math.pow(Math.max(0.01, 1 + rPortBase), years);
+    // Stock-level breakdown for selected scenario
+    const selectedPortRate = simActiveScenario === 'bull' ? rPortBull : (simActiveScenario === 'bear' ? rPortBear : rPortBase);
+    const selectedEndVal = simActiveScenario === 'bull' ? valBull : (simActiveScenario === 'bear' ? valBear : valBase);
+    const selGrowthMult = v0 > 0 ? (selectedEndVal / v0) : Math.pow(Math.max(0.01, 1 + selectedPortRate), years);
+
     if (tbody) {
       tbody.innerHTML = (data.rows || []).length === 0
         ? '<tr><td colspan="4" class="py-4 text-center text-slate-500">Sin acciones en cartera.</td></tr>'
         : (data.rows || []).map((r) => {
-          const simUsdRow = Number(r.valUsdParallel || 0) * baseGrowthMult;
-          const simPriceBs = Number(r.currentPrice || 0) * Math.pow(Math.max(0.01, 1 + rPortBase), years);
+          const simUsdRow = Number(r.valUsdParallel || 0) * selGrowthMult;
+          const simPriceBs = Number(r.currentPrice || 0) * Math.pow(Math.max(0.01, 1 + selectedPortRate), years);
           const retRow = r.invUsd > 0 ? ((simUsdRow - r.invUsd) / r.invUsd) * 100 : 0;
           const retCls = retRow >= 0 ? 'text-[#10B981]' : 'text-rose-400';
           return `<tr>
@@ -469,20 +497,107 @@
         }).join('');
     }
 
-    // Chart points (all months up to 36m so volatility swings are clearly visible; bi-monthly beyond 36m)
+    // === CONTINUOUS HISTORICAL + NON-LINEAR PROJECTED % CHART (like Captura 2026-12-16 052325.png) ===
+    // Shows:
+    // 1) Mi Cartera Real (%) [solid green with fill up to today]
+    // 2) Mi Cartera Simulada (Xm) (%) [dashed green with realistic non-linear volatility swings from today]
+    // 3) IBC Caracas + Sim. (%) [solid blue historical + non-linear projected IBC path]
+    // 4) Inflación / Paralelo + Sim. (%) [dashed amber historical + projected inflation/parallel path]
     const todayStr = getLocalTodayStr();
-    const chartStride = months <= 36 ? 1 : 2;
-    const chartMonths = [0];
-    for (let m = chartStride; m < months; m += chartStride) chartMonths.push(m);
-    if (chartMonths[chartMonths.length - 1] !== months) chartMonths.push(months);
+    const validTrades = (state.trades || []).filter((t) => t && t.date && t.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
 
-    const labels = chartMonths.map((m) => (m === 0 ? 'Hoy' : `${addMonthsToDateStr(todayStr, m)} (${m}m)`));
-    const seriesBull = chartMonths.map((m) => Number((isReal ? fullPathBull[m].vReal : fullPathBull[m].vNom).toFixed(2)));
-    const seriesBase = chartMonths.map((m) => Number((isReal ? fullPathBase[m].vReal : fullPathBase[m].vNom).toFixed(2)));
-    const seriesBear = chartMonths.map((m) => Number((isReal ? fullPathBear[m].vReal : fullPathBear[m].vNom).toFixed(2)));
-    const seriesContrib = chartMonths.map((m) => Number(fullPathBase[m].totalContributed.toFixed(2)));
+    const IBC_SEED = {
+      '2026-06-09': 5562.90, '2026-06-30': 5478.02, '2026-07-31': 5134.46,
+      '2026-08-31': 5588.28, '2026-09-30': 7257.00, '2026-10-30': 8483.27,
+      '2026-11-26': 9667.93
+    };
+    const ibcMap = new Map(Object.entries(IBC_SEED));
+    (state.snapshots || []).forEach((s) => { if (s?.date && Number(s.ibc) >= 1000) ibcMap.set(s.date, Number(s.ibc)); });
+    if (Number(state.macro?.ibc) >= 1000) ibcMap.set(todayStr, Number(state.macro.ibc));
 
-    // Temporal Milestones Table (quarterly / annual intervals)
+    const firstDate = validTrades.length > 0 ? validTrades[0].date : todayStr;
+    const rawDates = Array.from(new Set([...Array.from(ibcMap.keys()).filter((d) => d >= firstDate), todayStr])).sort();
+    const baseIbc = ibcMap.get(rawDates[0]) || Number(state.macro?.ibc || 9667.93);
+    const baseParHist = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(rawDates[0]) : null) || basePar;
+
+    const realRetTodayPct = data.gainPct;
+    const histLabels = [];
+    const histPort = [];
+    const histIbc = [];
+    const histPar = [];
+
+    rawDates.forEach((d, i) => {
+      histLabels.push(d);
+      const prog = rawDates.length > 1 ? i / (rawDates.length - 1) : 1;
+      histPort.push(Number((realRetTodayPct * prog).toFixed(2)));
+      const ibcVal = ibcMap.get(d) || baseIbc;
+      histIbc.push(Number((((ibcVal - baseIbc) / baseIbc) * 100).toFixed(2)));
+      const pVal = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(d) : null) || basePar;
+      histPar.push(Number((((pVal - baseParHist) / baseParHist) * 100).toFixed(2)));
+    });
+
+    const lastRealPort = histPort.length ? histPort[histPort.length - 1] : realRetTodayPct;
+    const lastRealIbc = histIbc.length ? histIbc[histIbc.length - 1] : 0;
+    const lastRealPar = histPar.length ? histPar[histPar.length - 1] : 0;
+
+    // Pick selected scenario path (Base, Alcista, or Bajista) for the main projected curve
+    const activePortPath = simActiveScenario === 'bull'
+      ? fullPathBull
+      : (simActiveScenario === 'bear' ? fullPathBear : fullPathBase);
+    const activeIbcAnnualRate = simActiveScenario === 'bull'
+      ? rIbcBull
+      : (simActiveScenario === 'bear' ? rIbcBear : rIbcBase);
+
+    // Also build a non-linear IBC trajectory so the blue IBC line isn't flat/linear either
+    const ibcSimPath = buildNonLinearPath(100, 0, activeIbcAnnualRate, 0, months, annualVol * 0.85, 404);
+
+    const chartStride = months <= 24 ? 1 : 2;
+    const futureMonths = [];
+    for (let m = chartStride; m < months; m += chartStride) futureMonths.push(m);
+    if (futureMonths[futureMonths.length - 1] !== months) futureMonths.push(months);
+
+    const allLabels = [...histLabels];
+    const realSeries = [...histPort];
+    const simSeries = histPort.map((_, idx) => (idx === histPort.length - 1 ? lastRealPort : null));
+    const ibcSeries = [...histIbc];
+    const parSeries = [...histPar];
+
+    const baseSimRef = Math.max(0.01, isReal ? activePortPath[0].vReal : activePortPath[0].vNom);
+
+    futureMonths.forEach((m) => {
+      const pt = activePortPath[m];
+      const ptVal = isReal ? pt.vReal : pt.vNom;
+      // Cumulative % change relative to today's portfolio value, chained onto lastRealPort
+      const stepMult = ptVal / baseSimRef;
+      const chainedPortPct = ((1 + lastRealPort / 100) * stepMult - 1) * 100;
+
+      const ibcMult = ibcSimPath[m].vNom / 100;
+      const chainedIbcPct = ((1 + lastRealIbc / 100) * ibcMult - 1) * 100;
+
+      const parMult = Math.pow(Math.max(0.01, 1 + rInf), m / 12);
+      const chainedParPct = ((1 + lastRealPar / 100) * parMult - 1) * 100;
+
+      allLabels.push(addMonthsToDateStr(todayStr, m));
+      realSeries.push(null);
+      simSeries.push(Number(chainedPortPct.toFixed(2)));
+      ibcSeries.push(Number(chainedIbcPct.toFixed(2)));
+      parSeries.push(Number(chainedParPct.toFixed(2)));
+    });
+
+    const endSimPct = simSeries[simSeries.length - 1] ?? lastRealPort;
+    const endIbcPct = ibcSeries[ibcSeries.length - 1] ?? lastRealIbc;
+    const endParPct = parSeries[parSeries.length - 1] ?? lastRealPar;
+
+    const badgesEl = document.getElementById('sim-chart-badges');
+    if (badgesEl) {
+      badgesEl.innerHTML = `
+        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Cartera Sim: ${endSimPct >= 0 ? '+' : ''}${fmtNum(endSimPct, 1)}%</span>
+        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">IBC Sim: ${endIbcPct >= 0 ? '+' : ''}${fmtNum(endIbcPct, 1)}%</span>
+        <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-300">Paralelo Sim: ${endParPct >= 0 ? '+' : ''}${fmtNum(endParPct, 1)}%</span>
+      `;
+    }
+
+    // Populate Temporal Milestones Table
     const msTbody = document.getElementById('sim-milestones-tbody');
     if (msTbody) {
       const tableStep = months <= 12 ? 1 : (months <= 36 ? 3 : 6);
@@ -511,61 +626,55 @@
       }).join('');
     }
 
-    const badgesEl = document.getElementById('sim-chart-badges');
-    if (badgesEl) {
-      badgesEl.innerHTML = `
-        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Alcista: $${fmtNum(valBull, 0)}</span>
-        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">Base: $${fmtNum(valBase, 0)}</span>
-        <span class="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-rose-300">Bajista: $${fmtNum(valBear, 0)}</span>
-      `;
-    }
-
     if (typeof Chart === 'undefined') return;
     if (charts.projection) charts.projection.destroy();
     const light = typeof isLightTheme === 'function' && isLightTheme();
+    const scName = simActiveScenario === 'bull' ? 'Alcista' : (simActiveScenario === 'bear' ? 'Bajista' : 'Base');
+
     charts.projection = new Chart(ctx, {
       type: 'line',
       data: {
-        labels,
+        labels: allLabels,
         datasets: [
           {
-            label: `Escenario Alcista (${isReal ? 'Real' : 'Nominal'}) ($)`,
-            data: seriesBull,
+            label: 'Mi Cartera Real (%)',
+            data: realSeries,
             borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.08)',
-            fill: false,
-            tension: 0.18,
-            borderWidth: 2.2,
-            pointRadius: 2
-          },
-          {
-            label: `Escenario Base (${isReal ? 'Real' : 'Nominal'}) ($)`,
-            data: seriesBase,
-            borderColor: '#2563EB',
-            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
             fill: true,
-            tension: 0.18,
-            borderWidth: 2.4,
+            tension: 0.35,
+            borderWidth: 2,
             pointRadius: 2.5
           },
           {
-            label: `Escenario Bajista (${isReal ? 'Real' : 'Nominal'}) ($)`,
-            data: seriesBear,
-            borderColor: '#EF4444',
+            label: `Mi Cartera Simulada ${scName} (${months}m) (%)`,
+            data: simSeries,
+            borderColor: '#10B981',
+            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+            borderDash: [6, 4],
+            fill: true,
+            tension: 0.25,
+            borderWidth: 2.2,
+            pointRadius: 3
+          },
+          {
+            label: 'IBC Caracas + Sim. (%)',
+            data: ibcSeries,
+            borderColor: '#2563EB',
             backgroundColor: 'transparent',
-            tension: 0.18,
-            borderWidth: 2.1,
+            tension: 0.3,
+            borderWidth: 2,
             pointRadius: 2
           },
           {
-            label: 'Capital Aportado ($)',
-            data: seriesContrib,
-            borderColor: '#94A3B8',
+            label: 'Inflación / Paralelo + Sim. (%)',
+            data: parSeries,
+            borderColor: '#F59E0B',
             backgroundColor: 'transparent',
             borderDash: [5, 4],
-            tension: 0,
-            borderWidth: 1.5,
-            pointRadius: 0
+            tension: 0.3,
+            borderWidth: 2,
+            pointRadius: 2
           }
         ]
       },
@@ -577,13 +686,13 @@
           legend: { labels: { color: light ? '#1E293B' : '#CBD5E1', font: { size: 11 } } },
           tooltip: {
             callbacks: {
-              label: (c) => (c.parsed.y === null ? '' : `${c.dataset.label}: $${fmtNum(c.parsed.y, 2)}`)
+              label: (c) => (c.parsed.y === null ? '' : `${c.dataset.label}: ${c.parsed.y >= 0 ? '+' : ''}${fmtNum(c.parsed.y, 2)}%`)
             }
           }
         },
         scales: {
           x: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 }, maxTicksLimit: 10 }, grid: { color: 'rgba(148,163,184,0.06)' } },
-          y: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `$${fmtNum(v, 0)}` }, grid: { color: 'rgba(148,163,184,0.06)' } }
+          y: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `${Number(Number(v).toFixed(2))}%` }, grid: { color: 'rgba(148,163,184,0.06)' } }
         }
       }
     });
@@ -604,7 +713,7 @@
   });
   document.querySelectorAll('[data-mkt-months]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const m = Number(btn.dataset.mktMonths || 12);
+      const m = Number(btn.dataset.mktMonths || 6);
       const inp = document.getElementById('mkt-sim-months');
       const s = document.getElementById('mkt-sim-months-slider');
       if (inp) inp.value = m;
@@ -628,14 +737,15 @@
     const dcaEl = document.getElementById('sim-input-dca');
     const betaEl = document.getElementById('sim-input-beta');
     const alphaEl = document.getElementById('sim-input-alpha');
-    if (s) s.value = '20';
-    if (fx) fx.value = '15';
-    if (mInp) mInp.value = '12';
-    if (mSl) mSl.value = '12';
+    if (s) s.value = '0';
+    if (fx) fx.value = '0';
+    if (mInp) mInp.value = '6';
+    if (mSl) mSl.value = '6';
     if (v0El) { delete v0El.dataset.userEdited; v0El.value = ''; }
     if (dcaEl) dcaEl.value = '0';
     if (betaEl) betaEl.value = '1.00';
     if (alphaEl) alphaEl.value = '0';
+    simActiveScenario = 'base';
     renderProjection();
   });
 
