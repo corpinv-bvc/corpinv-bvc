@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-16 (v2.3.0 - Sombreado Rojo de Drawdown + Grafica Continua No Lineal + Escenarios + VS)
+ * Version: 2026-12-16 (v2.4.0 - Historico Identico a Resumen (3 Lineas) + Simulacion Interactiva + Drawdown + VS)
  * Cambio clave:
  * - Restaura la grafica continua de porcentaje (%) desde el inicio historico hasta el horizonte futuro
  *   con las 4 series clave: Mi Cartera Real (%), Mi Cartera Simulada (%), IBC Caracas + Sim. (%)
@@ -507,33 +507,147 @@
     const validTrades = (state.trades || []).filter((t) => t && t.date && t.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
 
     const IBC_SEED = {
-      '2026-06-09': 5562.90, '2026-06-30': 5478.02, '2026-07-31': 5134.46,
-      '2026-08-31': 5588.28, '2026-09-30': 7257.00, '2026-10-30': 8483.27,
-      '2026-11-26': 9667.93
+      '2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
+      '2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
+      '2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
+      '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-22': 7247.61,
+      '2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
+      '2026-10-13': 9385.56, '2026-10-16': 9907.90, '2026-10-30': 8483.27,
+      '2026-11-06': 8351.09, '2026-11-13': 8745.52, '2026-11-17': 9009.34,
+      '2026-11-20': 9157.61, '2026-11-25': 9584.94, '2026-11-26': 9667.93
     };
-    const ibcMap = new Map(Object.entries(IBC_SEED));
-    (state.snapshots || []).forEach((s) => { if (s?.date && Number(s.ibc) >= 1000) ibcMap.set(s.date, Number(s.ibc)); });
-    if (Number(state.macro?.ibc) >= 1000) ibcMap.set(todayStr, Number(state.macro.ibc));
+    const ibcByDate = new Map(Object.entries(IBC_SEED));
+    (state.snapshots || []).forEach((s) => { if (s?.date && Number(s.ibc) >= 1000) ibcByDate.set(s.date, Number(s.ibc)); });
+    if (Number(state.macro?.ibc) >= 1000) ibcByDate.set(todayStr, Number(state.macro.ibc));
 
-    const firstDate = validTrades.length > 0 ? validTrades[0].date : todayStr;
-    const rawDates = Array.from(new Set([...Array.from(ibcMap.keys()).filter((d) => d >= firstDate), todayStr])).sort();
-    const baseIbc = ibcMap.get(rawDates[0]) || Number(state.macro?.ibc || 9667.93);
-    const baseParHist = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(rawDates[0]) : null) || basePar;
+    const firstTradeDate = validTrades.length > 0 ? validTrades[0].date : null;
+    const dateSet = new Set();
+    ibcByDate.forEach((_, d) => {
+      if (!firstTradeDate || d >= firstTradeDate) dateSet.add(d);
+    });
+    validTrades.forEach((t) => dateSet.add(t.date));
+    dateSet.add(todayStr);
 
-    const realRetTodayPct = data.gainPct;
+    const fullDates = Array.from(dateSet).sort();
+    const rawDates = (typeof applySlidingWindow === 'function')
+      ? applySlidingWindow(fullDates, typeof homeChartRangeMonths !== 'undefined' ? homeChartRangeMonths : 8, typeof homeChartStepOffset !== 'undefined' ? homeChartStepOffset : 0).dates
+      : fullDates;
+
+    const curPrices = {};
+    (state.holdings || []).forEach((h) => { curPrices[h.ticker] = Number(h.currentPrice || 0); });
+    const todayMs = new Date(todayStr + 'T00:00:00').getTime();
+
+    const computeAtDateSmooth = (dateStr) => {
+      if (dateStr === todayStr && data.totalCurrentBs > 0) {
+        return { currentBs: data.totalCurrentBs, investedBs: data.totalInvestedBs };
+      }
+      const dMs = new Date(dateStr + 'T00:00:00').getTime();
+      const lotsByTicker = {};
+      const invByTicker = {};
+      const futureSplitAdj = {};
+      validTrades.forEach((t) => {
+        const tk = t.ticker;
+        if (t.date > dateStr) {
+          const f = Math.max(1, Number(t.price || 1));
+          if (t.type === 'REVERSE_SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) / f;
+          else if (t.type === 'SPLIT') futureSplitAdj[tk] = (futureSplitAdj[tk] || 1) * f;
+          return;
+        }
+        if (!lotsByTicker[tk]) { lotsByTicker[tk] = []; invByTicker[tk] = 0; }
+        if (t.type === 'BUY') {
+          const sh = Number(t.shares || 0);
+          const costBs = Number(t.totalBs || (sh * Number(t.price || 0)));
+          lotsByTicker[tk].push({ sh, buyPrice: Number(t.price || 0), ms: new Date(t.date + 'T00:00:00').getTime() });
+          invByTicker[tk] += costBs;
+        } else if (t.type === 'STOCK_DIV') {
+          const sh = Number(t.shares || 0);
+          lotsByTicker[tk].push({ sh, buyPrice: 0, ms: new Date(t.date + 'T00:00:00').getTime(), isDiv: true });
+        } else if (t.type === 'SPLIT') {
+          const f = Math.max(1, Number(t.price || 1));
+          lotsByTicker[tk].forEach((l) => { l.sh *= f; l.buyPrice /= f; });
+        } else if (t.type === 'REVERSE_SPLIT') {
+          const f = Math.max(1, Number(t.price || 1));
+          lotsByTicker[tk].forEach((l) => { l.sh /= f; l.buyPrice *= f; });
+        } else if (t.type === 'SELL') {
+          const sellSh = Number(t.shares || 0);
+          const totalSh = lotsByTicker[tk].reduce((s, l) => s + l.sh, 0);
+          const ratio = totalSh > 0 ? Math.min(1, sellSh / totalSh) : 1;
+          lotsByTicker[tk].forEach((l) => { l.sh *= (1 - ratio); });
+          invByTicker[tk] = Math.max(0, invByTicker[tk] * (1 - ratio));
+        }
+      });
+      let cBs = 0;
+      let iBs = 0;
+      Object.entries(lotsByTicker).forEach(([tk, lots]) => {
+        const totalSh = lots.reduce((s, l) => s + l.sh, 0);
+        if (totalSh <= 0) return;
+        iBs += invByTicker[tk] || 0;
+        const liveP = (curPrices[tk] || 0) * (futureSplitAdj[tk] || 1);
+        lots.forEach((l) => {
+          if (l.sh <= 0) return;
+          const endP = (l.isDiv || l.buyPrice <= 0) ? liveP : (liveP > 0 ? liveP : l.buyPrice);
+          const startP = (l.isDiv || l.buyPrice <= 0) ? 0 : l.buyPrice;
+          const span = Math.max(1, todayMs - l.ms);
+          const prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
+          const estP = startP + (endP - startP) * prog;
+          cBs += l.sh * estP;
+        });
+      });
+      return { currentBs: cBs, investedBs: iBs };
+    };
+
+    const sortedIbcDates = Array.from(ibcByDate.keys()).sort();
+    const getIbcAtOrBefore = (d) => {
+      if (ibcByDate.has(d)) return ibcByDate.get(d);
+      let best = null;
+      for (const k of sortedIbcDates) {
+        if (k <= d) best = ibcByDate.get(k);
+        else break;
+      }
+      return best;
+    };
+
+    const chartSnaps = rawDates.map((d) => {
+      const stats = computeAtDateSmooth(d);
+      return { date: d, ibc: getIbcAtOrBefore(d), currentBs: stats.currentBs, investedBs: stats.investedBs };
+    });
+
+    const firstPortIdx = chartSnaps.findIndex((s) => s.investedBs > 0 && s.currentBs > 0);
+    const baseIdx = firstPortIdx >= 0 ? firstPortIdx : 0;
+    const baseIbc = chartSnaps[baseIdx]?.ibc || Number(state.macro?.ibc || 9667.93);
+    const isFullStart = !firstTradeDate || (rawDates[0] && rawDates[0] <= firstTradeDate);
+    const basePortRatio = (firstPortIdx >= 0 && chartSnaps[firstPortIdx].investedBs > 0 && chartSnaps[firstPortIdx].currentBs > 0)
+      ? (isFullStart ? 1 : (chartSnaps[firstPortIdx].currentBs / chartSnaps[firstPortIdx].investedBs))
+      : 1;
+    const baseParDate = chartSnaps[baseIdx]?.date || rawDates[0] || todayStr;
+    const baseParRate = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(baseParDate) : null) || basePar;
+
     const histLabels = [];
     const histPort = [];
     const histIbc = [];
     const histPar = [];
 
-    rawDates.forEach((d, i) => {
-      histLabels.push(d);
-      const prog = rawDates.length > 1 ? i / (rawDates.length - 1) : 1;
-      histPort.push(Number((realRetTodayPct * prog).toFixed(2)));
-      const ibcVal = ibcMap.get(d) || baseIbc;
-      histIbc.push(Number((((ibcVal - baseIbc) / baseIbc) * 100).toFixed(2)));
-      const pVal = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(d) : null) || basePar;
-      histPar.push(Number((((pVal - baseParHist) / baseParHist) * 100).toFixed(2)));
+    chartSnaps.forEach((s, idx) => {
+      histLabels.push(s.date);
+      if (firstPortIdx < 0 || idx < firstPortIdx || s.investedBs <= 0 || s.currentBs <= 0) {
+        histPort.push(null);
+      } else if (idx === firstPortIdx) {
+        histPort.push(0);
+      } else {
+        const r = s.currentBs / s.investedBs;
+        histPort.push(Number((((r / basePortRatio) - 1) * 100).toFixed(2)));
+      }
+      if (idx < baseIdx || !s.ibc || !baseIbc) {
+        histIbc.push(null);
+      } else {
+        histIbc.push(Number((((s.ibc - baseIbc) / baseIbc) * 100).toFixed(2)));
+      }
+      const pVal = (typeof getCachedParallelRateAtDate === 'function' ? getCachedParallelRateAtDate(s.date) : null);
+      if (idx < baseIdx || !baseParRate || baseParRate <= 0 || !pVal || pVal <= 0) {
+        histPar.push(null);
+      } else {
+        histPar.push(Number((((pVal - baseParRate) / baseParRate) * 100).toFixed(2)));
+      }
     });
 
     const lastRealPort = histPort.length ? histPort[histPort.length - 1] : realRetTodayPct;
