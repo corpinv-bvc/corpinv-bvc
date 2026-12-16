@@ -364,7 +364,7 @@ Cerrar Sesión
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
-<button id="btn-close-changelog" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+<button id="btn-close-changelog" type="button" aria-label="Cerrar novedades" class="shrink-0 rounded-lg border border-slate-400/50 bg-slate-200 px-2.5 py-1.5 text-xs font-extrabold text-slate-900 hover:bg-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
 <i data-lucide="x" class="h-4 w-4"></i>
 </button>
 </div>
@@ -4561,9 +4561,21 @@ document.getElementById('btn-version-changelog')?.addEventListener('click', () =
   const m = document.getElementById('changelog-modal');
   if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
 });
-document.getElementById('btn-close-changelog')?.addEventListener('click', () => {
-  document.getElementById('changelog-modal')?.classList.add('hidden');
-  document.getElementById('changelog-modal')?.classList.remove('flex');
+function closeChangelogModal() {
+  const m = document.getElementById('changelog-modal');
+  if (!m) return;
+  m.classList.add('hidden');
+  m.classList.remove('flex');
+}
+document.getElementById('btn-close-changelog')?.addEventListener('click', closeChangelogModal);
+document.getElementById('changelog-modal')?.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'changelog-modal') closeChangelogModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const m = document.getElementById('changelog-modal');
+    if (m && !m.classList.contains('hidden')) closeChangelogModal();
+  }
 });
 
 document.getElementById('btn-ticket-open')?.addEventListener('click', () => { closeMobileSidebar(); openTicketModal(); });
