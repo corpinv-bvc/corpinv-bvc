@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-sim-vs.js
- * Version: 2026-12-16 (v2.2.0 - Grafica Continua Historico + Proyeccion No Lineal [Mi Cartera, IBC, Inflacion] + Escenarios + VS)
+ * Version: 2026-12-16 (v2.3.0 - Sombreado Rojo de Drawdown + Grafica Continua No Lineal + Escenarios + VS)
  * Cambio clave:
  * - Restaura la grafica continua de porcentaje (%) desde el inicio historico hasta el horizonte futuro
  *   con las 4 series clave: Mi Cartera Real (%), Mi Cartera Simulada (%), IBC Caracas + Sim. (%)
@@ -631,6 +631,57 @@
     const light = typeof isLightTheme === 'function' && isLightTheme();
     const scName = simActiveScenario === 'bull' ? 'Alcista' : (simActiveScenario === 'bear' ? 'Bajista' : 'Base');
 
+    // Compute running high-water mark across combined trajectory for drawdown red shading
+    const combinedPort = allLabels.map((_, idx) => {
+      if (realSeries[idx] !== null && realSeries[idx] !== undefined) return Number(realSeries[idx]);
+      if (simSeries[idx] !== null && simSeries[idx] !== undefined) return Number(simSeries[idx]);
+      return null;
+    });
+    let runningPeak = -Infinity;
+    const peakSeries = combinedPort.map((v) => {
+      if (v === null || Number.isNaN(v)) return null;
+      if (v > runningPeak) runningPeak = v;
+      return Number(runningPeak.toFixed(2));
+    });
+
+    const drawdownPlugin = {
+      id: 'drawdownRedShading',
+      beforeDatasetsDraw(chart) {
+        const { ctx: c, scales } = chart;
+        const xScale = scales.x;
+        const yScale = scales.y;
+        if (!xScale || !yScale) return;
+
+        c.save();
+        c.fillStyle = 'rgba(239, 68, 68, 0.34)';
+
+        for (let i = 0; i < combinedPort.length - 1; i++) {
+          const y0 = combinedPort[i];
+          const y1 = combinedPort[i + 1];
+          const p0 = peakSeries[i];
+          const p1 = peakSeries[i + 1];
+          if (y0 === null || y1 === null || p0 === null || p1 === null) continue;
+          if (y0 < p0 || y1 < p1) {
+            const x0 = xScale.getPixelForValue(i);
+            const x1 = xScale.getPixelForValue(i + 1);
+            const py0 = yScale.getPixelForValue(p0);
+            const py1 = yScale.getPixelForValue(p1);
+            const cy0 = yScale.getPixelForValue(y0);
+            const cy1 = yScale.getPixelForValue(y1);
+
+            c.beginPath();
+            c.moveTo(x0, py0);
+            c.lineTo(x1, py1);
+            c.lineTo(x1, cy1);
+            c.lineTo(x0, cy0);
+            c.closePath();
+            c.fill();
+          }
+        }
+        c.restore();
+      }
+    };
+
     charts.projection = new Chart(ctx, {
       type: 'line',
       data: {
@@ -640,11 +691,11 @@
             label: 'Mi Cartera Real (%)',
             data: realSeries,
             borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            backgroundColor: 'rgba(16, 185, 129, 0.14)',
             fill: true,
-            tension: 0.35,
+            tension: 0.3,
             borderWidth: 2,
-            pointRadius: 2.5
+            pointRadius: 2.2
           },
           {
             label: `Mi Cartera Simulada ${scName} (${months}m) (%)`,
@@ -653,17 +704,17 @@
             backgroundColor: 'rgba(16, 185, 129, 0.08)',
             borderDash: [6, 4],
             fill: true,
-            tension: 0.25,
+            tension: 0.22,
             borderWidth: 2.2,
-            pointRadius: 3
+            pointRadius: 2.5
           },
           {
             label: 'IBC Caracas + Sim. (%)',
             data: ibcSeries,
             borderColor: '#2563EB',
             backgroundColor: 'transparent',
-            tension: 0.3,
-            borderWidth: 2,
+            tension: 0.25,
+            borderWidth: 2.1,
             pointRadius: 2
           },
           {
@@ -672,12 +723,13 @@
             borderColor: '#F59E0B',
             backgroundColor: 'transparent',
             borderDash: [5, 4],
-            tension: 0.3,
+            tension: 0.25,
             borderWidth: 2,
             pointRadius: 2
           }
         ]
       },
+      plugins: [drawdownPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
