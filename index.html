@@ -2704,9 +2704,9 @@ function renderDividends() {
   if (!list) return;
   list.innerHTML = (state.dividends || []).length === 0
     ? '<p class="text-slate-500">Aún no hay dividendos registrados.</p>'
-    : state.dividends.map((d) => (d.mode === 'SHARES'
-      ? `<div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800"><span><strong class="text-white">${d.ticker}</strong> · ${d.date} (Acciones)</span><span class="font-bold text-sky-300">+${d.shares} títulos</span></div>`
-      : `<div class="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800"><span><strong class="text-white">${d.ticker}</strong> · ${d.date}</span><span class="font-bold text-[#10B981]">+Bs. ${fmtNum(d.amountBs, 2)}</span></div>`)).join('');
+    : state.dividends.map((d, idx) => (d.mode === 'SHARES'
+      ? `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-900 px-3 py-2 border border-slate-800"><span><strong class="text-white">${d.ticker}</strong> · ${d.date} (Acciones)</span><div class="flex items-center gap-2"><span class="font-bold text-sky-300">+${d.shares} títulos</span><button type="button" data-del-div="${idx}" title="Eliminar dividendo" class="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/30">Eliminar</button></div></div>`
+      : `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-900 px-3 py-2 border border-slate-800"><span><strong class="text-white">${d.ticker}</strong> · ${d.date}</span><div class="flex items-center gap-2"><span class="font-bold text-[#10B981]">+Bs. ${fmtNum(d.amountBs, 2)}</span><button type="button" data-del-div="${idx}" title="Eliminar dividendo" class="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/30">Eliminar</button></div></div>`)).join('');
 }
 
 function renderMarketTicker() {
@@ -4182,15 +4182,17 @@ document.getElementById('dividend-form')?.addEventListener('submit', (e) => {
   const date = document.getElementById('div-date').value || getLocalTodayStr();
   if (!ticker || val <= 0) return;
 
+  const divId = 'div-' + Date.now();
   if (mode === 'SHARES') {
-    state.dividends.unshift({ mode: 'SHARES', ticker, shares: val, date });
-    state.trades.push({ id: 'tr-' + Date.now(), date, type: 'STOCK_DIV', ticker, name: (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[ticker]) || ticker, shares: val, price: 0, fee: 0, totalBs: 0, totalUsd: 0 });
+    const tradeId = 'tr-' + Date.now();
+    state.dividends.unshift({ id: divId, tradeId, mode: 'SHARES', ticker, shares: val, date });
+    state.trades.push({ id: tradeId, date, type: 'STOCK_DIV', ticker, name: (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[ticker]) || ticker, shares: val, price: 0, fee: 0, totalBs: 0, totalUsd: 0 });
     recomputeHoldingsFromTrades();
     saveState();
     renderAll();
     showToast(`+${val} títulos por dividendo de ${ticker} agregados.`);
   } else {
-    state.dividends.unshift({ mode: 'CASH', ticker, amountBs: val, date });
+    state.dividends.unshift({ id: divId, mode: 'CASH', ticker, amountBs: val, date });
     saveState();
     renderDividends();
     showToast(`Dividendo en efectivo de ${ticker} registrado.`);
@@ -4198,6 +4200,32 @@ document.getElementById('dividend-form')?.addEventListener('submit', (e) => {
   e.target.reset();
   document.getElementById('div-amount').placeholder = 'Monto Bs.';
   document.getElementById('div-date').value = getLocalTodayStr();
+});
+
+document.getElementById('dividends-list')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-del-div]');
+  if (!btn) return;
+  const idx = Number(btn.dataset.delDiv);
+  if (Number.isNaN(idx) || idx < 0 || idx >= (state.dividends || []).length) return;
+  const item = state.dividends[idx];
+  const desc = item.mode === 'SHARES'
+    ? `+${item.shares} títulos de ${item.ticker} (${item.date})`
+    : `Bs. ${fmtNum(item.amountBs, 2)} de ${item.ticker} (${item.date})`;
+  showConfirm('Eliminar dividendo', `¿Deseas eliminar este registro de dividendo (${desc})?`, () => {
+    state.dividends.splice(idx, 1);
+    if (item.mode === 'SHARES') {
+      if (item.tradeId) {
+        state.trades = (state.trades || []).filter((t) => t.id !== item.tradeId);
+      } else {
+        const tIdx = (state.trades || []).findIndex((t) => t.type === 'STOCK_DIV' && t.ticker === item.ticker && t.date === item.date && Number(t.shares) === Number(item.shares));
+        if (tIdx !== -1) state.trades.splice(tIdx, 1);
+      }
+      recomputeHoldingsFromTrades();
+    }
+    saveState();
+    renderAll();
+    showToast(`Dividendo de ${item.ticker} eliminado.`);
+  });
 });
 
 document.getElementById('btn-div-add-capital')?.addEventListener('click', () => {
