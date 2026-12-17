@@ -1105,20 +1105,6 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 </div>
 <!-- TAB 1: RESUMEN GENERAL & ASESOR -->
 <section id="tab-resumen" class="tab-panel mt-5 sm:mt-6 space-y-5 sm:space-y-6">
-<!-- Demo Mode Banner (visible only when sample demo portfolio is active) -->
-<div id="demo-mode-banner" class="hidden rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-xs text-sky-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-  <div class="flex items-start gap-2.5">
-    <i data-lucide="sparkles" class="h-4 w-4 shrink-0 text-sky-400 mt-0.5"></i>
-    <div>
-      <strong class="text-sky-300">Modo Demo activo (Portafolio de ejemplo)</strong>
-      <p class="text-[11px] text-slate-300 mt-0.5">Estos datos (BVCC, BPV, RST.B, MVZ.B) son ficticios para que pruebes los cálculos en USD, gráficas y simulador sin empezar en cero. Al cargar tus propias órdenes o limpiar la demo, se reemplazan por tu cartera real.</p>
-    </div>
-  </div>
-  <button id="btn-clear-demo" type="button" class="shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-extrabold text-rose-300 hover:bg-rose-500/25 transition whitespace-nowrap">
-    Limpiar Demo / Empezar de Cero
-  </button>
-</div>
-
 <!-- Top KPI Strip (compact 2x2 on mobile, full 4-col on PC) -->
 <section class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
 <div class="glass-card rounded-2xl p-4 sm:p-4">
@@ -2338,95 +2324,6 @@ function showConfirm(title, message, onConfirm) {
 state = loadState();
 if (Array.isArray(state.trades) && state.trades.length > 0) {
   recomputeHoldingsFromTrades();
-}
-
-function getDemoPortfolioTrades() {
-  return [
-    { id: 'demo-tr-1', date: '2026-06-15', settleDate: '2026-06-17', type: 'BUY', ticker: 'BVCC', name: 'Bolsa de Valores de Caracas', shares: 200, price: 680.00, fee: 6446.40, totalBs: 142446.40, totalUsd: 162.80, rateParallel: 875.00, rateBcv: 780.00, totalUsdBcv: 182.62, note: 'Demo' },
-    { id: 'demo-tr-2', date: '2026-07-20', settleDate: '2026-07-22', type: 'BUY', ticker: 'BPV', name: 'Banco Provincial', shares: 110, price: 1250.00, fee: 6517.50, totalBs: 144017.50, totalUsd: 158.26, rateParallel: 910.00, rateBcv: 815.00, totalUsdBcv: 176.71, note: 'Demo' },
-    { id: 'demo-tr-3', date: '2026-08-25', settleDate: '2026-08-27', type: 'BUY', ticker: 'RST.B', name: 'Ron Santa Teresa Clase B', shares: 320, price: 420.00, fee: 6370.56, totalBs: 140770.56, totalUsd: 148.18, rateParallel: 950.00, rateBcv: 855.00, totalUsdBcv: 164.64, note: 'Demo' },
-    { id: 'demo-tr-4', date: '2026-10-10', settleDate: '2026-10-12', type: 'BUY', ticker: 'MVZ.B', name: 'Mercantil Serv. Financieros B', shares: 15, price: 8200.00, fee: 5830.20, totalBs: 128830.20, totalUsd: 126.30, rateParallel: 1020.00, rateBcv: 910.00, totalUsdBcv: 141.57, note: 'Demo' }
-  ];
-}
-
-function isDemoButtonLocked() {
-  if (!state) return true;
-  if (state.demoLocked || state.demoDismissed) return true;
-  const realTrades = (state.trades || []).filter((t) => t && !String(t.id || '').startsWith('demo-'));
-  if (realTrades.length > 0) return true;
-  return false;
-}
-
-function loadDemoPortfolioOnDemand() {
-  if (!state || isDemoButtonLocked()) return;
-  state.isDemo = true;
-  if (!state.portfolioName) state.portfolioName = 'Portafolio Ejemplo (Demo)';
-  if (!state.mode) { state.mode = 'DCA'; state.dcaAmount = 100; }
-  state.trades = getDemoPortfolioTrades();
-  recomputeHoldingsFromTrades();
-  (state.holdings || []).forEach((h) => {
-    const liveP = typeof getLivePriceBs === 'function' ? getLivePriceBs(h.ticker) : 0;
-    if (liveP > 0) h.currentPrice = liveP;
-  });
-  saveState();
-  renderAll();
-  showToast('Portafolio de ejemplo (Demo) cargado.');
-}
-
-function clearDemoPortfolio() {
-  state.isDemo = false;
-  state.demoDismissed = true;
-  state.demoLocked = true;
-  state.trades = [];
-  state.holdings = [];
-  if (state.portfolioName === 'Portafolio Ejemplo (Demo)' || state.portfolioName === 'Portafolio Demo BVC') {
-    state.portfolioName = '';
-  }
-  saveState();
-  renderAll();
-  showToast('Demo borrada y botón de ejemplo bloqueado.');
-}
-
-function renderDemoBanner() {
-  const b = document.getElementById('demo-mode-banner');
-  if (!b) return;
-  const locked = isDemoButtonLocked();
-  const hasAnyTrades = Array.isArray(state?.trades) && state.trades.length > 0;
-  const hasAnyHoldings = Array.isArray(state?.holdings) && state.holdings.length > 0;
-
-  if (state && state.isDemo && hasAnyTrades) {
-    b.className = 'rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-xs text-sky-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between';
-    b.innerHTML = `
-      <div class="flex items-start gap-2.5">
-        <i data-lucide="sparkles" class="h-4 w-4 shrink-0 text-sky-400 mt-0.5"></i>
-        <div>
-          <strong class="text-sky-300">Portafolio de Ejemplo (Demo)</strong>
-          <p class="text-[11px] text-slate-300 mt-0.5">Datos ficticios de prueba (BVCC, BPV, RST.B, MVZ.B). Al borrarla o agregar tu primera inversión real, el botón de ejemplo quedará bloqueado.</p>
-        </div>
-      </div>
-      <button id="btn-clear-demo" type="button" class="shrink-0 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-extrabold text-rose-300 hover:bg-rose-500/25 transition whitespace-nowrap">
-        Borrar Demo
-      </button>
-    `;
-    b.classList.remove('hidden');
-  } else if (!locked && !hasAnyTrades && !hasAnyHoldings) {
-    b.className = 'rounded-2xl border border-slate-700/80 bg-slate-900/70 px-4 py-3 text-xs text-slate-200 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between';
-    b.innerHTML = `
-      <div class="flex items-start gap-2.5">
-        <i data-lucide="flask-conical" class="h-4 w-4 shrink-0 text-sky-400 mt-0.5"></i>
-        <div>
-          <strong class="text-white">Tu cartera está vacía</strong>
-          <p class="text-[11px] text-slate-400 mt-0.5">Puedes registrar tu primera inversión o probar con datos ficticios usando el botón Ejemplo. Una vez que borres la demo o registres tu primera inversión, el botón se bloqueará.</p>
-        </div>
-      </div>
-      <button id="btn-load-demo" type="button" class="shrink-0 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-extrabold text-sky-300 hover:bg-sky-500/25 transition whitespace-nowrap">
-        Cargar Ejemplo (Demo)
-      </button>
-    `;
-    b.classList.remove('hidden');
-  } else {
-    b.classList.add('hidden');
-  }
 }
 
 var MERCHANT_WALLET_BEP20 = '0x9dE518896327A7f98756731e8113768175148F6D';
@@ -3726,7 +3623,6 @@ function renderPortfolioNameBox() {
 
 function renderAll() {
   renderPortfolioNameBox();
-  if (typeof renderDemoBanner === 'function') renderDemoBanner();
   if (!state.macro) state.macro = { bcv: 939.32, parallel: 1095.05, ibc: 9667.93 };
   if (Number(state.macro.ibc) < 1000) state.macro.ibc = 9667.93;
   const data = computePortfolio();
@@ -4357,7 +4253,6 @@ document.getElementById('trade-form')?.addEventListener('submit', async (e) => {
       showToast(`No tienes suficientes títulos de ${ticker} para vender.`, 'error');
       return;
     }
-    state.isDemo = false; state.demoDismissed = true; state.demoLocked = true;
     state.trades.push({ id: 'tr-' + Date.now(), date, settleDate, type, ticker, name, shares, price, fee, feeComision, feeIva, feeReg, totalBs, totalUsd, rateParallel, rateBcv: Number(Number(rateBcv).toFixed(2)), totalUsdBcv });
     recomputeHoldingsFromTrades();
     const hNew = state.holdings.find((x) => x.ticker === ticker);
@@ -4623,18 +4518,6 @@ document.getElementById('input-import')?.addEventListener('change', (e) => {
     }
   };
   reader.readAsText(file);
-});
-
-document.getElementById('demo-mode-banner')?.addEventListener('click', (e) => {
-  if (e.target.closest('#btn-load-demo')) {
-    loadDemoPortfolioOnDemand();
-  } else if (e.target.closest('#btn-clear-demo')) {
-    showConfirm('Borrar Demo', 'Se borrarán los datos de ejemplo y el botón de Ejemplo/Demo quedará bloqueado para evitar cargas accidentales.', clearDemoPortfolio);
-  }
-});
-
-document.getElementById('btn-clear-demo')?.addEventListener('click', () => {
-  showConfirm('Limpiar Modo Demo', 'Se borrarán las operaciones ficticias de ejemplo para que empieces tu portafolio real desde cero.', clearDemoPortfolio);
 });
 
 document.getElementById('btn-reset')?.addEventListener('click', () => {
