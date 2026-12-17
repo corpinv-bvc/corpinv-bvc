@@ -1,8 +1,9 @@
 /*
- * Archivo: bvc-cloud-sync.js
- * Version: 2026-12-15 (v1.0.0)
- * Cambio clave: Extrae sincronizacion Supabase, cotizaciones/noticias BVC y tasas historicas
- * fuera de index.html con manejo seguro de sesion y estados de carga.
+- Archivo: bvc-cloud-sync.js
+- Version: 2026-12-17 (v1.1.0)
+- Cambio clave: Fusiona marketPricesList con el catalogo base (KNOWN_NAMES / FALLBACK_BVC_PRICES)
+- tanto en syncMarketRatesAndPrices como en pullFromCloud para evitar que cuentas existentes
+- pierdan emisores como VMV.B al sincronizar con la nube o el feed.
  */
 
 (function () {
@@ -149,6 +150,39 @@
     return null;
   }
 
+  function mergeMarketPricesWithCatalog(rows) {
+    const byTicker = new Map();
+    if (Array.isArray(rows)) {
+      rows.forEach((r) => {
+        const tk = String((r && r.ticker) || '').toUpperCase().trim();
+        if (!tk || tk === 'IBC') return;
+        if (num(r && r.price_bs, 0) > 0) {
+          byTicker.set(tk, { ...r, ticker: tk, price_bs: num(r.price_bs, 0) });
+        }
+      });
+    }
+    if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
+      Object.keys(KNOWN_NAMES).forEach((rawTk) => {
+        const tk = String(rawTk || '').toUpperCase().trim();
+        if (!tk || tk === 'IBC' || byTicker.has(tk)) return;
+        const fbPrice = (typeof FALLBACK_BVC_PRICES !== 'undefined' && FALLBACK_BVC_PRICES)
+          ? num(FALLBACK_BVC_PRICES[tk], 0)
+          : 0;
+        if (fbPrice > 0) {
+          byTicker.set(tk, {
+            ticker: tk,
+            price_bs: fbPrice,
+            change_pct: 0,
+            volume_bs: 0,
+            volume_shares: 0,
+            _fallback: true
+          });
+        }
+      });
+    }
+    return Array.from(byTicker.values());
+  }
+
   async function syncMarketRatesAndPrices(silent) {
     let updated = false;
     try {
@@ -181,7 +215,8 @@
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
-            state.marketPricesList = data.filter((r) => r.ticker !== 'IBC' && num(r.price_bs, 0) > 0);
+            const liveOnly = data.filter((r) => r.ticker !== 'IBC' && num(r.price_bs, 0) > 0);
+            state.marketPricesList = mergeMarketPricesWithCatalog(liveOnly);
             data.forEach((row) => {
               if (row.ticker === 'IBC' && num(row.ibc, 0) >= 1000) {
                 state.macro.ibc = num(row.ibc, 0);
@@ -385,11 +420,15 @@
         if (Array.isArray(rows) && rows[0] && rows[0].data && rows[0].data.macro) {
           const localCalNotes = (state && state.calendarNotes && typeof state.calendarNotes === 'object') ? { ...state.calendarNotes } : {};
           const localCalTs = num(state && state.calendarUpdatedAt, 0);
+          const localMarketList = (state && Array.isArray(state.marketPricesList)) ? [...state.marketPricesList] : [];
           const cloudData = rows[0].data;
           const cloudCalNotes = (cloudData.calendarNotes && typeof cloudData.calendarNotes === 'object') ? { ...cloudData.calendarNotes } : {};
           const cloudCalTs = num(cloudData.calendarUpdatedAt, 0);
+          const cloudMarketList = Array.isArray(cloudData.marketPricesList) ? cloudData.marketPricesList : [];
 
           state = cloudData;
+          const chosenMarketList = cloudMarketList.length >= localMarketList.length ? cloudMarketList : localMarketList;
+          state.marketPricesList = mergeMarketPricesWithCatalog(chosenMarketList);
           let needPushNewerLocalCal = false;
 
           if (localCalTs > 0 && cloudCalTs > 0) {

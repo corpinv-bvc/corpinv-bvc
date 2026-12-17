@@ -1,8 +1,8 @@
 /*
- * Archivo: bvc-cierre-detail.js
- * Version: 2026-12-15 (v1.3.0 - actualizacion v1.8.14)
- * Cambio clave: Vista movil enriquecida en Mercado Vivo & Cierre (tarjetas detalladas en movil
- * con Cierre Bs/USD, Bid, Ask, Spread, Var %, SMA20, Titulos y Monto Bs, ademas de tabla completa y ficha en vivo).
+- Archivo: bvc-cierre-detail.js
+- Version: 2026-12-17 (v1.4.0)
+- Cambio clave: Mantiene la vista movil enriquecida en Mercado Vivo & Cierre y asegura
+- lectura consistente de filas normalizadas y catalogo sin alterar el comportamiento de pizarra.
  */
 
 (function () {
@@ -232,7 +232,6 @@
     const totLbl = document.getElementById('cierre-total-rows');
     if (totLbl) totLbl.textContent = `${rows.length} títulos`;
 
-    // Compact mode = rich cards (both mobile & web); Expanded mode = full table (both mobile & web)
     const tableCard = document.getElementById('cierre-table-card');
     let cardsGrid = document.getElementById('cierre-mobile-cards');
     if (tableCard && !cardsGrid) {

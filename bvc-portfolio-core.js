@@ -1,8 +1,8 @@
 /*
- * Archivo: bvc-portfolio-core.js
- * Version: 2026-12-15 (v1.0.0)
- * Cambio clave: Extrae calculo de cartera, reconstruccion de lotes/splits/dividendos,
- * historico de paralelo en cache y ventana temporal de graficas fuera de index.html.
+- Archivo: bvc-portfolio-core.js
+- Version: 2026-12-17 (v1.1.0)
+- Cambio clave: Asegura que getNormalizedMarketRows incluya emisores del catalogo cuando
+- state.marketPricesList no contenga entradas o requiera respaldo de precios.
  */
 
 (function () {
