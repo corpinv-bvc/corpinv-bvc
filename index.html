@@ -1,6 +1,6 @@
 <!--
  * Archivo: index.html
- * Version: 2026-12-17 (Prioridad 2d: Botones ver/ocultar contrasena y registro de cuenta en modal de acceso)
+ * Version: 2026-12-17 (Prioridad 2e: Respaldo directo para modal e inicio de sesion)
  * Cambio clave: Coloca #public-landing al inicio del cuerpo, elimina el bloque interno de configuracion de Supabase y neutraliza etiquetas de casa de bolsa.
 -->
 <!DOCTYPE html>
@@ -2499,6 +2499,115 @@ function showSignupMsg(msg, isErr) {
     : 'rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200';
   box.classList.remove('hidden');
 }
+
+
+function openAuthModal(mode) {
+  const modal = document.getElementById('auth-modal');
+  if (!modal) return;
+  const tabIn = document.getElementById('btn-auth-tab-signin');
+  const tabUp = document.getElementById('btn-auth-tab-signup');
+  const boxIn = document.getElementById('auth-logged-out-box');
+  const boxUp = document.getElementById('auth-signup-box');
+  const isSignup = mode === 'signup';
+  if (tabIn && tabUp) {
+    tabIn.className = isSignup
+      ? 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition'
+      : 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition';
+    tabUp.className = isSignup
+      ? 'rounded-lg bg-[#10B981] py-2 text-xs font-extrabold text-emerald-950 transition'
+      : 'rounded-lg py-2 text-xs font-bold text-slate-300 hover:text-white transition';
+  }
+  if (boxIn) boxIn.classList.toggle('hidden', isSignup);
+  if (boxUp) boxUp.classList.toggle('hidden', !isSignup);
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (window.lucide) lucide.createIcons();
+}
+
+function showSigninMsg(msg, isErr) {
+  const box = document.getElementById('auth-inline-msg');
+  if (!box) return;
+  box.textContent = msg;
+  box.className = isErr
+    ? 'rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200'
+    : 'rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-200';
+  box.classList.remove('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-auth-tab-signin') || e.target.closest('#btn-go-signin-link')) {
+    e.preventDefault();
+    openAuthModal('signin');
+  } else if (e.target.closest('#btn-auth-tab-signup') || e.target.closest('#btn-go-signup-link')) {
+    e.preventDefault();
+    openAuthModal('signup');
+  }
+});
+
+document.addEventListener('click', async (e) => {
+  const signinBtn = e.target.closest('#btn-auth-signin');
+  if (!signinBtn) return;
+  e.preventDefault();
+
+  const email = (document.getElementById('auth-email')?.value || '').trim();
+  const password = document.getElementById('auth-password')?.value || '';
+  if (!email || !password) {
+    showSigninMsg('Ingresa tu correo electrónico y contraseña.', true);
+    return;
+  }
+
+  const cfg = typeof getSbConfig === 'function'
+    ? getSbConfig()
+    : { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+
+  signinBtn.disabled = true;
+  const origTxt = signinBtn.textContent;
+  signinBtn.textContent = 'Iniciando sesión...';
+
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: cfg.key,
+        Authorization: `Bearer ${cfg.key}`
+      },
+      body: JSON.stringify({ email, password })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.access_token) {
+      const errText = body.msg || body.message || body.error_description || 'Correo o contraseña incorrectos.';
+      showSigninMsg(errText, true);
+      if (typeof showToast === 'function') showToast(errText, 'error');
+      return;
+    }
+
+    sbUser = body.user || null;
+    sbToken = body.access_token;
+    sbRefreshToken = body.refresh_token || null;
+    try {
+      localStorage.setItem(SB_SESSION_KEY, JSON.stringify({
+        user: sbUser,
+        access_token: sbToken,
+        refresh_token: sbRefreshToken
+      }));
+    } catch (err) {}
+
+    updateAuthUI();
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) { authModal.classList.add('hidden'); authModal.classList.remove('flex'); }
+    if (typeof loadUserSubscription === 'function') await loadUserSubscription().catch(() => {});
+    if (typeof pullFromCloud === 'function') await pullFromCloud(false).catch(() => {});
+    if (typeof renderAll === 'function') renderAll();
+    if (typeof showToast === 'function') showToast('Sesión iniciada correctamente.');
+  } catch (err) {
+    showSigninMsg('Error de conexión al intentar iniciar sesión.', true);
+    if (typeof showToast === 'function') showToast('Error de red al iniciar sesión.', 'error');
+  } finally {
+    signinBtn.disabled = false;
+    signinBtn.textContent = origTxt;
+  }
+});
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('#btn-toggle-signup-pass')) {
