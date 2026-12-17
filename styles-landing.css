@@ -1,4 +1,8 @@
-/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Archivo independiente para portada y vista previa del terminal */
+/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Añade estilos de secciones (#funciones, #como-funciona, #planes, #faq), tarjeta PRO y scroll suave */
+html {
+  scroll-behavior: smooth;
+}
+
 .pbvc-landing {
   --bg-hero: #0b1120;
   --bg-card: #111a2e;
@@ -78,6 +82,7 @@ body.is-authenticated .pbvc-landing {
   color: var(--text-muted);
   text-decoration: none;
   font-weight: 500;
+  transition: color 0.15s ease;
 }
 
 .pbvc-nav-links a:hover {
@@ -105,12 +110,22 @@ body.is-authenticated .pbvc-landing {
   color: var(--text-main);
   text-decoration: none;
   white-space: nowrap;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.pbvc-btn:hover {
+  border-color: var(--accent-blue);
 }
 
 .pbvc-btn-primary {
   background: var(--accent-green);
   border-color: var(--accent-green);
   color: #04130d;
+}
+
+.pbvc-btn-primary:hover {
+  border-color: var(--accent-green);
+  opacity: 0.92;
 }
 
 .pbvc-btn-icon {
@@ -330,12 +345,84 @@ body.is-authenticated .pbvc-landing {
   color: var(--accent-amber);
 }
 
+/* Secciones informativas (#funciones, #como-funciona, #planes, #faq) */
+.pbvc-section {
+  padding: 64px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.pbvc-section-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.pbvc-section h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.02em;
+}
+
+.pbvc-section-sub {
+  margin: 0 0 28px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 640px;
+}
+
+.pbvc-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.pbvc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.pbvc-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pbvc-card-pro {
+  border: 2px solid rgba(16, 185, 129, 0.55);
+  background: var(--accent-green-soft);
+}
+
+.pbvc-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.pbvc-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.pbvc-price {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: var(--text-main) !important;
+}
+
+.pbvc-card .pbvc-btn {
+  margin-top: auto;
+  width: 100%;
+}
+
 @media (max-width: 900px) {
   .pbvc-hero {
-    grid-template-columns: 1fr;
-    padding-top: 24px;
-  }
-  .pbvc-nav-links {
-    display: none;
-  }
-}
