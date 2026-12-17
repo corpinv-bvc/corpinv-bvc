@@ -2453,7 +2453,8 @@ function syncAuthLandingVisibility() {
   if (isLoggedIn && wasHidden) {
     requestAnimationFrame(() => {
       window.dispatchEvent(new Event('resize'));
-      if (typeof renderAll === 'function') renderAll();
+      if (typeof renderAll === 'function') ensureEmptyPortfolioForNewUser();
+renderAll();
     });
   }
 }
@@ -2483,6 +2484,33 @@ function updateAuthUI() {
   if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
 }
 
+
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-close-auth') || (e.target && e.target.id === 'auth-modal')) {
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const authModal = document.getElementById('auth-modal');
+    if (authModal && !authModal.classList.contains('hidden')) {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+  }
+});
+
+function ensureEmptyPortfolioForNewUser() {
+  if (!state) return;
+  if (!Array.isArray(state.trades)) state.trades = [];
+  if (!Array.isArray(state.holdings)) state.holdings = [];
+  if (!Array.isArray(state.dividends)) state.dividends = [];
+}
 
 function togglePassVisibility(inputId) {
   const inp = document.getElementById(inputId);
