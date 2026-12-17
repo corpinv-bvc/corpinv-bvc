@@ -1,4 +1,4 @@
-/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Añade estilos de secciones (#funciones, #como-funciona, #planes, #faq), tarjeta PRO y scroll suave */
+/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Mantiene secciones [hidden] ocultas hasta clic y estiliza cabecera con botón Ocultar */
 html {
   scroll-behavior: smooth;
 }
@@ -31,7 +31,8 @@ body.theme-light .pbvc-landing {
 }
 
 .pbvc-landing[hidden],
-body.is-authenticated .pbvc-landing {
+body.is-authenticated .pbvc-landing,
+.pbvc-landing .pbvc-section[hidden] {
   display: none !important;
 }
 
@@ -354,6 +355,24 @@ body.is-authenticated .pbvc-landing {
 .pbvc-section-inner {
   max-width: 1180px;
   margin: 0 auto;
+}
+
+.pbvc-section-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pbvc-section-top .pbvc-section-sub {
+  margin-bottom: 0;
+}
+
+.pbvc-section-close {
+  padding: 6px 12px;
+  font-size: 12px;
+  flex-shrink: 0;
 }
 
 .pbvc-section h2 {
