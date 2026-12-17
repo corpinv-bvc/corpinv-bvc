@@ -111,6 +111,15 @@ body.theme-light #cierre-mobile-cards .text-amber-300 {
   color: #B45309 !important;
 }
 body.theme-light #cierre-mobile-cards .border-slate-800,
+body.theme-light #cal-note-time {
+  background-color: #FFFFFF !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
+}
+body.theme-light #cal-note-ampm {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
 body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
   border-color: #E2E8F0 !important;
 }
@@ -987,7 +996,7 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <div id="cal-day-notes-list" class="max-h-24 space-y-1 overflow-y-auto text-[10px]"></div>
 <form id="cal-note-form" class="space-y-1">
 <div class="flex gap-1">
-<input id="cal-note-time" type="time" value="08:00" title="Hora exacta de la alarma" class="w-20 shrink-0 rounded border border-slate-700 bg-slate-950 px-1.5 py-1 text-[10px] text-sky-300 focus:border-[#2563EB] focus:outline-none" />
+<div class="flex items-center gap-1 shrink-0"><input id="cal-note-time" type="time" value="08:00" title="Hora exacta de la alarma (AM/PM)" class="w-24 rounded border border-slate-700 bg-slate-950 px-1.5 py-1 text-[11px] font-bold text-sky-300 focus:border-[#2563EB] focus:outline-none" /><span id="cal-note-ampm" class="rounded bg-slate-800 px-1.5 py-1 text-[10px] font-extrabold text-amber-300">AM</span></div>
 <input id="cal-note-input" type="text" required placeholder="Ej: Comprar $`30..." class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] text-white focus:border-[#2563EB] focus:outline-none" />
 <button type="submit" class="rounded bg-[#2563EB] px-2 py-1 text-[10px] font-bold text-white hover:bg-[#60A5FA]">+</button>
 </div>
@@ -2453,7 +2462,8 @@ function syncAuthLandingVisibility() {
   if (isLoggedIn && wasHidden) {
     requestAnimationFrame(() => {
       window.dispatchEvent(new Event('resize'));
-      if (typeof renderAll === 'function') renderAll();
+      if (typeof renderAll === 'function') ensureEmptyPortfolioForNewUser();
+renderAll();
     });
   }
 }
@@ -2483,6 +2493,56 @@ function updateAuthUI() {
   if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
 }
 
+
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#btn-close-auth') || (e.target && e.target.id === 'auth-modal')) {
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const authModal = document.getElementById('auth-modal');
+    if (authModal && !authModal.classList.contains('hidden')) {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+  }
+});
+
+var LAST_USER_KEY = 'corpinv_bvc_last_uid_v1';
+
+function ensureEmptyPortfolioForNewUser() {
+  if (!state) return;
+  if (!Array.isArray(state.trades)) state.trades = [];
+  if (!Array.isArray(state.holdings)) state.holdings = [];
+  if (!Array.isArray(state.dividends)) state.dividends = [];
+  if (!state.calendarNotes || typeof state.calendarNotes !== 'object') state.calendarNotes = {};
+
+  const curUid = (sbUser && sbUser.id) ? String(sbUser.id) : null;
+  if (curUid) {
+    let prevUid = null;
+    try { prevUid = localStorage.getItem(LAST_USER_KEY); } catch (e) {}
+    if (prevUid && prevUid !== curUid) {
+      if (typeof DEFAULT_STATE !== 'undefined' && DEFAULT_STATE) {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      } else {
+        state.trades = [];
+        state.holdings = [];
+        state.dividends = [];
+        state.portfolioName = '';
+        state.targetWeights = {};
+      }
+      state.calendarNotes = {};
+      if (typeof saveState === 'function') saveState();
+    }
+    try { localStorage.setItem(LAST_USER_KEY, curUid); } catch (e) {}
+  }
+}
 
 function togglePassVisibility(inputId) {
   const inp = document.getElementById(inputId);
@@ -2728,6 +2788,19 @@ document.addEventListener('click', async (e) => {
     sbUser = null;
     sbToken = null;
     sbRefreshToken = null;
+    try { localStorage.removeItem(LAST_USER_KEY); } catch (err) {}
+    if (typeof DEFAULT_STATE !== 'undefined' && DEFAULT_STATE) {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state.calendarNotes = {};
+      if (typeof saveState === 'function') saveState();
+    } else if (state) {
+      state.trades = [];
+      state.holdings = [];
+      state.dividends = [];
+      state.calendarNotes = {};
+      state.portfolioName = '';
+      if (typeof saveState === 'function') saveState();
+    }
     try { localStorage.removeItem(SB_SESSION_KEY); } catch (err) {}
     const authModal = document.getElementById('auth-modal');
     if (authModal) { authModal.classList.add('hidden'); authModal.classList.remove('flex'); }
@@ -4962,6 +5035,23 @@ syncAuthLandingVisibility();
 if (sbUser && sbToken && typeof syncReferralProfile === 'function') {
   syncReferralProfile();
 }
+
+function syncCalAmPmBadge() {
+  const tInp = document.getElementById('cal-note-time');
+  const badge = document.getElementById('cal-note-ampm');
+  if (!tInp || !badge) return;
+  const parts = String(tInp.value || '08:00').split(':');
+  const hr = parseInt(parts[0] || '8', 10);
+  badge.textContent = (!isNaN(hr) && hr >= 12) ? 'PM' : 'AM';
+}
+document.addEventListener('input', (e) => {
+  if (e.target && e.target.id === 'cal-note-time') syncCalAmPmBadge();
+});
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'cal-note-time') syncCalAmPmBadge();
+});
+setTimeout(syncCalAmPmBadge, 50);
+
 if (!sbUser && !window._sbRecoveryToken) {
   // Portada pública visible hasta que el usuario inicie sesión o se registre
 } else if (!state.mode && !window._sbRecoveryToken) {
