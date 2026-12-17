@@ -426,3 +426,13 @@ body.is-authenticated .pbvc-landing {
 
 @media (max-width: 900px) {
   .pbvc-hero {
+    grid-template-columns: 1fr;
+    padding-top: 24px;
+  }
+  .pbvc-nav-links {
+    display: none;
+  }
+  .pbvc-section {
+    padding: 48px 20px;
+  }
+}
