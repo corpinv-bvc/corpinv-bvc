@@ -2766,8 +2766,44 @@ document.addEventListener('click', async (e) => {
       if (typeof pushToCloud === 'function') await pushToCloud(true).catch(() => {});
       if (typeof renderAll === 'function') renderAll();
       if (typeof showToast === 'function') showToast('¡Cuenta creada con 30 días PRO gratis!');
+      try {
+        fetch(`${cfg.url}/functions/v1/telegram`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: cfg.key,
+            Authorization: `Bearer ${sbToken || cfg.key}`
+          },
+          body: JSON.stringify({
+            type: 'new_user',
+            email,
+            username: username || email.split('@')[0],
+            referred_by: refCode || null,
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.6'
+          })
+        }).catch(() => {});
+      } catch (e) {}
+
     } else {
       showSignupMsg('Cuenta registrada. Revisa tu correo para confirmar o inicia sesión en la pestaña "Iniciar Sesión".', false);
+      try {
+        fetch(`${cfg.url}/functions/v1/telegram`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: cfg.key,
+            Authorization: `Bearer ${cfg.key}`
+          },
+          body: JSON.stringify({
+            type: 'new_user',
+            email,
+            username: username || email.split('@')[0],
+            referred_by: refCode || null,
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.6'
+          })
+        }).catch(() => {});
+      } catch (e) {}
+
       if (typeof showToast === 'function') showToast('Registro enviado. Revisa tu correo si requiere confirmación.');
     }
   } catch (err) {
@@ -4982,6 +5018,44 @@ document.getElementById('ticket-form')?.addEventListener('submit', async (e) => 
   }
 });</script>
 <script src="bvc-sim-vs.js"></script>
+
+<script>
+(function ensureVsAndSimIncluded() {
+  function syncMultiVsEmptyState() {
+    try {
+      if (typeof state !== 'undefined' && state) {
+        if (!Array.isArray(state.vsMultiItems)) state.vsMultiItems = [];
+        if (Array.isArray(state.trades) && state.trades.length === 0) {
+          state.vsMultiItems = [];
+        }
+      }
+      const listEl = document.getElementById('vsm-items-list');
+      if (listEl && (!state || !Array.isArray(state.vsMultiItems) || state.vsMultiItems.length === 0)) {
+        if (!listEl.innerHTML.trim()) {
+          listEl.innerHTML = '<p class="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-center text-[11px] text-slate-400">Sin acciones en Multi-VS. Añade 2 o más empresas arriba para iniciar el duelo.</p>';
+        }
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncMultiVsEmptyState);
+  } else {
+    syncMultiVsEmptyState();
+  }
+})();
+</script>
+
+<script>
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      if (state && Array.isArray(state.vsMultiItems) && state.trades && state.trades.length === 0) {
+        state.vsMultiItems = [];
+      }
+    } catch (e) {}
+  });
+}
+</script>
 <script src="bvc-auth-pro-ref.js"></script>
 <script src="bvc-cierre-detail.js"></script>
 <script src="bvc-breakeven-alerts.js"></script>
@@ -5070,6 +5144,15 @@ document.addEventListener('change', (e) => {
   if (e.target && e.target.id === 'cal-note-time') syncCalAmPmBadge();
 });
 setTimeout(syncCalAmPmBadge, 50);
+
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => {
+      if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
 
 if (!sbUser && !window._sbRecoveryToken) {
   // Portada pública visible hasta que el usuario inicie sesión o se registre
