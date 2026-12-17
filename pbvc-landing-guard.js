@@ -1,5 +1,7 @@
-/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-17 | Cambio: Detecta sbUser / corpinv_bvc_sb_session y sincroniza con toggleTheme() */
+/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-17 | Cambio: Mantiene secciones ocultas hasta hacer clic en su enlace del menú */
 (function () {
+  const SECTION_IDS = ['funciones', 'como-funciona', 'planes', 'faq'];
+
   function hasActiveSession() {
     try {
       if (typeof sbUser !== 'undefined' && sbUser) return true;
@@ -22,13 +24,62 @@
     return false;
   }
 
+  function hideAllLandingSections() {
+    SECTION_IDS.forEach((id) => {
+      const sec = document.getElementById(id);
+      if (sec) sec.hidden = true;
+    });
+  }
+
+  function openLandingSection(targetId) {
+    if (!SECTION_IDS.includes(targetId)) return;
+    SECTION_IDS.forEach((id) => {
+      const sec = document.getElementById(id);
+      if (sec) sec.hidden = id !== targetId;
+    });
+    const activeSec = document.getElementById(targetId);
+    if (activeSec) {
+      activeSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function syncLandingVisibility() {
     const loggedIn = hasActiveSession();
     document.body.classList.toggle('is-authenticated', loggedIn);
     document.querySelectorAll('.pbvc-landing').forEach((el) => {
-      el.hidden = loggedIn;
+      if (loggedIn) {
+        el.hidden = true;
+      } else if (!el.classList.contains('pbvc-section')) {
+        el.hidden = false;
+      }
     });
+    if (loggedIn) {
+      hideAllLandingSections();
+    }
   }
+
+  document.querySelectorAll('.pbvc-nav-links a[href^="#"]').forEach((link) => {
+    link.addEventListener('click', function (event) {
+      const href = link.getAttribute('href') || '';
+      const targetId = href.replace(/^#/, '');
+      if (!SECTION_IDS.includes(targetId)) return;
+      event.preventDefault();
+      const alreadyOpen = !document.getElementById(targetId)?.hidden;
+      if (alreadyOpen) {
+        hideAllLandingSections();
+      } else {
+        openLandingSection(targetId);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-close-section]').forEach((btn) => {
+    btn.addEventListener('click', function () {
+      const id = btn.getAttribute('data-close-section');
+      const sec = id ? document.getElementById(id) : null;
+      if (sec) sec.hidden = true;
+    });
+  });
 
   const toggleBtn = document.getElementById('landing-theme-toggle');
   if (toggleBtn) {
@@ -42,7 +93,10 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', syncLandingVisibility);
+  document.addEventListener('DOMContentLoaded', function () {
+    hideAllLandingSections();
+    syncLandingVisibility();
+  });
   window.addEventListener('storage', syncLandingVisibility);
   window.addEventListener('hashchange', syncLandingVisibility);
   window.addEventListener('pbvc:auth-changed', syncLandingVisibility);
