@@ -337,7 +337,7 @@
       document.getElementById('btn-go-signup-link')?.addEventListener('click', () => switchAuthTab('signup'));
       document.getElementById('btn-go-signin-link')?.addEventListener('click', () => switchAuthTab('signin'));
 
-      document.getElementById('btn-save-sb-cfg').addEventListener('click', () => {
+      document.getElementById('btn-save-sb-cfg')?.addEventListener('click', () => {
         const url = document.getElementById('sb-url').value.trim();
         const key = document.getElementById('sb-key').value.trim();
         if (!url || !key) {
