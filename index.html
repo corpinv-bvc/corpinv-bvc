@@ -1,6 +1,6 @@
 <!--
  * Archivo: index.html
- * Version: 2026-12-17 (Prioridad 2b: Boton Ejemplo/Demo bajo demanda con bloqueo tras borrar o registrar primera inversion)
+ * Version: 2026-12-17 (Prioridad 2c: Respaldo directo para Cerrar Sesion y Sincronizar Ahora en modal de acceso)
  * Cambio clave: Coloca #public-landing al inicio del cuerpo, elimina el bloque interno de configuracion de Supabase y neutraliza etiquetas de casa de bolsa.
 -->
 <!DOCTYPE html>
@@ -2585,6 +2585,55 @@ function updateAuthUI() {
   if (sbUser && typeof subscribePortfolioRealtime === 'function') subscribePortfolioRealtime();
   if (typeof updateSubscriptionUI === 'function') updateSubscriptionUI();
 }
+
+document.addEventListener('click', async (e) => {
+  const signoutBtn = e.target.closest('#btn-auth-signout');
+  if (signoutBtn) {
+    e.preventDefault();
+    try {
+      const cfg = typeof getSbConfig === 'function' ? getSbConfig() : { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+      if (cfg.url && cfg.key && sbToken) {
+        await fetch(`${cfg.url}/auth/v1/logout`, {
+          method: 'POST',
+          headers: { apikey: cfg.key, Authorization: `Bearer ${sbToken}` }
+        }).catch(() => {});
+      }
+    } catch (err) {}
+    sbUser = null;
+    sbToken = null;
+    sbRefreshToken = null;
+    try { localStorage.removeItem(SB_SESSION_KEY); } catch (err) {}
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) { authModal.classList.add('hidden'); authModal.classList.remove('flex'); }
+    updateAuthUI();
+    if (typeof showToast === 'function') showToast('Sesión cerrada.');
+    return;
+  }
+
+  const syncBtn = e.target.closest('#btn-auth-sync-now');
+  if (syncBtn) {
+    e.preventDefault();
+    if (!sbUser) {
+      if (typeof showToast === 'function') showToast('No hay sesión activa para sincronizar.', 'error');
+      return;
+    }
+    if (!sbToken && sbRefreshToken && typeof refreshSbSession === 'function') {
+      await refreshSbSession();
+    }
+    if (!sbToken) {
+      if (typeof showToast === 'function') showToast('La sesión expiró o no tiene token. Cierra sesión y vuelve a entrar.', 'error');
+      return;
+    }
+    try {
+      if (typeof pushToCloud === 'function') await pushToCloud(false);
+      if (typeof pullFromCloud === 'function') await pullFromCloud(false);
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast('Sincronización completada.');
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('Error al sincronizar con la nube.', 'error');
+    }
+  }
+});
 
 window.addEventListener('focus', () => {
   if (sbUser && sbToken && typeof isUserActivelyEditing === 'function' && !isUserActivelyEditing()) {
