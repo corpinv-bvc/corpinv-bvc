@@ -1,0 +1,51 @@
+/* Archivo: styles-terminal-mobile.css | Versión: 2026-12-17 | Cambio: Reduce alturas de gráficos, paddings y espacios en móvil para evitar exceso de scroll */
+@media (max-width: 768px) {
+  #app-main-col main {
+    padding-top: 12px !important;
+    padding-bottom: 20px !important;
+  }
+
+  .tab-panel {
+    margin-top: 8px !important;
+    gap: 12px !important;
+  }
+
+  .glass-card {
+    padding: 12px !important;
+    border-radius: 14px !important;
+  }
+
+  /* Reduce alturas fijas de contenedores de gráficas en móvil */
+  #app-shell .h-80 {
+    height: 13rem !important;
+  }
+
+  #app-shell .h-72 {
+    height: 12rem !important;
+  }
+
+  #app-shell .h-64 {
+    height: 11rem !important;
+  }
+
+  #app-shell .h-56 {
+    height: 10rem !important;
+  }
+
+  #app-shell .h-52,
+  #app-shell .h-48,
+  #app-shell .h-44 {
+    height: 9.5rem !important;
+  }
+
+  /* Compacta listas largas dentro de tarjetas en móvil */
+  #poli-distribution-list > div {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+
+  #vsm-items-list,
+  #dividends-list {
+    max-height: 11rem !important;
+  }
+}
