@@ -1,4 +1,4 @@
-/* Archivo: styles-landing.css | Versión: 2026-12-18 | Cambio: Integra ajuste móvil de .pbvc-hero y .pbvc-card dentro de @media (max-width: 900px) */
+/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Añade estilos de widget Bs/USD y salida sin perder, secciones [hidden] y footer de 3 columnas */
 html {
   scroll-behavior: smooth;
 }
@@ -62,7 +62,7 @@ body.is-authenticated .pbvc-landing,
 }
 
 .pbvc-brand-title span {
-  color: var(--accent-blue);
+  color: var(--accent-green);
 }
 
 .pbvc-brand-sub {
@@ -115,7 +115,7 @@ body.is-authenticated .pbvc-landing,
 }
 
 .pbvc-btn:hover {
-  border-color: var(--accent-blue);
+  border-color: var(--accent-green);
 }
 
 .pbvc-btn-primary {
@@ -223,9 +223,9 @@ body.is-authenticated .pbvc-landing,
   font-weight: 600;
   padding: 4px 9px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.14);
-  color: var(--accent-blue);
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+  border: 1px solid rgba(16, 185, 129, 0.28);
 }
 
 .pbvc-kpis {
@@ -346,9 +346,69 @@ body.is-authenticated .pbvc-landing,
   color: var(--accent-amber);
 }
 
-/* Secciones informativas (#funciones, #como-funciona, #planes, #faq) */
+/* Widget rápido de conversión y salida sin perder */
+.pbvc-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.pbvc-input-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pbvc-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.pbvc-field input {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-sub);
+  color: var(--text-main);
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pbvc-result-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pbvc-result-item {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-sub);
+  padding: 10px;
+}
+
+.pbvc-result-item span {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.pbvc-result-item strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+/* Secciones informativas (#funciones, #como-funciona, #planes, #faq, #metodologia) */
 .pbvc-section {
-  padding: 64px 20px;
+  padding: 56px 20px;
   border-top: 1px solid var(--border);
 }
 
@@ -377,18 +437,18 @@ body.is-authenticated .pbvc-landing,
 
 .pbvc-section h2 {
   margin: 0 0 8px;
-  font-size: clamp(1.5rem, 2.5vw, 1.85rem);
+  font-size: clamp(1.45rem, 2.4vw, 1.8rem);
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.02em;
 }
 
 .pbvc-section-sub {
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   font-size: 14px;
   line-height: 1.55;
   color: var(--text-muted);
-  max-width: 640px;
+  max-width: 680px;
 }
 
 .pbvc-grid-3 {
@@ -443,20 +503,76 @@ body.is-authenticated .pbvc-landing,
   width: 100%;
 }
 
+/* Footer institucional de 3 columnas */
+.pbvc-footer-3col {
+  border-top: 1px solid var(--border);
+  padding: 40px 20px 28px;
+}
+
+.pbvc-footer-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.pbvc-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.pbvc-footer-col h4 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+}
+
+.pbvc-footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.pbvc-footer-col a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.pbvc-footer-col a:hover {
+  color: var(--accent-green);
+}
+
+.pbvc-footer-legal {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 @media (max-width: 900px) {
   .pbvc-hero {
     grid-template-columns: 1fr;
-    padding: 20px 16px 32px;
-    gap: 20px;
-  }
-  .pbvc-card {
-    padding: 14px;
-    border-radius: 12px;
+    padding-top: 24px;
   }
   .pbvc-nav-links {
     display: none;
   }
   .pbvc-section {
-    padding: 48px 20px;
+    padding: 44px 20px;
+  }
+  .pbvc-result-strip {
+    grid-template-columns: 1fr;
   }
 }
