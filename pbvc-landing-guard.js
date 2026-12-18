@@ -1,6 +1,6 @@
-/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-17 | Cambio: Mantiene secciones ocultas hasta hacer clic en su enlace del menú */
+/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-18 | Cambio: Incluye 'metodologia' en SECTION_IDS para ocultar/mostrar y cerrar también esa sección */
 (function () {
-  const SECTION_IDS = ['funciones', 'como-funciona', 'planes', 'faq'];
+  const SECTION_IDS = ['funciones', 'como-funciona', 'planes', 'faq', 'metodologia'];
 
   function hasActiveSession() {
     try {
