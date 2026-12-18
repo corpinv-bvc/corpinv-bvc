@@ -1,6 +1,7 @@
-/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-18 | Cambio: Incluye 'metodologia' en SECTION_IDS para ocultar/mostrar y cerrar también esa sección */
+/* Archivo: pbvc-landing-guard.js | Versión: 2026-12-18-fix2 | Cambio: Intercepta clics en header y footer para secciones desplegables y respeta hash activo */
 (function () {
   const SECTION_IDS = ['funciones', 'como-funciona', 'planes', 'faq', 'metodologia'];
+  let activeSectionId = null;
 
   function hasActiveSession() {
     try {
@@ -25,6 +26,7 @@
   }
 
   function hideAllLandingSections() {
+    activeSectionId = null;
     SECTION_IDS.forEach((id) => {
       const sec = document.getElementById(id);
       if (sec) sec.hidden = true;
@@ -33,10 +35,16 @@
 
   function openLandingSection(targetId) {
     if (!SECTION_IDS.includes(targetId)) return;
+    activeSectionId = targetId;
     SECTION_IDS.forEach((id) => {
       const sec = document.getElementById(id);
       if (sec) sec.hidden = id !== targetId;
     });
+    try {
+      history.replaceState(null, '', '#' + targetId);
+    } catch (_) {
+      window.location.hash = targetId;
+    }
     const activeSec = document.getElementById(targetId);
     if (activeSec) {
       activeSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -46,36 +54,65 @@
   function syncLandingVisibility() {
     const loggedIn = hasActiveSession();
     document.body.classList.toggle('is-authenticated', loggedIn);
-    document.querySelectorAll('.pbvc-landing').forEach((el) => {
-      if (loggedIn) {
+
+    if (loggedIn) {
+      document.querySelectorAll('.pbvc-landing').forEach((el) => {
         el.hidden = true;
-      } else if (!el.classList.contains('pbvc-section')) {
+      });
+      hideAllLandingSections();
+      return;
+    }
+
+    document.querySelectorAll('.pbvc-landing').forEach((el) => {
+      if (!el.classList.contains('pbvc-section')) {
         el.hidden = false;
       }
     });
-    if (loggedIn) {
-      hideAllLandingSections();
+
+    const hashId = (window.location.hash || '').replace(/^#/, '');
+    if (SECTION_IDS.includes(hashId) && !activeSectionId) {
+      activeSectionId = hashId;
     }
+
+    SECTION_IDS.forEach((id) => {
+      const sec = document.getElementById(id);
+      if (sec) sec.hidden = id !== activeSectionId;
+    });
   }
 
-  document.querySelectorAll('.pbvc-nav-links a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', function (event) {
-      const href = link.getAttribute('href') || '';
-      const targetId = href.replace(/^#/, '');
-      if (!SECTION_IDS.includes(targetId)) return;
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    if (!link.closest('.pbvc-nav-links, .pbvc-footer-3col, #public-landing-header')) return;
+
+    const targetId = (link.getAttribute('href') || '').replace(/^#/, '');
+    if (targetId === 'herramienta-rapida') {
       event.preventDefault();
-      const alreadyOpen = !document.getElementById(targetId)?.hidden;
-      if (alreadyOpen) {
-        hideAllLandingSections();
-      } else {
-        openLandingSection(targetId);
+      const toolSec = document.getElementById('herramienta-rapida');
+      if (toolSec) {
+        toolSec.hidden = false;
+        toolSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    });
-  });
+      return;
+    }
+
+    if (!SECTION_IDS.includes(targetId)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const targetEl = document.getElementById(targetId);
+    const isOpen = targetEl && !targetEl.hidden && activeSectionId === targetId;
+    if (isOpen) {
+      hideAllLandingSections();
+    } else {
+      openLandingSection(targetId);
+    }
+  }, true);
 
   document.querySelectorAll('[data-close-section]').forEach((btn) => {
     btn.addEventListener('click', function () {
       const id = btn.getAttribute('data-close-section');
+      if (id === activeSectionId) activeSectionId = null;
       const sec = id ? document.getElementById(id) : null;
       if (sec) sec.hidden = true;
     });
@@ -94,11 +131,16 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    hideAllLandingSections();
+    const hashId = (window.location.hash || '').replace(/^#/, '');
+    activeSectionId = SECTION_IDS.includes(hashId) ? hashId : null;
     syncLandingVisibility();
   });
   window.addEventListener('storage', syncLandingVisibility);
-  window.addEventListener('hashchange', syncLandingVisibility);
+  window.addEventListener('hashchange', function () {
+    const hashId = (window.location.hash || '').replace(/^#/, '');
+    activeSectionId = SECTION_IDS.includes(hashId) ? hashId : null;
+    syncLandingVisibility();
+  });
   window.addEventListener('pbvc:auth-changed', syncLandingVisibility);
   setInterval(syncLandingVisibility, 400);
   setTimeout(syncLandingVisibility, 100);
