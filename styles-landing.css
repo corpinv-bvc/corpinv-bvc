@@ -1,4 +1,4 @@
-/* Archivo: styles-landing.css | Versión: 2026-12-17 | Cambio: Mantiene secciones [hidden] ocultas hasta clic y estiliza cabecera con botón Ocultar */
+/* Archivo: styles-landing.css | Versión: 2026-12-18 | Cambio: Integra ajuste móvil de .pbvc-hero y .pbvc-card dentro de @media (max-width: 900px) */
 html {
   scroll-behavior: smooth;
 }
@@ -446,7 +446,12 @@ body.is-authenticated .pbvc-landing,
 @media (max-width: 900px) {
   .pbvc-hero {
     grid-template-columns: 1fr;
-    padding-top: 24px;
+    padding: 20px 16px 32px;
+    gap: 20px;
+  }
+  .pbvc-card {
+    padding: 14px;
+    border-radius: 12px;
   }
   .pbvc-nav-links {
     display: none;
