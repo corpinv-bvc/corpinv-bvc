@@ -1,15 +1,16 @@
 /*
 - Archivo: bvc-cierre-detail.js
-- Version: 2026-12-17 (v1.4.0)
-- Cambio clave: Mantiene la vista movil enriquecida en Mercado Vivo & Cierre y asegura
-- lectura consistente de filas normalizadas y catalogo sin alterar el comportamiento de pizarra.
+- Version: 2026-12-18 (v1.5.0)
+- Cambio clave: Consolida Símbolo + Título en una sola columna (9 cols), sincroniza el <thead>
+- y agrega exportación PNG dual funcional con respaldo Blob/dataURL.
  */
 
 (function () {
   var cierreFavOnly = false;
-  var pizarraViewMode = 'compact'; // 'compact' (tarjetas tipo image_82da4a) | 'expanded' (tabla completa)
+  var pizarraViewMode = 'compact'; // 'compact' (tarjetas) | 'expanded' (tabla completa)
   var stockDetailChart = null;
   var activeDetailTicker = null;
+  var isExportingCierrePng = false;
 
   function getFavSet() {
     if (!state || !Array.isArray(state.favoriteTickers)) return new Set();
@@ -39,6 +40,179 @@
       return { n: hist.length, sma: sum / hist.length, points: hist };
     }
     return { n: 1, sma: Number(fallbackPrice || 0), points: [] };
+  }
+
+  function syncCierreTableHeader() {
+    const table = document.querySelector('#cierre-table-card table');
+    const theadRow = table?.querySelector('thead tr');
+    if (!theadRow) return;
+    theadRow.innerHTML = `
+      <th class="sticky-col-symbol py-2 pr-3 pl-1">Símbolo / Título</th>
+      <th class="py-2 pr-2 text-right">Precio</th>
+      <th class="py-2 pr-2 text-right text-[#10B981]">Bid (Compra)</th>
+      <th class="py-2 pr-2 text-right text-rose-400">Ask (Venta)</th>
+      <th class="py-2 pr-2 text-center">Spread</th>
+      <th class="py-2 pr-2 text-right">Var. %</th>
+      <th class="py-2 pr-2 text-right text-sky-300">SMA20</th>
+      <th class="py-2 pr-2 text-right">Títulos</th>
+      <th class="py-2 text-right">Monto Bs.</th>
+    `;
+  }
+
+  function downloadCanvasPng(canvas, filename) {
+    return new Promise((resolve) => {
+      if (!canvas) return resolve(false);
+      const trigger = (href, revokeAfter) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (revokeAfter) setTimeout(() => URL.revokeObjectURL(href), 4000);
+        resolve(true);
+      };
+
+      try {
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              trigger(URL.createObjectURL(blob), true);
+            } else {
+              trigger(canvas.toDataURL('image/png'), false);
+            }
+          }, 'image/png');
+        } else {
+          trigger(canvas.toDataURL('image/png'), false);
+        }
+      } catch (_) {
+        resolve(false);
+      }
+    });
+  }
+
+  async function captureCierreTableCanvas(mode) {
+    const tableCard = document.getElementById('cierre-table-card');
+    const sourceTable = tableCard?.querySelector('table');
+    if (!sourceTable || typeof html2canvas !== 'function') return null;
+
+    const isLight = document.body?.classList?.contains('theme-light');
+    const bg = isLight ? '#FFFFFF' : '#0F172A';
+    const isMobileMode = mode === 'mobile';
+
+    const host = document.createElement('div');
+    host.style.cssText = [
+      'position:fixed',
+      'left:-99999px',
+      'top:0',
+      'padding:16px',
+      `background:${bg}`,
+      `width:${isMobileMode ? '720px' : Math.max(sourceTable.scrollWidth + 32, 980) + 'px'}`
+    ].join(';');
+
+    const titleBar = document.createElement('div');
+    titleBar.style.cssText = `display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-family:Inter,system-ui,sans-serif;color:${isLight ? '#0F172A' : '#F8FAFC'}`;
+    titleBar.innerHTML = `
+      <strong style="font-size:14px;">PORTAFOLIO.BVC · Cierre del Día (${isMobileMode ? 'Compacto' : 'Completo'})</strong>
+      <span style="font-size:11px;opacity:0.75;">${new Date().toLocaleDateString('es-VE')}</span>
+    `;
+
+    const tableClone = sourceTable.cloneNode(true);
+    tableClone.style.minWidth = '100%';
+    tableClone.style.width = '100%';
+    tableClone.querySelectorAll('th, td, thead, tbody, tr').forEach((el) => {
+      el.style.position = 'static';
+      el.style.left = 'auto';
+      el.style.top = 'auto';
+      el.style.transform = 'none';
+      el.style.maxWidth = 'none';
+      el.style.whiteSpace = isMobileMode ? 'normal' : 'nowrap';
+    });
+
+    if (isMobileMode) {
+      // Oculta columnas secundarias en el PNG compacto para priorizar legibilidad móvil
+      const hideCols = new Set([3, 4, 6, 7]);
+      tableClone.querySelectorAll('tr').forEach((tr) => {
+        Array.from(tr.children).forEach((cell, idx) => {
+          if (hideCols.has(idx)) cell.style.display = 'none';
+        });
+      });
+    }
+
+    tableClone.querySelectorAll('img').forEach((img) => {
+      img.setAttribute('crossorigin', 'anonymous');
+    });
+
+    host.appendChild(titleBar);
+    host.appendChild(tableClone);
+    document.body.appendChild(host);
+
+    const runCapture = (opts) => html2canvas(host, opts);
+    try {
+      return await runCapture({
+        backgroundColor: bg,
+        scale: isMobileMode ? 1.5 : 2,
+        useCORS: true,
+        allowTaint: false,
+        logging: false
+      });
+    } catch (_) {
+      try {
+        return await runCapture({
+          backgroundColor: bg,
+          scale: 1,
+          useCORS: false,
+          allowTaint: true,
+          logging: false
+        });
+      } catch (err) {
+        console.error('Error al capturar tabla PNG:', err);
+        return null;
+      }
+    } finally {
+      host.remove();
+    }
+  }
+
+  async function exportCierrePngBothFormats() {
+    if (isExportingCierrePng) return;
+    if (typeof html2canvas !== 'function') {
+      if (typeof showToast === 'function') showToast('html2canvas no está disponible.', 'error');
+      return;
+    }
+
+    const prevMode = pizarraViewMode;
+    const tableWrap = document.querySelector('#cierre-table-card .overflow-x-auto');
+    const wasHidden = tableWrap?.classList.contains('hidden');
+
+    isExportingCierrePng = true;
+    const btn = document.getElementById('btn-export-cierre-png-both');
+    if (btn) btn.disabled = true;
+    if (typeof showToast === 'function') showToast('Generando PNG (Completo y Compacto)...');
+
+    try {
+      syncCierreTableHeader();
+      if (tableWrap && wasHidden) tableWrap.classList.remove('hidden');
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      const fullCanvas = await captureCierreTableCanvas('full');
+      let okCount = 0;
+      if (fullCanvas && await downloadCanvasPng(fullCanvas, `cierre-bvc-completo-${stamp}.png`)) okCount++;
+
+      await new Promise((r) => setTimeout(r, 350));
+
+      const mobileCanvas = await captureCierreTableCanvas('mobile');
+      if (mobileCanvas && await downloadCanvasPng(mobileCanvas, `cierre-bvc-compacto-${stamp}.png`)) okCount++;
+
+      if (typeof showToast === 'function') {
+        if (okCount > 0) showToast(`Exportación lista (${okCount}/2 PNG).`);
+        else showToast('No se pudo exportar el PNG (posible bloqueo de logos externos).', 'error');
+      }
+    } finally {
+      if (tableWrap && wasHidden && prevMode !== 'expanded') tableWrap.classList.add('hidden');
+      if (btn) btn.disabled = false;
+      isExportingCierrePng = false;
+    }
   }
 
   function openStockDetailModal(ticker) {
@@ -138,6 +312,8 @@
     const tbody = document.getElementById('cierre-tbody');
     if (!tbody || typeof getNormalizedMarketRows !== 'function') return;
 
+    syncCierreTableHeader();
+
     const allRows = getNormalizedMarketRows();
     const favs = getFavSet();
     const bcv = Math.max(1, Number(state.macro?.bcv || 1));
@@ -183,7 +359,6 @@
     renderTop3('cierre-top-down', [...allRows].filter((r) => r.change_pct < 0).sort((a, b) => a.change_pct - b.change_pct).slice(0, 3), false);
     renderTop3('cierre-top-vol', [...allRows].filter((r) => r.volume_bs > 0).sort((a, b) => b.volume_bs - a.volume_bs).slice(0, 3), true);
 
-    // Heatmap grid
     const hmGrid = document.getElementById('cierre-heatmap-grid');
     if (hmGrid) {
       hmGrid.innerHTML = allRows.map((r) => {
@@ -199,7 +374,7 @@
     }
 
     const q = (document.getElementById('cierre-search')?.value || '').toUpperCase().trim();
-    let rows = allRows.filter((r) => {
+    const rows = allRows.filter((r) => {
       if (cierreFavOnly && !favs.has(r.ticker)) return false;
       if (!q) return true;
       const nm = ((typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[r.ticker]) || '').toUpperCase();
@@ -303,28 +478,36 @@
       const smaInfo = getTickerSmaInfo(r.ticker, r.price_bs);
       const logo = typeof getCompanyLogoHtml === 'function' ? getCompanyLogoHtml(r.ticker, 'sm') : '';
       return `<tr class="hover:bg-slate-800/40">
-        <td class="sticky-col-symbol py-2 pr-3 pl-1 whitespace-nowrap">
-          <div class="inline-flex items-center gap-1.5">
-            <button type="button" data-toggle-fav="${r.ticker}" class="text-xs ${isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}">${isFav ? '★' : '☆'}</button>
+        <td class="sticky-col-symbol py-2 pr-3 pl-1">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" data-toggle-fav="${r.ticker}" class="text-xs shrink-0 ${isFav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}">${isFav ? '★' : '☆'}</button>
             ${logo}
-            <button type="button" data-open-stock="${r.ticker}" class="font-bold text-white hover:text-sky-300">${r.ticker}</button>
+            <div data-open-stock="${r.ticker}" class="min-w-0 cursor-pointer leading-tight">
+              <div class="font-bold text-white hover:text-sky-300">${r.ticker}</div>
+              <div class="truncate text-[10px] text-slate-400 max-w-[155px] sm:max-w-[210px]">${fullName}</div>
+            </div>
           </div>
         </td>
-        <td data-open-stock="${r.ticker}" class="py-2 pr-2 cursor-pointer text-slate-300 max-w-[180px] truncate">${fullName}</td>
-        <td class="py-2 pr-2 text-right font-bold text-white">Bs. ${fmtNum(r.price_bs, 2)}</td>
-        <td class="py-2 pr-2 text-right font-semibold text-[#10B981]">${r.bid_price > 0 ? 'Bs. ' + fmtNum(r.bid_price, 2) : '—'}</td>
-        <td class="py-2 pr-2 text-right font-semibold text-rose-400">${r.ask_price > 0 ? 'Bs. ' + fmtNum(r.ask_price, 2) : '—'}</td>
-        <td class="py-2 pr-2 text-center">${sp ? `<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${sp.cls}">${sp.label}</span>` : '—'}</td>
-        <td class="py-2 pr-2 text-right font-bold ${chgCls}">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%</td>
-        <td class="py-2 pr-2 text-right font-semibold text-sky-300">${smaInfo.sma > 0 ? 'Bs. ' + fmtNum(smaInfo.sma, 2) : '—'}</td>
-        <td class="py-2 pr-2 text-right text-slate-300">${fmtNum(r.volume_shares, 0)}</td>
-        <td class="py-2 text-right font-semibold text-amber-300">Bs. ${fmtNum(r.volume_bs, 2)}</td>
+        <td class="py-2 pr-2 text-right font-bold text-white whitespace-nowrap">Bs. ${fmtNum(r.price_bs, 2)}</td>
+        <td class="py-2 pr-2 text-right font-semibold text-[#10B981] whitespace-nowrap">${r.bid_price > 0 ? 'Bs. ' + fmtNum(r.bid_price, 2) : '—'}</td>
+        <td class="py-2 pr-2 text-right font-semibold text-rose-400 whitespace-nowrap">${r.ask_price > 0 ? 'Bs. ' + fmtNum(r.ask_price, 2) : '—'}</td>
+        <td class="py-2 pr-2 text-center whitespace-nowrap">${sp ? `<span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${sp.cls}">${sp.label}</span>` : '—'}</td>
+        <td class="py-2 pr-2 text-right font-bold ${chgCls} whitespace-nowrap">${r.change_pct > 0 ? '+' : ''}${fmtNum(r.change_pct, 2)}%</td>
+        <td class="py-2 pr-2 text-right font-semibold text-sky-300 whitespace-nowrap">${smaInfo.sma > 0 ? 'Bs. ' + fmtNum(smaInfo.sma, 2) : '—'}</td>
+        <td class="py-2 pr-2 text-right text-slate-300 whitespace-nowrap">${fmtNum(r.volume_shares, 0)}</td>
+        <td class="py-2 text-right font-semibold text-amber-300 whitespace-nowrap">Bs. ${fmtNum(r.volume_bs, 2)}</td>
       </tr>`;
     }).join('');
   }
 
   document.getElementById('cierre-search')?.addEventListener('input', renderCierreBvc);
   document.addEventListener('click', (e) => {
+    const exportBtn = e.target.closest('#btn-export-cierre-png-both');
+    if (exportBtn) {
+      e.preventDefault();
+      exportCierrePngBothFormats();
+      return;
+    }
     const modeBtn = e.target.closest('[data-pizarra-mode]');
     if (modeBtn) {
       pizarraViewMode = modeBtn.dataset.pizarraMode === 'expanded' ? 'expanded' : 'compact';
