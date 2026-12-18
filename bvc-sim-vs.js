@@ -1,12 +1,10 @@
 /*
- * Archivo: bvc-sim-vs.js
- * Version: 2026-12-16 (v2.5.0 - Contribucion por Accion + Sensibilidad Cambiaria + Simulador de Meta Intacto + VS)
- * Cambio clave:
- * - Restaura la grafica continua de porcentaje (%) desde el inicio historico hasta el horizonte futuro
- *   con las 4 series clave: Mi Cartera Real (%), Mi Cartera Simulada (%), IBC Caracas + Sim. (%)
- *   e Inflacion / Paralelo + Sim. (%), incorporando trayectorias no lineales con volatilidad sigma,
- *   selector de escenario (Base / Alcista / Bajista), aportes DCA, Beta, Alfa, tabla de hitos y KPIs reales/nominales.
- * - Mantiene intactos los 3 modos de duelos VS (VS 1, VS 2 y Multi-VS) con persistencia de sesion.
+- Archivo: bvc-sim-vs.js
+- Version: 2026-12-18 (v2.6.0 - Fuente unica de precios y FX en VS + Simulador de Meta intacto)
+- Cambio clave:
+- - Unifica Precio hoy y Var. hoy en VS / VS 2 / Multi-VS desde getNormalizedMarketRows() (misma fuente del Cierre).
+- - Evita mezclar tasas FX distintas dentro de una misma tarjeta VS (usa par actual o modo "FX fijo de inicio").
+- - Mantiene intactos el simulador de sensibilidad por accion, ajuste cambiario y persistencia de duelos.
  */
 
 (function () {
@@ -17,6 +15,57 @@
 
   var simDeductExit = true; // Por defecto calcula neto tras comision de salida 5,74%
   var perTickerOverridePct = {}; // Ej: { BVCC: 25, BPV: -10 }
+
+  function safeFmtNum(n, dec) {
+    if (typeof fmtNum === 'function') return fmtNum(n, dec);
+    const d = dec === undefined ? 2 : dec;
+    return Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function safeTodayStr() {
+    if (typeof getLocalTodayStr === 'function') return getLocalTodayStr();
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getMarketRowMap() {
+    const map = new Map();
+    const rows = typeof getNormalizedMarketRows === 'function'
+      ? getNormalizedMarketRows()
+      : (Array.isArray(state?.marketPricesList) ? state.marketPricesList : []);
+
+    rows.forEach((r) => {
+      const tk = String(r?.ticker || '').toUpperCase().trim();
+      if (!tk) return;
+      map.set(tk, {
+        ticker: tk,
+        price_bs: Number(r?.price_bs ?? r?.price ?? 0),
+        change_pct: Number(r?.change_pct ?? 0),
+        history_20: Array.isArray(r?.history_20) ? r.history_20 : []
+      });
+    });
+    return map;
+  }
+
+  function getUnifiedTickerMarket(ticker, marketMap) {
+    const tk = String(ticker || '').toUpperCase().trim();
+    const map = marketMap || getMarketRowMap();
+    const mRow = map.get(tk);
+    const holding = Array.isArray(state?.holdings)
+      ? state.holdings.find((h) => String(h?.ticker || '').toUpperCase().trim() === tk)
+      : null;
+
+    let priceBs = Number(mRow?.price_bs || 0);
+    if (priceBs <= 0 && typeof getLivePriceBs === 'function') {
+      priceBs = Number(getLivePriceBs(tk) || 0);
+    }
+    if (priceBs <= 0 && holding) {
+      priceBs = Number(holding.currentPrice || 0);
+    }
+
+    const changePct = mRow ? Number(mRow.change_pct || 0) : 0;
+    return { ticker: tk, priceBs, changePct, history_20: mRow?.history_20 || [] };
+  }
 
   function getSimMonths() {
     const inp = document.getElementById('mkt-sim-months');
@@ -29,11 +78,9 @@
     const chartCard = document.getElementById('sim-chart-card');
     if (!leftPanel || !chartCard) return;
 
-    // Remove old milestones card if present so Simulador de Meta handles long-term DCA goals cleanly
     const oldMs = document.getElementById('sim-milestones-card');
     if (oldMs) oldMs.remove();
 
-    // Update chart header to reflect Contribution & FX Sensitivity over current portfolio
     const h3 = chartCard.querySelector('h3');
     const pSub = chartCard.querySelector('p');
     if (h3) h3.textContent = 'Contribución por Acción y Sensibilidad Cambiaria ($ USD)';
@@ -62,7 +109,6 @@
       }
     }
 
-    // Add interactive per-stock sensitivity box inside leftPanel above stock table
     const stockTableWrap = document.getElementById('mkt-sim-tbody')?.closest('.border-t');
     if (stockTableWrap && !document.getElementById('sim-per-stock-box')) {
       const box = document.createElement('div');
@@ -109,16 +155,16 @@
     if (pctBadge) {
       pctBadge.textContent = mktPct === 0
         ? '0% (Hoy)'
-        : `${mktPct > 0 ? '+' : ''}${fmtNum(mktPct, 0)}% (${months}m)`;
+        : `${mktPct > 0 ? '+' : ''}${safeFmtNum(mktPct, 0)}% (${months}m)`;
     }
     if (fxBadge) {
-      fxBadge.textContent = `${fxPct > 0 ? '+' : ''}${fmtNum(fxPct, 0)}% (Bs. ${fmtNum(simPar, 2)}/$)`;
+      fxBadge.textContent = `${fxPct > 0 ? '+' : ''}${safeFmtNum(fxPct, 0)}% (Bs. ${safeFmtNum(simPar, 2)}/$)`;
     }
 
     const data = computePortfolio();
     const rows = data.rows || [];
+    const marketMap = getMarketRowMap();
 
-    // Render per-stock custom sliders if not yet created for current tickers
     const slidersContainer = document.getElementById('sim-per-stock-sliders');
     if (slidersContainer) {
       if (rows.length === 0) {
@@ -132,7 +178,7 @@
             return `<div class="space-y-0.5">
               <div class="flex items-center justify-between text-[11px]">
                 <strong class="text-white">${r.ticker}</strong>
-                <span data-tk-val="${r.ticker}" class="font-bold ${curOv >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">${curOv >= 0 ? '+' : ''}${fmtNum(curOv, 0)}%</span>
+                <span data-tk-val="${r.ticker}" class="font-bold ${curOv >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">${curOv >= 0 ? '+' : ''}${safeFmtNum(curOv, 0)}%</span>
               </div>
               <input type="range" min="-50" max="150" step="1" value="${curOv}" data-tk-slider="${r.ticker}" class="w-full accent-[#10B981] cursor-pointer h-1.5" />
             </div>`;
@@ -145,7 +191,7 @@
               perTickerOverridePct[tk] = val;
               const lbl = slidersContainer.querySelector(`[data-tk-val="${tk}"]`);
               if (lbl) {
-                lbl.textContent = `${val >= 0 ? '+' : ''}${fmtNum(val, 0)}%`;
+                lbl.textContent = `${val >= 0 ? '+' : ''}${safeFmtNum(val, 0)}%`;
                 lbl.className = `font-bold ${val >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
               }
               renderProjection();
@@ -161,11 +207,13 @@
     let totalSimBs = 0;
 
     const computedRows = rows.map((r) => {
+      const mInfo = getUnifiedTickerMarket(r.ticker, marketMap);
+      const curPriceBs = mInfo.priceBs > 0 ? mInfo.priceBs : Number(r.currentPrice || 0);
       const ovPct = Number(perTickerOverridePct[r.ticker] || 0);
       const effStockPct = mktPct + ovPct;
       const factor = 1 + effStockPct / 100;
-      const nowUsdNet = Number(r.valUsdParallel || 0) * exitMult;
-      const simPriceBs = Number(r.currentPrice || 0) * factor;
+      const nowUsdNet = ((Number(r.shares || 0) * curPriceBs) / basePar) * exitMult;
+      const simPriceBs = curPriceBs * factor;
       const simValBs = Number(r.shares || 0) * simPriceBs * exitMult;
       const simValUsd = simValBs / simPar;
       const invUsd = Number(r.invUsd || 0);
@@ -178,6 +226,7 @@
 
       return {
         ...r,
+        currentPrice: curPriceBs,
         effStockPct,
         nowUsdNet,
         simPriceBs,
@@ -193,17 +242,16 @@
         ? '<tr><td colspan="4" class="py-4 text-center text-slate-500">Sin acciones en cartera.</td></tr>'
         : computedRows.map((r) => {
           const retCls = r.retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400';
-          const extraTag = r.effStockPct !== mktPct ? ` <span class="text-[9.5px] text-sky-300">(${r.effStockPct >= 0 ? '+' : ''}${fmtNum(r.effStockPct, 0)}%)</span>` : '';
+          const extraTag = r.effStockPct !== mktPct ? ` <span class="text-[9.5px] text-sky-300">(${r.effStockPct >= 0 ? '+' : ''}${safeFmtNum(r.effStockPct, 0)}%)</span>` : '';
           return `<tr>
             <td class="py-1.5 font-bold text-white">${r.ticker} <span class="text-[10px] font-normal text-slate-400">(${r.shares})</span>${extraTag}</td>
-            <td class="py-1.5 text-right text-slate-200">Bs. ${fmtNum(r.simPriceBs, 2)}</td>
-            <td class="py-1.5 text-right font-semibold text-sky-300">$${fmtNum(r.simValUsd, 2)}</td>
-            <td class="py-1.5 text-right font-bold ${retCls}">${r.retPct >= 0 ? '+' : ''}${fmtNum(r.retPct, 2)}%</td>
+            <td class="py-1.5 text-right text-slate-200">Bs. ${safeFmtNum(r.simPriceBs, 2)}</td>
+            <td class="py-1.5 text-right font-semibold text-sky-300">$${safeFmtNum(r.simValUsd, 2)}</td>
+            <td class="py-1.5 text-right font-bold ${retCls}">${r.retPct >= 0 ? '+' : ''}${safeFmtNum(r.retPct, 2)}%</td>
           </tr>`;
         }).join('');
     }
 
-    // Top 3 KPIs: 1) Valor Hoy, 2) Valor Simulado, 3) Cobertura vs. Paralelo
     const simTotalRetPct = totalInvUsd > 0 ? ((totalSimUsd - totalInvUsd) / totalInvUsd) * 100 : 0;
     const nowTotalRetPct = totalInvUsd > 0 ? ((totalNowUsd - totalInvUsd) / totalInvUsd) * 100 : 0;
     const diffVsNowUsd = totalSimUsd - totalNowUsd;
@@ -222,11 +270,11 @@
       const v1 = document.getElementById('sim-kpi-real-val');
       const s1 = document.getElementById('sim-kpi-real-ret');
       if (v1) {
-        v1.textContent = `$${fmtNum(totalNowUsd, 2)}`;
+        v1.textContent = `$${safeFmtNum(totalNowUsd, 2)}`;
         v1.className = 'mt-1.5 text-xl font-extrabold text-white';
       }
       if (s1) {
-        s1.textContent = `${nowTotalRetPct >= 0 ? '+' : ''}${fmtNum(nowTotalRetPct, 2)}% (Inv: $${fmtNum(totalInvUsd, 2)})`;
+        s1.textContent = `${nowTotalRetPct >= 0 ? '+' : ''}${safeFmtNum(nowTotalRetPct, 2)}% (Inv: $${safeFmtNum(totalInvUsd, 2)})`;
         s1.className = 'mt-1 text-xs font-bold text-[#10B981]';
       }
     }
@@ -239,8 +287,8 @@
       }
       const v2 = document.getElementById('sim-kpi-sim-val');
       const s2 = document.getElementById('sim-kpi-sim-ret');
-      if (v2) v2.textContent = `$${fmtNum(totalSimUsd, 2)}`;
-      if (s2) s2.textContent = `${simTotalRetPct >= 0 ? '+' : ''}${fmtNum(simTotalRetPct, 2)}% · Bs. ${fmtNum(totalSimBs, 0)}`;
+      if (v2) v2.textContent = `$${safeFmtNum(totalSimUsd, 2)}`;
+      if (s2) s2.textContent = `${simTotalRetPct >= 0 ? '+' : ''}${safeFmtNum(simTotalRetPct, 2)}% · Bs. ${safeFmtNum(totalSimBs, 0)}`;
     }
 
     if (kpi3Card) {
@@ -252,11 +300,11 @@
       const v3 = document.getElementById('sim-kpi-diff-val');
       const s3 = document.getElementById('sim-kpi-diff-sub');
       if (v3) {
-        v3.textContent = `${diffVsNowUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffVsNowUsd), 2)}`;
+        v3.textContent = `${diffVsNowUsd >= 0 ? '+' : '-'}$${safeFmtNum(Math.abs(diffVsNowUsd), 2)}`;
         v3.className = 'mt-1.5 text-xl font-extrabold text-[#60A5FA]';
       }
       if (s3) {
-        s3.textContent = `vs. Paralelo: ${fxCoverageDiff >= 0 ? '+' : ''}${fmtNum(fxCoverageDiff, 1)}%`;
+        s3.textContent = `vs. Paralelo: ${fxCoverageDiff >= 0 ? '+' : ''}${safeFmtNum(fxCoverageDiff, 1)}%`;
         s3.className = `mt-1 text-xs font-bold ${fxCoverageDiff >= 0 ? 'text-[#10B981]' : 'text-rose-400'}`;
       }
     }
@@ -264,9 +312,9 @@
     const badgesEl = document.getElementById('sim-chart-badges');
     if (badgesEl) {
       badgesEl.innerHTML = `
-        <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-slate-200">Inv.: $${fmtNum(totalInvUsd, 0)}</span>
-        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Hoy: $${fmtNum(totalNowUsd, 0)}</span>
-        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">Sim.: $${fmtNum(totalSimUsd, 0)}</span>
+        <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-slate-200">Inv.: $${safeFmtNum(totalInvUsd, 0)}</span>
+        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[#10B981]">Hoy: $${safeFmtNum(totalNowUsd, 0)}</span>
+        <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-sky-300">Sim.: $${safeFmtNum(totalSimUsd, 0)}</span>
       `;
     }
 
@@ -318,13 +366,13 @@
           legend: { labels: { color: light ? '#1E293B' : '#CBD5E1', font: { size: 11 } } },
           tooltip: {
             callbacks: {
-              label: (c) => `${c.dataset.label}: $${fmtNum(c.parsed.y, 2)}`
+              label: (c) => `${c.dataset.label}: $${safeFmtNum(c.parsed.y, 2)}`
             }
           }
         },
         scales: {
           x: { ticks: { color: light ? '#1E293B' : '#E2E8F0', font: { size: 11, weight: '600' } }, grid: { display: false } },
-          y: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `$${fmtNum(v, 0)}` }, grid: { color: 'rgba(148,163,184,0.08)' } }
+          y: { ticks: { color: light ? '#475569' : '#94A3B8', font: { size: 10 }, callback: (v) => `$${safeFmtNum(v, 0)}` }, grid: { color: 'rgba(148,163,184,0.08)' } }
         }
       }
     });
@@ -374,26 +422,15 @@
   });
 
   // === VS MODULES (VS 1, VS 2, MULTI-VS) ===
-  function getTickerChangePct(ticker) {
+  function getTickerPriceTimeline(ticker, marketMap) {
     const tk = String(ticker || '').toUpperCase().trim();
-    const mRow = Array.isArray(state?.marketPricesList)
-      ? state.marketPricesList.find((r) => String(r?.ticker || '').toUpperCase().trim() === tk)
-      : null;
-    return Number(mRow?.change_pct || 0);
-  }
-
-  function getTickerPriceTimeline(ticker) {
-    const tk = String(ticker || '').toUpperCase().trim();
-    const todayStr = getLocalTodayStr();
-    const liveP = typeof getLivePriceBs === 'function' ? Number(getLivePriceBs(tk) || 0) : 0;
+    const todayStr = safeTodayStr();
+    const mInfo = getUnifiedTickerMarket(tk, marketMap);
+    const liveP = Number(mInfo.priceBs || 0);
     const byDate = new Map();
 
-    const mRow = Array.isArray(state?.marketPricesList)
-      ? state.marketPricesList.find((r) => String(r?.ticker || '').toUpperCase().trim() === tk)
-      : null;
-
-    if (mRow && Array.isArray(mRow.history_20) && mRow.history_20.length > 0) {
-      const rawArr = mRow.history_20;
+    if (Array.isArray(mInfo.history_20) && mInfo.history_20.length > 0) {
+      const rawArr = mInfo.history_20;
       const n = rawArr.length;
       rawArr.forEach((item, idx) => {
         if (item && typeof item === 'object') {
@@ -440,7 +477,7 @@
   }
 
   function enumerateDatesRange(startStr, endStr) {
-    if (!startStr || !endStr || startStr > endStr) return [endStr || getLocalTodayStr()];
+    if (!startStr || !endStr || startStr > endStr) return [endStr || safeTodayStr()];
     const out = [];
     const cur = new Date(startStr + 'T00:00:00');
     const end = new Date(endStr + 'T00:00:00');
@@ -481,13 +518,13 @@
     if (prBEl && sess.priceB && document.activeElement !== prBEl) prBEl.value = sess.priceB;
   }
 
-  function buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB) {
-    const todayStr = getLocalTodayStr();
+  function buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB, marketMap) {
+    const todayStr = safeTodayStr();
     const startStr = (sess && sess.startedAt) ? String(sess.startedAt).slice(0, 10) : todayStr;
     const dates = enumerateDatesRange(startStr, todayStr);
 
-    const tlA = getTickerPriceTimeline(tkA);
-    const tlB = getTickerPriceTimeline(tkB);
+    const tlA = getTickerPriceTimeline(tkA, marketMap);
+    const tlB = getTickerPriceTimeline(tkB, marketMap);
 
     const basePriceA = entryA > 0 ? entryA : (curA || 1);
     const basePriceB = entryB > 0 ? entryB : (curB || 1);
@@ -516,6 +553,7 @@
   function renderSingleVs(prefix, stateKey, canvasId, existingChart) {
     const sess = getVsSession(stateKey);
     const isActive = Boolean(sess && sess.active === true);
+    const marketMap = getMarketRowMap();
 
     if (isActive) {
       hydrateInputsFromSession(prefix, sess);
@@ -547,10 +585,13 @@
     const shA = Math.max(0.0001, Number((isActive ? sess.sharesA : shAEl?.value) || 1));
     const shB = Math.max(0.0001, Number((isActive ? sess.sharesB : shBEl?.value) || 1));
 
-    const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
-    const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
-    if (prAEl && liveA > 0) prAEl.placeholder = `Hoy: Bs. ${fmtNum(liveA, 2)}`;
-    if (prBEl && liveB > 0) prBEl.placeholder = `Hoy: Bs. ${fmtNum(liveB, 2)}`;
+    const mA = getUnifiedTickerMarket(tkA, marketMap);
+    const mB = getUnifiedTickerMarket(tkB, marketMap);
+    const liveA = mA.priceBs;
+    const liveB = mB.priceBs;
+
+    if (prAEl && liveA > 0) prAEl.placeholder = `Hoy: Bs. ${safeFmtNum(liveA, 2)}`;
+    if (prBEl && liveB > 0) prBEl.placeholder = `Hoy: Bs. ${safeFmtNum(liveB, 2)}`;
 
     const rawEntryA = Number((isActive ? sess.priceA : prAEl?.value) || 0);
     const rawEntryB = Number((isActive ? sess.priceB : prBEl?.value) || 0);
@@ -560,33 +601,33 @@
     const entryA = rawEntryA > 0 ? rawEntryA : curA;
     const entryB = rawEntryB > 0 ? rawEntryB : curB;
 
-    const varTodayA = getTickerChangePct(tkA);
-    const varTodayB = getTickerChangePct(tkB);
+    const varTodayA = mA.changePct;
+    const varTodayB = mB.changePct;
 
     const retA = entryA > 0 ? ((curA - entryA) / entryA) * 100 : 0;
     const retB = entryB > 0 ? ((curB - entryB) / entryB) * 100 : 0;
 
+    // Usa siempre la tasa Paralelo actual para mantener consistencia con el cierre y KPIs
     const par = Math.max(1, Number(state.macro?.parallel || 1));
-    const entryPar = isActive && Number(sess.startParallel) > 0 ? Number(sess.startParallel) : par;
 
-    const invUsdA = (shA * entryA) / entryPar;
+    const invUsdA = (shA * entryA) / par;
     const curUsdA = (shA * curA) / par;
     const diffUsdA = curUsdA - invUsdA;
 
-    const invUsdB = (shB * entryB) / entryPar;
+    const invUsdB = (shB * entryB) / par;
     const curUsdB = (shB * curB) / par;
     const diffUsdB = curUsdB - invUsdB;
 
     let builtSeries = null;
     let dayNum = 1;
     if (isActive) {
-      builtSeries = buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB);
+      builtSeries = buildRealVsSeries(sess, tkA, tkB, entryA, entryB, curA, curB, marketMap);
       dayNum = Math.max(1, builtSeries.length);
     }
 
     if (statusBadge) {
       if (isActive) {
-        statusBadge.textContent = `En curso desde ${sess.startedAt || getLocalTodayStr()} (Día ${dayNum})`;
+        statusBadge.textContent = `En curso desde ${sess.startedAt || safeTodayStr()} (Día ${dayNum})`;
         statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
       } else {
         statusBadge.textContent = 'Sin iniciar';
@@ -599,7 +640,7 @@
     const leaderRet = retA >= retB ? retA : retB;
 
     if (winBadge) {
-      winBadge.textContent = `Ganando: ${leaderTk} (${leaderRet >= 0 ? '+' : ''}${fmtNum(spreadPct, 2)}% arriba)`;
+      winBadge.textContent = `Ganando: ${leaderTk} (${leaderRet >= 0 ? '+' : ''}${safeFmtNum(spreadPct, 2)}% arriba)`;
       winBadge.className = 'rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-extrabold text-[#10B981] ring-1 ring-emerald-500/30';
     }
 
@@ -615,10 +656,10 @@
       const varCls = varToday >= 0 ? 'text-[#10B981]' : 'text-rose-400';
       const retCls = retPct >= 0 ? 'text-[#10B981]' : 'text-rose-400';
       el.innerHTML = `
-        <div class="flex items-center justify-between"><span class="text-slate-400">Entrada fija:</span><strong class="text-white">Bs. ${fmtNum(entryBs, 2)}</strong></div>
-        <div class="flex items-center justify-between"><span class="text-slate-400">Precio hoy:</span><strong class="text-white">Bs. ${fmtNum(curBs, 2)} ($${fmtNum(curUsd, 2)})</strong></div>
-        <div class="flex items-center justify-between"><span class="text-slate-400">Var. hoy:</span><strong class="${varCls}">${varToday >= 0 ? '+' : ''}${fmtNum(varToday, 2)}%</strong></div>
-        <div class="flex items-center justify-between"><span class="text-slate-400">Simulación (${sharesCount} tít.):</span><strong class="${retCls}">$${fmtNum(curUsd, 2)} (${retPct >= 0 ? '+' : ''}${fmtNum(retPct, 2)}%)</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Entrada fija:</span><strong class="text-white">Bs. ${safeFmtNum(entryBs, 2)}</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Precio hoy:</span><strong class="text-white">Bs. ${safeFmtNum(curBs, 2)} ($${safeFmtNum(curUsd, 2)})</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Var. hoy:</span><strong class="${varCls}">${varToday >= 0 ? '+' : ''}${safeFmtNum(varToday, 2)}%</strong></div>
+        <div class="flex items-center justify-between"><span class="text-slate-400">Simulación (${sharesCount} tít.):</span><strong class="${retCls}">$${safeFmtNum(curUsd, 2)} (${retPct >= 0 ? '+' : ''}${safeFmtNum(retPct, 2)}%)</strong></div>
       `;
     };
     renderLegStats(stA, entryA, curA, curUsdA, varTodayA, retA, shA);
@@ -632,10 +673,10 @@
         <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-1">
           <div class="flex items-center justify-between">
             <strong class="${colCls}">${tk} <span class="text-[11px] font-normal text-slate-400">(${sh} tít.)</span></strong>
-            <span class="font-bold text-slate-200">${rPct >= 0 ? '+' : ''}${fmtNum(rPct, 2)}%</span>
+            <span class="font-bold text-slate-200">${rPct >= 0 ? '+' : ''}${safeFmtNum(rPct, 2)}%</span>
           </div>
-          <div class="text-[11px] text-slate-400">Invertido: $${fmtNum(invU, 2)} → Hoy: <strong class="text-white">$${fmtNum(curU, 2)}</strong></div>
-          <div class="text-[11px] font-bold ${diffU >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">Resultado: ${diffU >= 0 ? '+' : '-'}$${fmtNum(Math.abs(diffU), 2)} (${rPct >= 0 ? '+' : ''}${fmtNum(rPct, 2)}%)</div>
+          <div class="text-[11px] text-slate-400">Base: $${safeFmtNum(invU, 2)} → Hoy: <strong class="text-white">$${safeFmtNum(curU, 2)}</strong></div>
+          <div class="text-[11px] font-bold ${diffU >= 0 ? 'text-[#10B981]' : 'text-rose-400'}">Resultado: ${diffU >= 0 ? '+' : '-'}$${safeFmtNum(Math.abs(diffU), 2)} (${rPct >= 0 ? '+' : ''}${safeFmtNum(rPct, 2)}%)</div>
         </div>`;
       sumBox.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -647,7 +688,7 @@
           ${cardA(tkB, shB, invUsdB, curUsdB, diffUsdB, retB, 'text-sky-400')}
         </div>
         <div class="pt-1 text-[11px] font-semibold text-amber-300">
-          🏆 Va ganando ${leaderTk} con ${retA >= retB ? (retA >= 0 ? '+' : '') + fmtNum(retA, 2) : (retB >= 0 ? '+' : '') + fmtNum(retB, 2)}% (+${fmtNum(spreadPct, 2)}% por encima de ${retA >= retB ? tkB : tkA}).
+          🏆 Va ganando ${leaderTk} con ${retA >= retB ? (retA >= 0 ? '+' : '') + safeFmtNum(retA, 2) : (retB >= 0 ? '+' : '') + safeFmtNum(retB, 2)}% (+${safeFmtNum(spreadPct, 2)}% por encima de ${retA >= retB ? tkB : tkA}).
         </div>`;
     }
 
@@ -695,17 +736,18 @@
   }
 
   function startSingleVs(prefix, stateKey, renderFn) {
+    const marketMap = getMarketRowMap();
     const tkA = document.getElementById(`${prefix}-ticker-a`)?.value || 'BVCC';
     const tkB = document.getElementById(`${prefix}-ticker-b`)?.value || 'BPV';
     const shA = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-a`)?.value || 1));
     const shB = Math.max(0.0001, Number(document.getElementById(`${prefix}-shares-b`)?.value || 1));
-    const liveA = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkA) : 0;
-    const liveB = typeof getLivePriceBs === 'function' ? getLivePriceBs(tkB) : 0;
+    const liveA = getUnifiedTickerMarket(tkA, marketMap).priceBs;
+    const liveB = getUnifiedTickerMarket(tkB, marketMap).priceBs;
     const rawPrA = Number(document.getElementById(`${prefix}-price-a`)?.value || 0);
     const rawPrB = Number(document.getElementById(`${prefix}-price-b`)?.value || 0);
     const priceA = rawPrA > 0 ? rawPrA : (liveA || 1);
     const priceB = rawPrB > 0 ? rawPrB : (liveB || 1);
-    const todayStr = getLocalTodayStr();
+    const todayStr = safeTodayStr();
     const par = Math.max(1, Number(state.macro?.parallel || 1));
 
     state[stateKey] = {
@@ -778,6 +820,7 @@
     const sess = getMultiSession();
     const items = sess.items;
     const isActive = Boolean(sess.active);
+    const marketMap = getMarketRowMap();
 
     const listEl = document.getElementById('vsm-items-list');
     const rankBox = document.getElementById('vsm-ranking-box');
@@ -792,7 +835,7 @@
     if (stopBtn) stopBtn.classList.toggle('hidden', !isActive && items.length === 0);
     if (statusBadge) {
       if (isActive) {
-        statusBadge.textContent = `En curso desde ${sess.startedAt || getLocalTodayStr()}`;
+        statusBadge.textContent = `En curso desde ${sess.startedAt || safeTodayStr()}`;
         statusBadge.className = 'rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-[#10B981] ring-1 ring-emerald-500/40';
       } else {
         statusBadge.textContent = 'Sin iniciar';
@@ -804,8 +847,8 @@
     const addPriceInp = document.getElementById('vsm-add-price');
     if (addSel && addPriceInp) {
       const tk = addSel.value;
-      const lp = tk && typeof getLivePriceBs === 'function' ? getLivePriceBs(tk) : 0;
-      addPriceInp.placeholder = lp > 0 ? `Hoy: Bs. ${fmtNum(lp, 2)}` : 'Precio hoy';
+      const lp = tk ? getUnifiedTickerMarket(tk, marketMap).priceBs : 0;
+      addPriceInp.placeholder = lp > 0 ? `Hoy: Bs. ${safeFmtNum(lp, 2)}` : 'Precio hoy';
     }
 
     if (items.length === 0) {
@@ -819,7 +862,8 @@
     }
 
     const computed = items.map((it, idx) => {
-      const liveBs = typeof getLivePriceBs === 'function' ? (getLivePriceBs(it.ticker) || it.entryPrice) : it.entryPrice;
+      const mInfo = getUnifiedTickerMarket(it.ticker, marketMap);
+      const liveBs = mInfo.priceBs > 0 ? mInfo.priceBs : Number(it.entryPrice || 1);
       const entryBs = Number(it.entryPrice || liveBs || 1);
       const retPct = entryBs > 0 ? ((liveBs - entryBs) / entryBs) * 100 : 0;
       const startUsd = (Number(it.shares || 1) * entryBs) / par;
@@ -838,13 +882,13 @@
             ${logo}
             <div class="min-w-0">
               <div class="font-bold text-white truncate">${c.ticker} <span class="text-[10px] font-normal text-slate-400">(${c.shares} tít.)</span></div>
-              <div class="text-[10px] text-slate-400">Entrada fija: Bs. ${fmtNum(c.entryBs, 2)} · Hoy: Bs. ${fmtNum(c.liveBs, 2)}</div>
+              <div class="text-[10px] text-slate-400">Entrada fija: Bs. ${safeFmtNum(c.entryBs, 2)} · Hoy: Bs. ${safeFmtNum(c.liveBs, 2)}</div>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <div class="text-right">
-              <div class="font-extrabold ${retCls}">${c.retPct >= 0 ? '+' : ''}${fmtNum(c.retPct, 2)}%</div>
-              <div class="text-[10px] text-slate-300">$${fmtNum(c.startUsd, 2)} → <strong>$${fmtNum(c.curUsd, 2)}</strong></div>
+              <div class="font-extrabold ${retCls}">${c.retPct >= 0 ? '+' : ''}${safeFmtNum(c.retPct, 2)}%</div>
+              <div class="text-[10px] text-slate-300">$${safeFmtNum(c.startUsd, 2)} → <strong>$${safeFmtNum(c.curUsd, 2)}</strong></div>
             </div>
             <button type="button" data-vsm-del="${idx}" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-bold text-rose-300 hover:bg-rose-500/30">×</button>
           </div>
@@ -854,7 +898,7 @@
 
     const ranked = [...computed].sort((a, b) => b.retPct - a.retPct);
     if (winBadge && ranked[0]) {
-      winBadge.textContent = `Líder: ${ranked[0].ticker} (${ranked[0].retPct >= 0 ? '+' : ''}${fmtNum(ranked[0].retPct, 2)}%)`;
+      winBadge.textContent = `Líder: ${ranked[0].ticker} (${ranked[0].retPct >= 0 ? '+' : ''}${safeFmtNum(ranked[0].retPct, 2)}%)`;
     }
 
     if (rankBox) {
@@ -870,8 +914,8 @@
               <span class="truncate text-[11px] text-slate-400">${fullName}</span>
             </div>
             <div class="flex items-center gap-3 shrink-0">
-              <span class="text-slate-300">$${fmtNum(r.curUsd, 2)} (${r.diffUsd >= 0 ? '+' : '-'}$${fmtNum(Math.abs(r.diffUsd), 2)})</span>
-              <span class="font-extrabold ${retCls}">${r.retPct >= 0 ? '+' : ''}${fmtNum(r.retPct, 2)}%</span>
+              <span class="text-slate-300">$${safeFmtNum(r.curUsd, 2)} (${r.diffUsd >= 0 ? '+' : '-'}$${safeFmtNum(Math.abs(r.diffUsd), 2)})</span>
+              <span class="font-extrabold ${retCls}">${r.retPct >= 0 ? '+' : ''}${safeFmtNum(r.retPct, 2)}%</span>
             </div>
           </div>`;
         }).join('');
@@ -880,7 +924,7 @@
     if (ctx && typeof Chart !== 'undefined') {
       if (vsMultiChart) vsMultiChart.destroy();
       const light = typeof isLightTheme === 'function' && isLightTheme();
-      const todayStr = getLocalTodayStr();
+      const todayStr = safeTodayStr();
       const startStr = isActive && sess.startedAt ? String(sess.startedAt).slice(0, 10) : todayStr;
       const dates = isActive ? enumerateDatesRange(startStr, todayStr) : [];
 
@@ -897,7 +941,7 @@
       if (isActive && dates.length >= 2) {
         labels = dates;
         datasets = computed.map((c) => {
-          const tl = getTickerPriceTimeline(c.ticker);
+          const tl = getTickerPriceTimeline(c.ticker, marketMap);
           const baseP = c.entryBs;
           return {
             label: `${c.ticker} (%)`,
@@ -937,6 +981,7 @@
   });
 
   document.getElementById('btn-vsm-add')?.addEventListener('click', () => {
+    const marketMap = getMarketRowMap();
     const sel = document.getElementById('vsm-add-ticker');
     const tk = (sel?.value || '').toUpperCase().trim();
     if (!tk) {
@@ -945,7 +990,7 @@
     }
     const shares = Math.max(0.0001, Number(document.getElementById('vsm-add-shares')?.value || 1));
     const rawPrice = Number(document.getElementById('vsm-add-price')?.value || 0);
-    const liveBs = typeof getLivePriceBs === 'function' ? getLivePriceBs(tk) : 0;
+    const liveBs = getUnifiedTickerMarket(tk, marketMap).priceBs;
     const entryPrice = rawPrice > 0 ? rawPrice : (liveBs || 1);
     const sess = getMultiSession();
     if (sess.items.some((x) => x.ticker === tk)) {
@@ -979,7 +1024,7 @@
       return;
     }
     sess.active = true;
-    sess.startedAt = getLocalTodayStr();
+    sess.startedAt = safeTodayStr();
     state.vsMultiSession = sess;
     if (typeof saveState === 'function') saveState();
     renderVsMulti();
