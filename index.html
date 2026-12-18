@@ -361,6 +361,256 @@ body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
     </div>
   </div>
 </section>
+
+<!-- Archivo: index.html (widget rápido, secciones desplegables y footer institucional) | Versión: 2026-12-17 | Cambio: Agrega conversor Bs/USD + salida sin perder, secciones [hidden] y footer 3 columnas -->
+<section id="herramienta-rapida" class="pbvc-landing pbvc-section" aria-label="Conversor y calculadora de salida sin perder">
+  <div class="pbvc-section-inner">
+    <h2>Conversor y Salida Sin Perder</h2>
+    <p class="pbvc-section-sub">Simula tu conversión en Bs. ⇄ USD (BCV y Paralelo) y calcula cuánto debe subir una acción para salir sin perder tras comisiones.</p>
+    <div class="pbvc-quick-grid">
+      <article class="pbvc-card">
+        <h3>Conversor Bs. ⇄ USD (BCV &amp; Paralelo)</h3>
+        <div class="pbvc-input-row">
+          <div class="pbvc-field">
+            <label for="pbvc-calc-bs">Monto en Bolívares (Bs.)</label>
+            <input id="pbvc-calc-bs" type="number" min="0" step="0.01" value="100000" />
+          </div>
+          <div class="pbvc-field">
+            <label for="pbvc-calc-par">Tasa Paralelo (Bs./$)</label>
+            <input id="pbvc-calc-par" type="number" min="0.01" step="0.01" value="1095.05" />
+          </div>
+          <div class="pbvc-field">
+            <label for="pbvc-calc-bcv">Tasa BCV (Bs./$)</label>
+            <input id="pbvc-calc-bcv" type="number" min="0.01" step="0.01" value="939.32" />
+          </div>
+          <div class="pbvc-field">
+            <label>&nbsp;</label>
+            <button type="button" id="pbvc-calc-sync-rates" class="pbvc-btn pbvc-btn-primary" style="width:100%;">Sincronizar tasas</button>
+          </div>
+        </div>
+        <div class="pbvc-result-strip">
+          <div class="pbvc-result-item">
+            <span>Equivalente Paralelo</span>
+            <strong id="pbvc-out-usd-par">$0,00</strong>
+          </div>
+          <div class="pbvc-result-item">
+            <span>Equivalente BCV</span>
+            <strong id="pbvc-out-usd-bcv">$0,00</strong>
+          </div>
+          <div class="pbvc-result-item">
+            <span>Brecha Par. vs BCV</span>
+            <strong id="pbvc-out-gap">0,00%</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="pbvc-card">
+        <h3>Precio de Salida Sin Perder (Neto)</h3>
+        <div class="pbvc-input-row">
+          <div class="pbvc-field">
+            <label for="pbvc-calc-buy-price">Precio de Compra (Bs.)</label>
+            <input id="pbvc-calc-buy-price" type="number" min="0" step="0.01" value="1000" />
+          </div>
+          <div class="pbvc-field">
+            <label for="pbvc-calc-fee-buy">Comisión Compra (%)</label>
+            <input id="pbvc-calc-fee-buy" type="number" min="0" max="90" step="0.01" value="4.74" />
+          </div>
+          <div class="pbvc-field">
+            <label for="pbvc-calc-fee-sell">Comisión Venta (%)</label>
+            <input id="pbvc-calc-fee-sell" type="number" min="0" max="90" step="0.01" value="5.74" />
+          </div>
+          <div class="pbvc-field">
+            <label>&nbsp;</label>
+            <button type="button" class="pbvc-btn pbvc-btn-primary" style="width:100%;" onclick="window.openAuthModal?.('signup')">Guardar en mi cartera</button>
+          </div>
+        </div>
+        <div class="pbvc-result-strip">
+          <div class="pbvc-result-item">
+            <span>Salida Sin Perder</span>
+            <strong id="pbvc-out-exit-price">Bs. 0,00</strong>
+          </div>
+          <div class="pbvc-result-item">
+            <span>Alza Necesaria</span>
+            <strong id="pbvc-out-needed-pct">0,00%</strong>
+          </div>
+          <div class="pbvc-result-item">
+            <span>Referencia</span>
+            <strong>Neto tras corretaje</strong>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="funciones" class="pbvc-landing pbvc-section" aria-label="Funciones principales" hidden>
+  <div class="pbvc-section-inner">
+    <div class="pbvc-section-top">
+      <div>
+        <h2>Funciones principales</h2>
+        <p class="pbvc-section-sub">Herramientas pensadas para operar y seguir la Bolsa de Valores de Caracas.</p>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-section-close" data-close-section="funciones">Ocultar</button>
+    </div>
+    <div class="pbvc-grid-3">
+      <article class="pbvc-card">
+        <h3>Rendimiento en Dólares Reales</h3>
+        <p>Calcula el resultado neto de tus compras y ventas usando la tasa histórica de cada operación frente a BCV y Paralelo.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>Comparación contra el IBC</h3>
+        <p>Contrasta la evolución de tu portafolio frente al Índice Bursátil de Caracas y la inflación del paralelo.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>Precio de Salida Sin Perder</h3>
+        <p>Conoce el precio mínimo de venta neto tras comisiones para saber si ya estás en ganancia real.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="como-funciona" class="pbvc-landing pbvc-section" aria-label="Cómo funciona" hidden>
+  <div class="pbvc-section-inner">
+    <div class="pbvc-section-top">
+      <div>
+        <h2>Cómo funciona</h2>
+        <p class="pbvc-section-sub">Empieza en pocos minutos sin perder el historial de tus operaciones.</p>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-section-close" data-close-section="como-funciona">Ocultar</button>
+    </div>
+    <div class="pbvc-grid-3">
+      <article class="pbvc-card">
+        <h3>1. Crea tu cuenta</h3>
+        <p>Regístrate con tu correo y contraseña para sincronizar tu cartera y obtener 30 días de prueba PRO.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>2. Registra tus órdenes</h3>
+        <p>Carga compras, ventas, dividendos o splits en bolívares con la tasa correspondiente a la fecha.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>3. Analiza tu cartera</h3>
+        <p>Revisa pesos por emisora, rendimiento en USD, simulaciones y alertas en PC o móvil.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="planes" class="pbvc-landing pbvc-section" aria-label="Planes" hidden>
+  <div class="pbvc-section-inner">
+    <div class="pbvc-section-top">
+      <div>
+        <h2>Planes</h2>
+        <p class="pbvc-section-sub">Comienza con 30 días PRO gratis y elige el plan que se adapte a tu seguimiento.</p>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-section-close" data-close-section="planes">Ocultar</button>
+    </div>
+    <div class="pbvc-grid-2">
+      <article class="pbvc-card">
+        <h3>Plan Free</h3>
+        <p class="pbvc-price">0 USDT</p>
+        <p>Seguimiento básico de portafolio, precios BVC, tasas y sincronización en la nube.</p>
+        <button type="button" class="pbvc-btn" onclick="window.openAuthModal?.('signup')">Empezar gratis</button>
+      </article>
+      <article class="pbvc-card pbvc-card-pro">
+        <h3>PORTAFOLIO.BVC PRO</h3>
+        <p class="pbvc-price">Desde 1,50 USDT / trimestre</p>
+        <p>Incluye 30 días gratis al registrarte, simuladores avanzados, duelos ampliados y alertas.</p>
+        <button type="button" class="pbvc-btn pbvc-btn-primary" onclick="window.openAuthModal?.('signup')">Probar 30 días gratis</button>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="pbvc-landing pbvc-section" aria-label="Preguntas frecuentes" hidden>
+  <div class="pbvc-section-inner">
+    <div class="pbvc-section-top">
+      <div>
+        <h2>Preguntas frecuentes</h2>
+        <p class="pbvc-section-sub">Respuestas rápidas sobre el funcionamiento y privacidad de la plataforma.</p>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-section-close" data-close-section="faq">Ocultar</button>
+    </div>
+    <div class="pbvc-grid-2">
+      <article class="pbvc-card">
+        <h3>¿Qué es PORTAFOLIO.BVC?</h3>
+        <p>Una herramienta independiente de seguimiento y análisis para carteras de acciones de la Bolsa de Valores de Caracas.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>¿Tienen afiliación oficial con la BVC?</h3>
+        <p>No. Es una aplicación analítica independiente con fines informativos y de gestión personal.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>¿Cómo se calcula el rendimiento en dólares?</h3>
+        <p>Considerando el costo en bolívares, comisiones y la tasa de cambio asociada a cada operación.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>¿Mis datos están protegidos?</h3>
+        <p>Sí, tu información se asocia a tu cuenta de usuario y se oculta la portada al iniciar sesión.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="metodologia" class="pbvc-landing pbvc-section" aria-label="Metodología y Cuentas Claras" hidden>
+  <div class="pbvc-section-inner">
+    <div class="pbvc-section-top">
+      <div>
+        <h2>Metodología y Cuentas Claras</h2>
+        <p class="pbvc-section-sub">Criterios de cálculo en dólares reales, comisiones y eventos corporativos.</p>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-section-close" data-close-section="metodologia">Ocultar</button>
+    </div>
+    <div class="pbvc-grid-3">
+      <article class="pbvc-card">
+        <h3>Tasa Histórica por Operación</h3>
+        <p>Cada compra o venta se contrasta con la tasa de cambio correspondiente a su fecha para evaluar el rendimiento real en USD (BCV y Paralelo).</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>Splits y Dividendos</h3>
+        <p>Los splits y dividendos en acciones ajustan cantidad y costo promedio unitario sin alterar artificialmente el capital invertido histórico.</p>
+      </article>
+      <article class="pbvc-card">
+        <h3>Precio de Salida Sin Perder</h3>
+        <p>Integra las comisiones de entrada y salida para estimar el precio de venta neto a partir del cual se genera ganancia real.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<footer class="pbvc-landing pbvc-footer-3col">
+  <div class="pbvc-footer-inner">
+    <div class="pbvc-footer-grid">
+      <div class="pbvc-footer-col">
+        <h4>Mercado</h4>
+        <ul>
+          <li><a href="#herramienta-rapida">Conversor Bs. ⇄ USD</a></li>
+          <li><a href="#funciones">Funciones principales</a></li>
+          <li><a href="#como-funciona">Cómo funciona</a></li>
+        </ul>
+      </div>
+      <div class="pbvc-footer-col">
+        <h4>Herramientas</h4>
+        <ul>
+          <li><a href="#planes">Planes y prueba PRO</a></li>
+          <li><a href="#faq">Preguntas frecuentes</a></li>
+          <li><a href="#metodologia" onclick="document.getElementById('metodologia').hidden=false;">Metodología y cuentas claras</a></li>
+        </ul>
+      </div>
+      <div class="pbvc-footer-col">
+        <h4>Proyecto y Legal</h4>
+        <ul>
+          <li><span>Contacto: soporte@portafoliobvc.com (pendiente de verificación de buzón)</span></li>
+          <li><a href="./metodologia/">Ruta estática /metodologia</a></li>
+          <li><a href="./privacidad/">Ruta estática /privacidad</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pbvc-footer-legal">
+      <span><strong>PORTAFOLIO.BVC (by CORPINV)</strong> — Herramienta analítica independiente.</span>
+      <span>Sin afiliación oficial ni supervisión de la Bolsa de Valores de Caracas (BVC) o SUNAVAL.</span>
+    </div>
+  </div>
+</footer>
   
 <!-- Confirmation Modal -->
 <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
