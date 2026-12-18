@@ -5313,10 +5313,7 @@ if (typeof window !== 'undefined') {
 <script src="bvc-goal-simulator.js"></script>
 <script src="bvc-ux-polish.js"></script>
 
-<script src="pbvc-landing-guard.js"></script>
-<script src="pbvc-landing-calc.js"></script>
-<script src="bvc-quick-search.js"></script>
-  
+  <script>
 document.getElementById('btn-export-trades-csv')?.addEventListener('click', exportTradesToCsv);
 if (typeof populateBvcSelects === 'function') populateBvcSelects();
 if (document.getElementById('vs-ticker-b')) document.getElementById('vs-ticker-b').value = 'BPV';
@@ -5325,6 +5322,11 @@ if (document.getElementById('vs2-ticker-b')) document.getElementById('vs2-ticker
 if (document.getElementById('trade-name') && document.getElementById('trade-ticker') && typeof KNOWN_NAMES !== 'undefined') {
   document.getElementById('trade-name').value = KNOWN_NAMES[document.getElementById('trade-ticker').value] || '';
 }
+</script>
+<script src="pbvc-landing-guard.js"></script>
+<script src="pbvc-landing-calc.js"></script>
+<script src="bvc-quick-search.js"></script>
+
 
 function isUserActivelyEditing() {
   const ae = document.activeElement;
