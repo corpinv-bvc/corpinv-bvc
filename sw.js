@@ -1,9 +1,55 @@
+/*
+- Archivo: sw.js
+- Version: 2026-12-21 (v1.2.0)
+- Cambio clave: Rota CACHE_NAME y limpia cachés antiguas en activate manteniendo
+- notificaciones push y click handlers existentes.
+ */
+
+const CACHE_NAME = 'corpinv-bvc-cache-v20261221-sync';
+const ASSETS_TO_CACHE = [
+  './',
+  './index.html',
+  './bvc-cloud-sync.js',
+  './bvc-cierre-detail.js',
+  './bvc-sim-vs.js',
+  './bvc-ai-agent.js',
+  './pbvc-landing-guard.js',
+  './icon-192.png'
+];
+
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {}))
+  );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone).catch(() => {}));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
 });
 
 self.addEventListener('push', (event) => {
