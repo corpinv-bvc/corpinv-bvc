@@ -1,12 +1,13 @@
 /*
 - Archivo: bvc-cloud-sync.js
-- Version: 2026-12-17 (v1.1.0)
-- Cambio clave: Fusiona marketPricesList con el catalogo base (KNOWN_NAMES / FALLBACK_BVC_PRICES)
-- tanto en syncMarketRatesAndPrices como en pullFromCloud para evitar que cuentas existentes
-- pierdan emisores como VMV.B al sincronizar con la nube o el feed.
+- Version: 2026-12-21 (v1.2.0)
+- Cambio clave: Carga siempre el ultimo cierre real desde Supabase (anon o authenticated)
+- al iniciar, sin depender de que exista cartera en portfolios, y preserva campos reales
+- (bid/ask/var/volumen/sma20) frente a ceros de fin de semana. Incluye corte SIM_RESET_EPOCH.
  */
 
 (function () {
+  var SIM_RESET_EPOCH = '2026-12-18-full-v1';
   var histParaleloPromise = null;
 
   function num(v, fallback) {
@@ -41,6 +42,18 @@
       url: typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : '',
       key: typeof DEFAULT_SUPABASE_ANON_KEY !== 'undefined' ? DEFAULT_SUPABASE_ANON_KEY : ''
     };
+  }
+
+  function applySimResetIfNeeded(targetState) {
+    if (!targetState || typeof targetState !== 'object') return;
+    if (targetState.simResetEpoch === SIM_RESET_EPOCH) return;
+    targetState.vsSession = null;
+    targetState.vs2Session = null;
+    targetState.vsMultiSession = { active: false, startedAt: null, items: [] };
+    targetState.vsMultiItems = [];
+    delete targetState.simMarketState;
+    delete targetState.mktSimState;
+    targetState.simResetEpoch = SIM_RESET_EPOCH;
   }
 
   async function ensureParallelHistoryLoaded() {
@@ -150,17 +163,65 @@
     return null;
   }
 
-  function mergeMarketPricesWithCatalog(rows) {
-    const byTicker = new Map();
-    if (Array.isArray(rows)) {
-      rows.forEach((r) => {
+  function hasLiveMarketData(row) {
+    if (!row || typeof row !== 'object') return false;
+    return (
+      !row._fallback &&
+      (
+        num(row.bid_price, 0) > 0 ||
+        num(row.ask_price, 0) > 0 ||
+        num(row.volume_bs, 0) > 0 ||
+        num(row.volume_shares, 0) > 0 ||
+        num(row.change_pct, 0) !== 0
+      )
+    );
+  }
+
+  function mergeMarketPricesWithCatalog(liveRows, previousRows) {
+    const prevByTicker = new Map();
+    if (Array.isArray(previousRows)) {
+      previousRows.forEach((r) => {
         const tk = String((r && r.ticker) || '').toUpperCase().trim();
         if (!tk || tk === 'IBC') return;
-        if (num(r && r.price_bs, 0) > 0) {
-          byTicker.set(tk, { ...r, ticker: tk, price_bs: num(r.price_bs, 0) });
-        }
+        if (num(r && r.price_bs, 0) > 0) prevByTicker.set(tk, r);
       });
     }
+
+    const byTicker = new Map();
+    if (Array.isArray(liveRows)) {
+      liveRows.forEach((r) => {
+        const tk = String((r && r.ticker) || '').toUpperCase().trim();
+        if (!tk || tk === 'IBC') return;
+        const p = num(r && r.price_bs, 0);
+        if (p <= 0) return;
+
+        const prev = prevByTicker.get(tk);
+        const merged = { ...r, ticker: tk, price_bs: p };
+
+        if (prev && hasLiveMarketData(prev) && !hasLiveMarketData(r)) {
+          if (num(merged.bid_price, 0) <= 0 && num(prev.bid_price, 0) > 0) merged.bid_price = prev.bid_price;
+          if (num(merged.bid_vol, 0) <= 0 && num(prev.bid_vol, 0) > 0) merged.bid_vol = prev.bid_vol;
+          if (num(merged.ask_price, 0) <= 0 && num(prev.ask_price, 0) > 0) merged.ask_price = prev.ask_price;
+          if (num(merged.ask_vol, 0) <= 0 && num(prev.ask_vol, 0) > 0) merged.ask_vol = prev.ask_vol;
+          if (num(merged.volume_bs, 0) <= 0 && num(prev.volume_bs, 0) > 0) merged.volume_bs = prev.volume_bs;
+          if (num(merged.volume_shares, 0) <= 0 && num(prev.volume_shares, 0) > 0) merged.volume_shares = prev.volume_shares;
+          if (num(merged.change_pct, 0) === 0 && num(prev.change_pct, 0) !== 0) merged.change_pct = prev.change_pct;
+          if (num(merged.sma20, 0) <= 0 && num(prev.sma20, 0) > 0) merged.sma20 = prev.sma20;
+          if ((!Array.isArray(merged.history_20) || merged.history_20.length === 0) && Array.isArray(prev.history_20) && prev.history_20.length > 0) {
+            merged.history_20 = prev.history_20;
+          }
+        }
+        delete merged._fallback;
+        byTicker.set(tk, merged);
+      });
+    }
+
+    prevByTicker.forEach((prev, tk) => {
+      if (!byTicker.has(tk)) {
+        byTicker.set(tk, { ...prev, ticker: tk });
+      }
+    });
+
     if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
       Object.keys(KNOWN_NAMES).forEach((rawTk) => {
         const tk = String(rawTk || '').toUpperCase().trim();
@@ -216,7 +277,8 @@
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
             const liveOnly = data.filter((r) => r.ticker !== 'IBC' && num(r.price_bs, 0) > 0);
-            state.marketPricesList = mergeMarketPricesWithCatalog(liveOnly);
+            const prevList = Array.isArray(state.marketPricesList) ? state.marketPricesList : [];
+            state.marketPricesList = mergeMarketPricesWithCatalog(liveOnly, prevList);
             data.forEach((row) => {
               if (row.ticker === 'IBC' && num(row.ibc, 0) >= 1000) {
                 state.macro.ibc = num(row.ibc, 0);
@@ -233,6 +295,7 @@
                 }
               }
             });
+            updated = true;
           }
         }
       } catch (e) {}
@@ -427,8 +490,14 @@
           const cloudMarketList = Array.isArray(cloudData.marketPricesList) ? cloudData.marketPricesList : [];
 
           state = cloudData;
-          const chosenMarketList = cloudMarketList.length >= localMarketList.length ? cloudMarketList : localMarketList;
-          state.marketPricesList = mergeMarketPricesWithCatalog(chosenMarketList);
+          applySimResetIfNeeded(state);
+
+          const localLive = localMarketList.filter(hasLiveMarketData);
+          const cloudLive = cloudMarketList.filter(hasLiveMarketData);
+          const baseLive = localLive.length >= cloudLive.length ? localLive : cloudLive;
+          const prevFallback = localLive.length >= cloudLive.length ? cloudMarketList : localMarketList;
+          state.marketPricesList = mergeMarketPricesWithCatalog(baseLive, prevFallback);
+
           let needPushNewerLocalCal = false;
 
           if (localCalTs > 0 && cloudCalTs > 0) {
@@ -520,6 +589,9 @@
         }
       }
     } catch (e) {}
+
+    syncMarketRatesAndPrices(true);
+
     try {
       const sess = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null');
       if (sess && sess.user && sess.access_token) {
@@ -531,6 +603,7 @@
           if (sbRefreshToken) await refreshSbSession();
           subscribePortfolioRealtime();
           await pullFromCloud(true);
+          await syncMarketRatesAndPrices(true);
           if (typeof loadUserSubscription === 'function') await loadUserSubscription();
         })();
       }
