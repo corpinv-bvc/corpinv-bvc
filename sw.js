@@ -1,11 +1,11 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-22 (v1.3.0)
-- Cambio clave: Rota CACHE_NAME a v20261222-btncal, agrega
-- pbvc-calendar-push-toggle.js a ASSETS_TO_CACHE y limpia cachés antiguas en activate.
+- Version: 2026-12-22 (v1.4.0)
+- Cambio clave: Rota CACHE_NAME a v20261222-v220, fuerza cache: 'no-store' en
+- navegacion/HTML/JS para evitar respuestas viejas en movil y conserva push/click.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261222-btncal';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v220';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -42,11 +42,22 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isDocOrScript =
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.html');
+
+  const req = isDocOrScript
+    ? new Request(event.request, { cache: 'no-store' })
+    : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone).catch(() => {}));
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone).catch(() => {}));
+        }
         return response;
       })
       .catch(() => caches.match(event.request))
