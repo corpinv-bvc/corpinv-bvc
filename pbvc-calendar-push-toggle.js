@@ -1,14 +1,13 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-22 (v2.0.0)
-- Cambio clave: Interruptor bidireccional (ON/OFF) para la campanita del calendario.
-- Permite activar y desactivar alertas a voluntad sin borrar calendarNotes ni
-- calendarUpdatedAt, y sincroniza con la nube si hay sesión activa.
+- Version: 2026-12-22 (v2.1.0)
+- Cambio clave: Apunta directamente a #btn-cal-notify, ejecuta unsubscribe() al
+- pasar a OFF (y re-suscribe si hay VAPID al pasar a ON), conserva calendarNotes y
+- calendarUpdatedAt, y actualiza el texto/clases del boton sin rebotes.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
-  var BELL_SELECTOR =
-    '#calendar-push-toggle, [data-calendar-push-toggle], .pbvc-bell-toggle, button[aria-label*="notificacion" i], button[aria-label*="alerta" i]';
+  var BTN_ID = 'btn-cal-notify';
 
   function urlBase64ToUint8Array(base64String) {
     var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -21,132 +20,143 @@
     return outputArray;
   }
 
-  function readEnabledState(btn) {
-    if (btn) {
-      if (btn.dataset.pushEnabled === '1' || btn.getAttribute('aria-pressed') === 'true') return true;
-      if (btn.dataset.pushEnabled === '0' || btn.getAttribute('aria-pressed') === 'false') return false;
-      var txt = (btn.textContent || '').trim().toLowerCase();
-      if (txt === 'on') return true;
-      if (txt === 'off') return false;
-    }
-    var saved = localStorage.getItem(PUSH_FLAG_KEY);
-    if (saved === '1') return true;
-    if (saved === '0') return false;
-    return Boolean(window.state && (window.state.calendarPushEnabled || window.state.pushEnabled));
+  function getBtn() {
+    return document.getElementById(BTN_ID);
   }
 
-  function setBellVisualState(enabled) {
-    document.querySelectorAll(BELL_SELECTOR).forEach(function (btn) {
-      btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-      btn.dataset.pushEnabled = enabled ? '1' : '0';
-      btn.classList.toggle('is-active', enabled);
-      btn.classList.toggle('active', enabled);
-      var txt = (btn.textContent || '').trim();
-      if (/^(on|off)$/i.test(txt)) {
-        btn.textContent = enabled ? 'On' : 'Off';
-      }
-    });
+  function paintButton(enabled) {
+    var btn = getBtn();
+    if (!btn) return;
+    btn.dataset.pushEnabled = enabled ? '1' : '0';
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    btn.textContent = enabled ? '🔔 ON' : '🔕 OFF';
+    btn.classList.toggle('ring-emerald-500/50', enabled);
+    btn.classList.toggle('bg-emerald-500/20', enabled);
+    btn.classList.toggle('text-emerald-300', enabled);
+    btn.classList.toggle('ring-slate-600', !enabled);
+    btn.classList.toggle('bg-slate-800', !enabled);
+    btn.classList.toggle('text-slate-300', !enabled);
   }
 
-  function persistFlagOnly(enabled) {
+  function saveFlagWithoutTouchingDates(enabled) {
     try {
       localStorage.setItem(PUSH_FLAG_KEY, enabled ? '1' : '0');
     } catch (_) {}
-
     if (window.state && typeof window.state === 'object') {
-      // Se preservan intactos state.calendarNotes y state.calendarUpdatedAt
       window.state.calendarPushEnabled = Boolean(enabled);
       window.state.pushEnabled = Boolean(enabled);
-      if (typeof window.saveState === 'function') {
-        window.saveState();
-      }
+      if (typeof window.saveState === 'function') window.saveState();
     }
   }
 
-  async function ensurePushSubscriptionIfConfigured() {
-    if (!('serviceWorker' in navigator)) return null;
-    var reg = await navigator.serviceWorker.ready;
-    var sub = await reg.pushManager.getSubscription();
-    var vapidKey = window.PBVC_VAPID_PUBLIC_KEY || '';
-    if (!sub && vapidKey) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey)
-      });
-    }
-    return sub;
-  }
-
-  async function toggleCalendarPush(targetEnabled) {
-    if (targetEnabled) {
+  async function setPushActive(enable) {
+    if (enable) {
       if (!('Notification' in window)) {
         throw new Error('Este navegador no soporta notificaciones.');
       }
-      var permission = Notification.permission;
-      if (permission === 'default') {
-        permission = await Notification.requestPermission();
+      var perm = Notification.permission;
+      if (perm === 'default') perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        throw new Error('Permiso ' + perm + '. Actívalo en el navegador.');
       }
-      if (permission !== 'granted') {
-        throw new Error('Permiso de notificaciones ' + permission + '. Habilítalo en el navegador.');
+
+      if ('serviceWorker' in navigator) {
+        var reg = await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        var vapid = window.PBVC_VAPID_PUBLIC_KEY || '';
+        if (!sub && vapid) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapid)
+          });
+        }
       }
-      await ensurePushSubscriptionIfConfigured();
-      persistFlagOnly(true);
-      setBellVisualState(true);
+      saveFlagWithoutTouchingDates(true);
+      paintButton(true);
     } else {
-      // Apaga el envío lógico sin borrar la suscripción ni tocar las fechas del calendario
-      persistFlagOnly(false);
-      setBellVisualState(false);
+      if ('serviceWorker' in navigator) {
+        try {
+          var regOff = await navigator.serviceWorker.ready;
+          var subOff = await regOff.pushManager.getSubscription();
+          if (subOff) await subOff.unsubscribe();
+        } catch (err) {
+          console.warn('No se pudo hacer unsubscribe:', err);
+        }
+      }
+      saveFlagWithoutTouchingDates(false);
+      paintButton(false);
     }
 
-    if (
-      typeof window.sbUser !== 'undefined' &&
-      window.sbUser &&
-      typeof window.pushToCloud === 'function'
-    ) {
-      await window.pushToCloud(true);
+    if (typeof window.sbUser !== 'undefined' && window.sbUser && typeof window.pushToCloud === 'function') {
+      try { await window.pushToCloud(true); } catch (_) {}
     }
   }
 
-  async function handleBellClick(event) {
-    var btn = event.target.closest(BELL_SELECTOR);
-    if (!btn || btn.dataset.pbvcBusy === '1') return;
+  function isCurrentlyOn(btn) {
+    if (btn && btn.dataset.pushEnabled === '1') return true;
+    if (btn && btn.dataset.pushEnabled === '0') return false;
+    return /on/i.test((btn && btn.textContent) || '');
+  }
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    btn.dataset.pbvcBusy = '1';
+  function bindButton() {
+    var btn = getBtn();
+    if (!btn || btn.dataset.pbvcBound === '1') return;
+    btn.dataset.pbvcBound = '1';
 
-    var nextState = !readEnabledState(btn);
+    // Neutraliza onclick inline si existiera
+    btn.removeAttribute('onclick');
+
+    btn.addEventListener('click', async function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      if (btn.dataset.pbvcBusy === '1') return;
+      btn.dataset.pbvcBusy = '1';
+
+      var next = !isCurrentlyOn(btn);
+      try {
+        await setPushActive(next);
+        if (typeof window.showToast === 'function') {
+          window.showToast(next ? 'Alertas del calendario activadas.' : 'Alertas del calendario desactivadas. Fechas intactas.');
+        }
+      } catch (err) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(err.message || 'Error al cambiar alertas.', 'error');
+        }
+      } finally {
+        delete btn.dataset.pbvcBusy;
+      }
+    }, true);
+  }
+
+  async function initSync() {
+    bindButton();
+    var hasSub = false;
     try {
-      await toggleCalendarPush(nextState);
-      if (typeof window.showToast === 'function') {
-        window.showToast(
-          nextState
-            ? 'Notificaciones del calendario activadas.'
-            : 'Notificaciones del calendario pausadas. Tus fechas se conservan.'
-        );
+      if ('serviceWorker' in navigator && Notification.permission === 'granted') {
+        var reg = await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        hasSub = Boolean(sub);
       }
-    } catch (err) {
-      if (typeof window.showToast === 'function') {
-        window.showToast(err.message || 'No se pudo cambiar el estado de la campanita.', 'error');
-      }
-    } finally {
-      delete btn.dataset.pbvcBusy;
-    }
-  }
+    } catch (_) {}
 
-  function syncInitialState() {
     var saved = localStorage.getItem(PUSH_FLAG_KEY);
-    var enabled = saved === null
-      ? Boolean(window.state && (window.state.calendarPushEnabled || window.state.pushEnabled))
-      : saved === '1';
-    persistFlagOnly(enabled);
-    setBellVisualState(enabled);
+    var enabled = saved === null ? hasSub : saved === '1';
+    saveFlagWithoutTouchingDates(enabled);
+    paintButton(enabled);
   }
 
-  document.addEventListener('click', handleBellClick, true);
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncInitialState);
+    document.addEventListener('DOMContentLoaded', initSync);
   } else {
-    syncInitialState();
+    initSync();
   }
+
+  // Re-vincula si el sidebar/calendario se re-renderiza
+  var obs = new MutationObserver(function () {
+    if (getBtn() && !getBtn().dataset.pbvcBound) {
+      initSync();
+    }
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
