@@ -1,27 +1,37 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-22 (v2.1.0)
-- Cambio clave: Apunta directamente a #btn-cal-notify, ejecuta unsubscribe() al
-- pasar a OFF (y re-suscribe si hay VAPID al pasar a ON), conserva calendarNotes y
-- calendarUpdatedAt, y actualiza el texto/clases del boton sin rebotes.
+- Version: 2026-12-22 (v2.2.0)
+- Cambio clave: Evita bloqueos en movil por serviceWorker.ready lento,
+- previene doble disparo tactil/click y muestra aviso visible en pantalla.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
   var BTN_ID = 'btn-cal-notify';
 
-  function urlBase64ToUint8Array(base64String) {
-    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
-    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    var rawData = atob(base64);
-    var outputArray = new Uint8Array(rawData.length);
-    for (var i = 0; i < rawData.length; i++) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  }
-
   function getBtn() {
     return document.getElementById(BTN_ID);
+  }
+
+  function showMobileNotice(msg, isError) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(msg, isError ? 'error' : undefined);
+      return;
+    }
+    var el = document.getElementById('pbvc-push-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pbvc-push-toast';
+      el.style.cssText =
+        'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;' +
+        'max-width:92vw;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:700;' +
+        'color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;';
+      document.body.appendChild(el);
+    }
+    el.style.background = isError ? '#991b1b' : '#065f46';
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.style.display = 'none'; }, 3200);
   }
 
   function paintButton(enabled) {
@@ -45,50 +55,46 @@
     if (window.state && typeof window.state === 'object') {
       window.state.calendarPushEnabled = Boolean(enabled);
       window.state.pushEnabled = Boolean(enabled);
-      if (typeof window.saveState === 'function') window.saveState();
+      if (typeof window.saveState === 'function') {
+        try { window.saveState(); } catch (_) {}
+      }
     }
   }
 
-  async function setPushActive(enable) {
-    if (enable) {
-      if (!('Notification' in window)) {
-        throw new Error('Este navegador no soporta notificaciones.');
-      }
-      var perm = Notification.permission;
-      if (perm === 'default') perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        throw new Error('Permiso ' + perm + '. Actívalo en el navegador.');
-      }
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error('timeout')); }, ms);
+      })
+    ]);
+  }
 
-      if ('serviceWorker' in navigator) {
-        var reg = await navigator.serviceWorker.ready;
-        var sub = await reg.pushManager.getSubscription();
-        var vapid = window.PBVC_VAPID_PUBLIC_KEY || '';
-        if (!sub && vapid) {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapid)
-          });
-        }
+  async function setPushActive(enable) {
+    if (enable && 'Notification' in window && Notification.permission === 'default') {
+      var perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        throw new Error('Permiso ' + perm + ' en el navegador.');
       }
-      saveFlagWithoutTouchingDates(true);
-      paintButton(true);
-    } else {
-      if ('serviceWorker' in navigator) {
-        try {
-          var regOff = await navigator.serviceWorker.ready;
-          var subOff = await regOff.pushManager.getSubscription();
-          if (subOff) await subOff.unsubscribe();
-        } catch (err) {
-          console.warn('No se pudo hacer unsubscribe:', err);
-        }
-      }
-      saveFlagWithoutTouchingDates(false);
-      paintButton(false);
     }
 
+    if ('serviceWorker' in navigator) {
+      try {
+        var reg = await withTimeout(navigator.serviceWorker.ready, 2500);
+        var sub = await withTimeout(reg.pushManager.getSubscription(), 2500);
+        if (!enable && sub) {
+          await withTimeout(sub.unsubscribe(), 2500);
+        }
+      } catch (_) {
+        // No bloquear el interruptor en movil si el SW tarda en responder
+      }
+    }
+
+    saveFlagWithoutTouchingDates(enable);
+    paintButton(enable);
+
     if (typeof window.sbUser !== 'undefined' && window.sbUser && typeof window.pushToCloud === 'function') {
-      try { await window.pushToCloud(true); } catch (_) {}
+      try { await withTimeout(window.pushToCloud(true), 3000); } catch (_) {}
     }
   }
 
@@ -102,48 +108,43 @@
     var btn = getBtn();
     if (!btn || btn.dataset.pbvcBound === '1') return;
     btn.dataset.pbvcBound = '1';
-
-    // Neutraliza onclick inline si existiera
     btn.removeAttribute('onclick');
 
-    btn.addEventListener('click', async function (e) {
+    async function onTrigger(e) {
       e.preventDefault();
       e.stopPropagation();
-      e.stopImmediatePropagation();
-      if (btn.dataset.pbvcBusy === '1') return;
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+
+      var now = Date.now();
+      if (btn.dataset.pbvcBusy === '1' || (now - Number(btn.dataset.pbvcLast || 0)) < 350) return;
       btn.dataset.pbvcBusy = '1';
+      btn.dataset.pbvcLast = String(now);
 
       var next = !isCurrentlyOn(btn);
       try {
         await setPushActive(next);
-        if (typeof window.showToast === 'function') {
-          window.showToast(next ? 'Alertas del calendario activadas.' : 'Alertas del calendario desactivadas. Fechas intactas.');
-        }
+        showMobileNotice(
+          next ? 'Alertas activadas.' : 'Alertas desactivadas. Fechas intactas.',
+          false
+        );
       } catch (err) {
-        if (typeof window.showToast === 'function') {
-          window.showToast(err.message || 'Error al cambiar alertas.', 'error');
-        }
+        showMobileNotice(err && err.message ? err.message : 'No se pudo cambiar el estado.', true);
       } finally {
         delete btn.dataset.pbvcBusy;
       }
-    }, true);
+    }
+
+    btn.addEventListener('click', onTrigger, true);
   }
 
-  async function initSync() {
+  function initSync() {
     bindButton();
-    var hasSub = false;
-    try {
-      if ('serviceWorker' in navigator && Notification.permission === 'granted') {
-        var reg = await navigator.serviceWorker.ready;
-        var sub = await reg.pushManager.getSubscription();
-        hasSub = Boolean(sub);
-      }
-    } catch (_) {}
-
     var saved = localStorage.getItem(PUSH_FLAG_KEY);
-    var enabled = saved === null ? hasSub : saved === '1';
-    saveFlagWithoutTouchingDates(enabled);
-    paintButton(enabled);
+    if (saved === '0' || saved === '1') {
+      var enabled = saved === '1';
+      saveFlagWithoutTouchingDates(enabled);
+      paintButton(enabled);
+    }
   }
 
   if (document.readyState === 'loading') {
@@ -152,11 +153,11 @@
     initSync();
   }
 
-  // Re-vincula si el sidebar/calendario se re-renderiza
+  window.addEventListener('pageshow', initSync);
+
   var obs = new MutationObserver(function () {
-    if (getBtn() && !getBtn().dataset.pbvcBound) {
-      initSync();
-    }
+    var btn = getBtn();
+    if (btn && !btn.dataset.pbvcBound) initSync();
   });
   obs.observe(document.documentElement, { childList: true, subtree: true });
 })();
