@@ -1,11 +1,12 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-22 (v1.4.0)
-- Cambio clave: Rota CACHE_NAME a v20261222-v220, fuerza cache: 'no-store' en
-- navegacion/HTML/JS para evitar respuestas viejas en movil y conserva push/click.
+- Version: 2026-12-22 (v1.5.0)
+- Cambio clave: Rota CACHE_NAME a v20261222-v230 para sincronizar con
+- pbvc-calendar-push-toggle.js v2.3.0, conserva cache: 'no-store' en HTML/JS
+- y mantiene push/click handlers intactos.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v220';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v230';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
