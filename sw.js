@@ -1,12 +1,12 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-22 (v1.6.0)
-- Cambio clave: Rota CACHE_NAME a v20261222-v240 para alinear con
-- pbvc-calendar-push-toggle.js v2.4.0, conserva cache: 'no-store' en HTML/JS
+- Version: 2026-12-22 (v1.7.0)
+- Cambio clave: Rota CACHE_NAME a v20261222-v250 para alinear con
+- pbvc-calendar-push-toggle.js v2.5.0, conserva cache: 'no-store' en HTML/JS
 - y mantiene push/click handlers intactos.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v240';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v250';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
