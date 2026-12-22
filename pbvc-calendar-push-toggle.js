@@ -1,8 +1,9 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-22 (v2.4.0)
-- Cambio clave: Evita que pullFromCloud o el render inicial apaguen #btn-cal-notify
-- tras refrescar, manteniendo calendarNotes y calendarUpdatedAt intactos.
+- Version: 2026-12-22 (v2.5.0)
+- Cambio clave: Blindaje contra re-renders tardios con MutationObserver,
+- re-hidratacion tras pullFromCloud/pageshow y resincronizacion con
+- PushManager sin alterar calendarNotes ni calendarUpdatedAt.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
@@ -80,6 +81,17 @@
     ]);
   }
 
+  function urlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = atob(base64);
+    var outputArray = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; i++) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
   async function applyPushState(enable) {
     if (enable && 'Notification' in window && Notification.permission === 'default') {
       var perm = await Notification.requestPermission();
@@ -90,10 +102,21 @@
 
     if ('serviceWorker' in navigator) {
       try {
-        var reg = await withTimeout(navigator.serviceWorker.ready, 2000);
-        var sub = await withTimeout(reg.pushManager.getSubscription(), 2000);
-        if (!enable && sub) {
-          await withTimeout(sub.unsubscribe(), 2000);
+        var reg = await withTimeout(navigator.serviceWorker.ready, 2500);
+        var sub = await withTimeout(reg.pushManager.getSubscription(), 2500);
+        if (enable) {
+          var vapid = window.PBVC_VAPID_PUBLIC_KEY || '';
+          if (!sub && vapid && Notification.permission === 'granted') {
+            sub = await withTimeout(
+              reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(vapid)
+              }),
+              4000
+            );
+          }
+        } else if (sub) {
+          await withTimeout(sub.unsubscribe(), 2500);
         }
       } catch (_) {}
     }
@@ -118,13 +141,27 @@
   }
 
   function hydrateFromLocal() {
+    var btn = getBtn();
+    if (!btn || btn.dataset.pbvcBusy === '1') return;
+
     var local = readLocalFlag();
-    if (local === null) return;
+    if (local === null) {
+      if (window.state && typeof window.state.calendarPushEnabled === 'boolean') {
+        local = window.state.calendarPushEnabled;
+      } else {
+        return;
+      }
+    }
+
     if (window.state && typeof window.state === 'object') {
       window.state.calendarPushEnabled = local;
       window.state.pushEnabled = local;
     }
-    paintBtn(local);
+
+    var expectedText = local ? '🔔 ON' : '🔕 OFF';
+    if (btn.dataset.pushEnabled !== (local ? '1' : '0') || btn.textContent !== expectedText) {
+      paintBtn(local);
+    }
   }
 
   function handleToggle(e) {
@@ -162,7 +199,6 @@
       });
   }
 
-  // Envuelve pullFromCloud si existe para re-aplicar el flag local tras sincronizar
   function wrapCloudPull() {
     if (typeof window.pullFromCloud === 'function' && !window.pullFromCloud._pbvcWrapped) {
       var orig = window.pullFromCloud;
@@ -194,9 +230,19 @@
   });
   window.addEventListener('focus', hydrateFromLocal);
 
-  setTimeout(function () {
-    wrapCloudPull();
-    hydrateFromLocal();
-  }, 800);
-  setTimeout(hydrateFromLocal, 2500);
+  var obs = new MutationObserver(function () {
+    var btn = getBtn();
+    if (!btn || btn.dataset.pbvcBusy === '1') return;
+    var local = readLocalFlag();
+    if (local === null) return;
+    var expected = local ? '🔔 ON' : '🔕 OFF';
+    if (btn.textContent !== expected || btn.dataset.pushEnabled !== (local ? '1' : '0')) {
+      hydrateFromLocal();
+    }
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+
+  setTimeout(function () { wrapCloudPull(); hydrateFromLocal(); }, 600);
+  setTimeout(hydrateFromLocal, 1800);
+  setTimeout(hydrateFromLocal, 4000);
 })();
