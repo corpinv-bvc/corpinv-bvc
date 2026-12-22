@@ -1,11 +1,11 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-21 (v1.2.0)
-- Cambio clave: Rota CACHE_NAME y limpia cachés antiguas en activate manteniendo
-- notificaciones push y click handlers existentes.
+- Version: 2026-12-22 (v1.3.0)
+- Cambio clave: Rota CACHE_NAME a v20261222-btncal, agrega
+- pbvc-calendar-push-toggle.js a ASSETS_TO_CACHE y limpia cachés antiguas en activate.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261221-sync';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261222-btncal';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   './bvc-sim-vs.js',
   './bvc-ai-agent.js',
   './pbvc-landing-guard.js',
+  './pbvc-calendar-push-toggle.js',
   './icon-192.png'
 ];
 
