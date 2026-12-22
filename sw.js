@@ -6,7 +6,7 @@
 - y mantiene push/click handlers intactos.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v230';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v240';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
