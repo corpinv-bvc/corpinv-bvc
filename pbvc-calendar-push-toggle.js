@@ -1,9 +1,8 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-22 (v2.3.0)
-- Cambio clave: Mantiene el estado ON tras refrescar/sincronizar sin borrar
-- calendarNotes ni calendarUpdatedAt, y mejora la respuesta tactil en movil
-- sobre #btn-cal-notify.
+- Version: 2026-12-22 (v2.4.0)
+- Cambio clave: Evita que pullFromCloud o el render inicial apaguen #btn-cal-notify
+- tras refrescar, manteniendo calendarNotes y calendarUpdatedAt intactos.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
@@ -37,19 +36,16 @@
     el._t = setTimeout(function () { el.style.display = 'none'; }, 3000);
   }
 
-  function readSavedFlag() {
+  function readLocalFlag() {
     try {
       var v = localStorage.getItem(PUSH_FLAG_KEY);
       if (v === '1') return true;
       if (v === '0') return false;
     } catch (_) {}
-    if (window.state && typeof window.state.calendarPushEnabled === 'boolean') {
-      return window.state.calendarPushEnabled;
-    }
     return null;
   }
 
-  function writeFlagOnly(enabled) {
+  function writeLocalFlag(enabled) {
     var val = Boolean(enabled);
     try {
       localStorage.setItem(PUSH_FLAG_KEY, val ? '1' : '0');
@@ -102,7 +98,7 @@
       } catch (_) {}
     }
 
-    writeFlagOnly(enable);
+    writeLocalFlag(enable);
     paintBtn(enable);
 
     if (typeof window.saveState === 'function') {
@@ -114,11 +110,21 @@
   }
 
   function currentVisualState(btn) {
+    var local = readLocalFlag();
+    if (local !== null) return local;
     if (btn && btn.dataset.pushEnabled === '1') return true;
     if (btn && btn.dataset.pushEnabled === '0') return false;
-    var saved = readSavedFlag();
-    if (saved !== null) return saved;
     return /on/i.test((btn && btn.textContent) || '');
+  }
+
+  function hydrateFromLocal() {
+    var local = readLocalFlag();
+    if (local === null) return;
+    if (window.state && typeof window.state === 'object') {
+      window.state.calendarPushEnabled = local;
+      window.state.pushEnabled = local;
+    }
+    paintBtn(local);
   }
 
   function handleToggle(e) {
@@ -138,8 +144,7 @@
     btn.dataset.pbvcTs = String(now);
 
     var next = !currentVisualState(btn);
-    // Pintado optimista inmediato para que el movil no se sienta muerto
-    writeFlagOnly(next);
+    writeLocalFlag(next);
     paintBtn(next);
 
     applyPushState(next)
@@ -148,7 +153,7 @@
       })
       .catch(function (err) {
         var prev = !next;
-        writeFlagOnly(prev);
+        writeLocalFlag(prev);
         paintBtn(prev);
         showNotice(err && err.message ? err.message : 'No se pudo cambiar el estado.', true);
       })
@@ -157,34 +162,41 @@
       });
   }
 
-  function syncFromStorage() {
-    var saved = readSavedFlag();
-    if (saved === null) return;
-    writeFlagOnly(saved);
-    paintBtn(saved);
+  // Envuelve pullFromCloud si existe para re-aplicar el flag local tras sincronizar
+  function wrapCloudPull() {
+    if (typeof window.pullFromCloud === 'function' && !window.pullFromCloud._pbvcWrapped) {
+      var orig = window.pullFromCloud;
+      var wrapped = async function () {
+        var res = await orig.apply(this, arguments);
+        hydrateFromLocal();
+        return res;
+      };
+      wrapped._pbvcWrapped = true;
+      window.pullFromCloud = wrapped;
+    }
   }
 
-  // Delegacion en document para sobrevivir re-renders del sidebar en PC y movil
   document.addEventListener('click', handleToggle, true);
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncFromStorage);
+    document.addEventListener('DOMContentLoaded', function () {
+      wrapCloudPull();
+      hydrateFromLocal();
+    });
   } else {
-    syncFromStorage();
+    wrapCloudPull();
+    hydrateFromLocal();
   }
-  window.addEventListener('pageshow', syncFromStorage);
-  window.addEventListener('focus', syncFromStorage);
 
-  // Reaplica el estado guardado si el calendario se redibuja tras pullFromCloud
-  setInterval(function () {
-    var btn = getBtn();
-    if (!btn || btn.dataset.pbvcBusy === '1') return;
-    var saved = readSavedFlag();
-    if (saved === null) return;
-    var shown = btn.dataset.pushEnabled === '1';
-    if (shown !== saved) {
-      writeFlagOnly(saved);
-      paintBtn(saved);
-    }
-  }, 1200);
+  window.addEventListener('pageshow', function () {
+    wrapCloudPull();
+    hydrateFromLocal();
+  });
+  window.addEventListener('focus', hydrateFromLocal);
+
+  setTimeout(function () {
+    wrapCloudPull();
+    hydrateFromLocal();
+  }, 800);
+  setTimeout(hydrateFromLocal, 2500);
 })();
