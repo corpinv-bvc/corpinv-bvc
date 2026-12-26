@@ -1,11 +1,12 @@
 /*
  * Archivo: bvc-ai-agent.js
- * Version: 2026-12-26 (v1.0.2)
- * Cambio clave: Widget flotante del Agente IA Ceiba para PORTAFOLIO.BVC.
- * - Boton flotante y drawer responsive compatible con modo oscuro y theme-light.
- * - Conectado a Supabase Edge Function ceiba-chat con cuota diaria (3/dia Free, 10/dia PRO).
- * - Envia resumen sanitizado de cartera local (sin datos personales) y renderiza respuestas seguras contra XSS.
- * - Incluye aviso de cumplimiento SUNAVAL (analisis general informativo).
+ * Version: 2026-12-26 (v1.2.0)
+ * Cambio clave: Lee cada seccion real de la app para Ceiba IA (cero datos personales):
+ * - Historial completo de operaciones (state.trades), dividendos (state.dividends) y snapshots.
+ * - Calcula costo promedio exacto por emisora (Bs. bruto, Bs. con comisiones, $ Par. y $ BCV)
+ *   ajustado por compras, ventas, dividendos en acciones y splits.
+ * - Calcula cadencia mensual real de aportes en $ Paralelo para simulaciones de metas.
+ * - Incluye KPIs, Distribución, Rebalanceo, Salida Neta y Sectores + soporte de *cursivas*.
  */
 
 (function () {
@@ -24,6 +25,15 @@
   var isOpen = false;
   var isSending = false;
   var quotaState = { used: 0, limit: 3, remaining: 3, plan: 'Free', loaded: false };
+
+  function num(v, fb) {
+    var n = Number(v);
+    return Number.isFinite(n) ? n : (fb === undefined ? 0 : fb);
+  }
+
+  function r2(v) {
+    return Number(num(v, 0).toFixed(2));
+  }
 
   function getCfg() {
     if (typeof getSbConfig === 'function') {
@@ -67,11 +77,9 @@
 
   function renderSafeMarkdown(text) {
     var html = escapeHtml(text);
-    // Bold **texto**
     html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
-    // Inline code `TICKER`
+    html = html.replace(/(^|[\s(>])\*([^\s*][^*\n]*?)\*(?=[\s).,;:!?<]|$)/g, '$1<em>$2</em>');
     html = html.replace(/`([^`\n]+)`/g, '<code class="ceiba-code">$1</code>');
-    // Bullets y saltos de linea
     var lines = html.split('\n');
     var out = [];
     var inList = false;
@@ -89,24 +97,268 @@
     return out.join('');
   }
 
+  function cleanText(el, maxLen) {
+    if (!el) return '';
+    return String(el.innerText || el.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLen || 600);
+  }
+
+  function findSectionTextByHeading(headingText, maxLen) {
+    try {
+      var hs = document.querySelectorAll('h2, h3');
+      for (var i = 0; i < hs.length; i++) {
+        if ((hs[i].textContent || '').indexOf(headingText) !== -1) {
+          var card = hs[i].closest('section, .glass-card, div[class*="rounded-"]');
+          if (card) return cleanText(card, maxLen || 700);
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function computeAverageCostsFromTrades(trades, holdings) {
+    var byTicker = {};
+    var buyDates = [];
+    var totalBuysUsdPar = 0;
+    var totalBuysBs = 0;
+    var sorted = (Array.isArray(trades) ? trades.slice() : []).sort(function (a, b) {
+      return String(a.date || '').localeCompare(String(b.date || ''));
+    });
+
+    function ensure(tk) {
+      if (!byTicker[tk]) {
+        byTicker[tk] = {
+          ticker: tk,
+          buyCount: 0,
+          sellCount: 0,
+          stockDivCount: 0,
+          boughtShares: 0,
+          bonusShares: 0,
+          soldShares: 0,
+          grossBuyBs: 0,
+          feesBs: 0,
+          netBuyBs: 0,
+          netBuyUsdPar: 0,
+          netBuyUsdBcv: 0,
+          netSellBs: 0,
+          netSellUsdPar: 0,
+          runningShares: 0,
+          runningCostBs: 0,
+          runningCostUsdPar: 0,
+          runningCostUsdBcv: 0
+        };
+      }
+      return byTicker[tk];
+    }
+
+    sorted.forEach(function (t) {
+      if (!t || !t.ticker) return;
+      var tk = String(t.ticker).toUpperCase();
+      var type = String(t.type || '').toUpperCase();
+      var sh = num(t.shares, 0);
+      var px = num(t.price, 0);
+      var fee = num(t.fee, 0);
+      var totBs = num(t.totalBs, 0);
+      var totUsdPar = num(t.totalUsd, 0);
+      var totUsdBcv = num(t.totalUsdBcv, 0);
+      var rec = ensure(tk);
+
+      if (type === 'BUY') {
+        var gross = sh * px;
+        var costBs = totBs > 0 ? totBs : (gross + fee);
+        rec.buyCount += 1;
+        rec.boughtShares += sh;
+        rec.grossBuyBs += gross;
+        rec.feesBs += fee;
+        rec.netBuyBs += costBs;
+        rec.netBuyUsdPar += totUsdPar;
+        rec.netBuyUsdBcv += totUsdBcv;
+        rec.runningShares += sh;
+        rec.runningCostBs += costBs;
+        rec.runningCostUsdPar += totUsdPar;
+        rec.runningCostUsdBcv += totUsdBcv;
+        totalBuysUsdPar += totUsdPar;
+        totalBuysBs += costBs;
+        if (t.date) buyDates.push(String(t.date).slice(0, 10));
+      } else if (type === 'STOCK_DIV') {
+        rec.stockDivCount += 1;
+        rec.bonusShares += sh;
+        rec.runningShares += sh;
+      } else if (type === 'SPLIT' && px > 0) {
+        rec.runningShares = rec.runningShares * px;
+      } else if (type === 'REVERSE_SPLIT' && px > 0) {
+        rec.runningShares = rec.runningShares / px;
+      } else if (type === 'SELL') {
+        var revBs = totBs > 0 ? totBs : Math.max(0, sh * px - fee);
+        rec.sellCount += 1;
+        rec.soldShares += sh;
+        rec.feesBs += fee;
+        rec.netSellBs += revBs;
+        rec.netSellUsdPar += totUsdPar;
+        if (rec.runningShares > 0) {
+          var ratio = Math.min(1, sh / rec.runningShares);
+          rec.runningCostBs -= rec.runningCostBs * ratio;
+          rec.runningCostUsdPar -= rec.runningCostUsdPar * ratio;
+          rec.runningCostUsdBcv -= rec.runningCostUsdBcv * ratio;
+          rec.runningShares = Math.max(0, rec.runningShares - sh);
+        }
+      }
+    });
+
+    // Asegurar que cada holding actual tenga su resumen calculado
+    var holdingCostMap = {};
+    (Array.isArray(holdings) ? holdings : []).forEach(function (h) {
+      var tk = String(h.ticker || '').toUpperCase();
+      var curShares = num(h.shares || h.qty, 0);
+      var rec = byTicker[tk];
+      if (!rec) {
+        holdingCostMap[tk] = null;
+        return;
+      }
+      var effShares = curShares > 0 ? curShares : rec.runningShares;
+      holdingCostMap[tk] = {
+        buys: rec.buyCount,
+        sells: rec.sellCount,
+        stockDivs: rec.stockDivCount,
+        boughtShares: r2(rec.boughtShares),
+        bonusShares: r2(rec.bonusShares),
+        soldShares: r2(rec.soldShares),
+        grossBuyBs: r2(rec.grossBuyBs),
+        feesBs: r2(rec.feesBs),
+        totalCostBsWithFees: r2(rec.runningCostBs),
+        totalCostUsdPar: r2(rec.runningCostUsdPar),
+        totalCostUsdBcv: r2(rec.runningCostUsdBcv),
+        avgCostBsGross: rec.boughtShares > 0 ? r2(rec.grossBuyBs / rec.boughtShares) : null,
+        avgCostBsWithFees: effShares > 0 ? r2(rec.runningCostBs / effShares) : null,
+        avgCostUsdPar: effShares > 0 ? Number((rec.runningCostUsdPar / effShares).toFixed(4)) : null,
+        avgCostUsdBcv: effShares > 0 ? Number((rec.runningCostUsdBcv / effShares).toFixed(4)) : null
+      };
+    });
+
+    buyDates.sort();
+    var firstDate = buyDates[0] || null;
+    var lastDate = buyDates[buyDates.length - 1] || null;
+    var monthsSpan = 1;
+    if (firstDate && lastDate) {
+      var d1 = new Date(firstDate + 'T00:00:00');
+      var d2 = new Date(lastDate + 'T00:00:00');
+      var diffDays = Math.max(0, (d2 - d1) / 86400000);
+      monthsSpan = Math.max(1, Number((diffDays / 30.4375).toFixed(2)));
+    }
+    var avgMonthlyUsdPar = totalBuysUsdPar > 0 ? r2(totalBuysUsdPar / monthsSpan) : 0;
+
+    return {
+      byTicker: holdingCostMap,
+      cadence: {
+        firstBuyDate: firstDate,
+        lastBuyDate: lastDate,
+        totalBuyOps: buyDates.length,
+        monthsSpan: monthsSpan,
+        totalBuysBs: r2(totalBuysBs),
+        totalBuysUsdPar: r2(totalBuysUsdPar),
+        avgMonthlyUsdPar: avgMonthlyUsdPar
+      }
+    };
+  }
+
   function getSanitizedPortfolio() {
     try {
       if (typeof state === 'undefined' || !state) return null;
       var holdings = Array.isArray(state.holdings) ? state.holdings : [];
+      var trades = Array.isArray(state.trades) ? state.trades : [];
+      var dividends = Array.isArray(state.dividends) ? state.dividends : [];
+      var tw = (state.targetWeights && typeof state.targetWeights === 'object') ? state.targetWeights : {};
       var macro = state.macro || {};
+
+      var totalBs = 0;
+      holdings.forEach(function (h) {
+        totalBs += num(h.shares || h.qty, 0) * num(h.currentPrice || h.price, 0);
+      });
+      var parallel = num(macro.parallel, 0);
+      var bcv = num(macro.bcv, 0);
+      var calc = computeAverageCostsFromTrades(trades, holdings);
+
+      var kpiInvestedUsd = cleanText(document.getElementById('kpi-invested-usd'), 60);
+      var kpiInvestedBs = cleanText(document.getElementById('kpi-invested-bs'), 100);
+      var kpiCurrentUsd = cleanText(document.getElementById('kpi-current-usd'), 60);
+      var kpiCurrentBs = cleanText(document.getElementById('kpi-current-bs'), 100);
+
+      var cashDivs = dividends.filter(function (d) { return d && d.mode !== 'SHARES'; });
+      var totalDivBs = cashDivs.reduce(function (acc, d) { return acc + num(d.amountBs, 0); }, 0);
+
+      // Ultimas 45 actividades reales (sin IDs internos ni datos personales)
+      var tradesList = trades
+        .slice()
+        .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })
+        .slice(0, 45)
+        .map(function (t) {
+          return {
+            date: String(t.date || '').slice(0, 10),
+            type: String(t.type || '').toUpperCase(),
+            ticker: String(t.ticker || '').toUpperCase(),
+            shares: r2(t.shares),
+            priceBs: r2(t.price),
+            feeBs: r2(t.fee),
+            totalBs: r2(t.totalBs),
+            totalUsdPar: r2(t.totalUsd),
+            totalUsdBcv: r2(t.totalUsdBcv)
+          };
+        });
+
+      var divsList = dividends.slice(0, 20).map(function (d) {
+        return {
+          date: String(d.date || '').slice(0, 10),
+          ticker: String(d.ticker || '').toUpperCase(),
+          mode: String(d.mode || 'CASH'),
+          amountBs: d.mode === 'SHARES' ? null : r2(d.amountBs),
+          shares: d.mode === 'SHARES' ? r2(d.shares) : null
+        };
+      });
+
       return {
-        bcv: Number(macro.bcv || 0) || null,
-        parallel: Number(macro.parallel || 0) || null,
-        ibc: Number(macro.ibc || 0) || null,
+        strategy: state.mode || 'FREE',
+        dcaAmountUsd: num(state.dcaAmount, 0) || null,
+        bcv: bcv || null,
+        parallel: parallel || null,
+        ibc: num(macro.ibc, 0) || null,
+        brechaPct: (bcv > 0 && parallel > 0) ? Number((((parallel - bcv) / bcv) * 100).toFixed(1)) : null,
+        totalValueBs: totalBs > 0 ? r2(totalBs) : null,
+        totalValueUsdPar: (totalBs > 0 && parallel > 0) ? r2(totalBs / parallel) : null,
+        kpiInvestedUsd: kpiInvestedUsd || null,
+        kpiInvestedBs: kpiInvestedBs || null,
+        kpiCurrentUsd: kpiCurrentUsd || null,
+        kpiCurrentBs: kpiCurrentBs || null,
+        totalCashDividendsBs: r2(totalDivBs),
+        cadence: calc.cadence,
         holdingsCount: holdings.length,
         holdings: holdings.slice(0, 20).map(function (h) {
+          var tk = String(h.ticker || '').toUpperCase();
+          var sh = num(h.shares || h.qty, 0);
+          var px = num(h.currentPrice || h.price, 0);
+          var valBs = sh * px;
+          var weightPct = (totalBs > 0 && valBs > 0) ? Number(((valBs / totalBs) * 100).toFixed(1)) : null;
+          var targetPct = (tw[tk] !== undefined && tw[tk] !== null && tw[tk] !== '')
+            ? num(tw[tk], null)
+            : null;
           return {
-            ticker: String(h.ticker || '').toUpperCase(),
-            shares: Number(h.shares || h.qty || 0),
-            avgCostBs: Number(h.avgCostBs || h.avgCost || 0) || null,
-            targetWeightPct: Number(h.targetWeight || h.weightTarget || 0) || null
+            ticker: tk,
+            shares: sh,
+            currentPriceBs: px > 0 ? r2(px) : null,
+            valueBs: valBs > 0 ? r2(valBs) : null,
+            valueUsdPar: (valBs > 0 && parallel > 0) ? r2(valBs / parallel) : null,
+            weightPct: weightPct,
+            targetWeightPct: targetPct,
+            costSummary: calc.byTicker[tk] || null
           };
-        })
+        }),
+        tradesCount: trades.length,
+        trades: tradesList,
+        dividends: divsList,
+        resumenRebalanceo: findSectionTextByHeading('Asesor Automático de Cartera', 450) || null,
+        resumenSalidaNeta: findSectionTextByHeading('Precio de Salida Sin Perder', 750) || null,
+        resumenSectores: findSectionTextByHeading('Balance por Sectores', 400) || null
       };
     } catch (_) {
       return null;
@@ -129,7 +381,7 @@
       '#pbvc-ceiba-fab .ceiba-dot { width: 8px; height: 8px; border-radius: 9999px; background: #6ee7b7; box-shadow: 0 0 0 3px rgba(110,231,183,0.28); }',
       '#pbvc-ceiba-drawer {',
       '  position: fixed; right: 18px; bottom: 72px; z-index: 61;',
-      '  width: min(390px, calc(100vw - 24px)); height: min(560px, calc(100vh - 104px));',
+      '  width: min(410px, calc(100vw - 24px)); height: min(580px, calc(100vh - 104px));',
       '  display: flex; flex-direction: column; overflow: hidden;',
       '  border-radius: 18px; border: 1px solid rgba(51,65,85,0.9);',
       '  background: #0b1220; color: #e2e8f0;',
@@ -149,7 +401,7 @@
       '.ceiba-close { border:1px solid rgba(71,85,105,0.7); background:transparent; color:#cbd5e1; border-radius:8px; width:28px; height:28px; font-size:15px; cursor:pointer; }',
       'body.theme-light .ceiba-close { color:#334155; border-color:#cbd5e1; }',
       '.ceiba-msgs { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }',
-      '.ceiba-bubble { max-width:90%; padding:10px 12px; border-radius:14px; font-size:12.5px; line-height:1.45; }',
+      '.ceiba-bubble { max-width:92%; padding:10px 12px; border-radius:14px; font-size:12.5px; line-height:1.45; }',
       '.ceiba-bubble p { margin:0 0 6px; } .ceiba-bubble p:last-child { margin-bottom:0; }',
       '.ceiba-list { margin:4px 0 6px 16px; padding:0; list-style:disc; } .ceiba-list li { margin-bottom:3px; }',
       '.ceiba-code { font-family:ui-monospace,monospace; font-size:11px; padding:1px 4px; border-radius:4px; background:rgba(148,163,184,0.2); }',
@@ -174,7 +426,7 @@
       'body.theme-light .ceiba-foot { background:#f8fafc; color:#64748b; }',
       '.ceiba-cta-box { margin:6px 0; padding:12px; border-radius:12px; border:1px dashed rgba(16,185,129,0.5); background:rgba(16,185,129,0.08); text-align:center; }',
       '.ceiba-cta-btn { margin-top:8px; border:none; border-radius:8px; padding:7px 14px; background:#059669; color:#fff; font-weight:800; font-size:12px; cursor:pointer; }',
-      '@media (max-width: 480px) { #pbvc-ceiba-fab { right: 12px; bottom: 12px; padding: 10px 14px; } #pbvc-ceiba-drawer { right: 10px; bottom: 64px; width: calc(100vw - 20px); height: min(74vh, 540px); } }'
+      '@media (max-width: 480px) { #pbvc-ceiba-fab { right: 12px; bottom: 12px; padding: 10px 14px; } #pbvc-ceiba-drawer { right: 10px; bottom: 64px; width: calc(100vw - 20px); height: min(76vh, 560px); } }'
     ].join('\n');
     var style = document.createElement('style');
     style.id = 'pbvc-ceiba-styles';
@@ -240,7 +492,7 @@
     if (!isLoggedIn()) {
       appendMessage('bot',
         '<div class="ceiba-cta-box"><strong>Inicia sesión para consultar a Ceiba</strong><br>' +
-        '<span>Tienes <strong>3 consultas gratis al día</strong> (10/día con PRO) usando datos reales de la BVC.</span><br>' +
+        '<span>Tienes <strong>3 consultas gratis al día</strong> (10/día con PRO) usando tus registros y datos reales de la BVC.</span><br>' +
         '<button type="button" class="ceiba-cta-btn" id="ceiba-open-auth-btn">Crear cuenta / Entrar</button></div>',
         true
       );
@@ -259,7 +511,7 @@
 
     isSending = true;
     if (sendBtn) sendBtn.disabled = true;
-    var typing = appendMessage('bot', 'Analizando datos reales de la BVC...', false);
+    var typing = appendMessage('bot', 'Leyendo tus registros y datos reales de la BVC...', false);
 
     var cfg = getCfg();
     var token = getAuthToken();
@@ -354,18 +606,18 @@
       '</div>',
       '<div class="ceiba-msgs" id="ceiba-messages">',
       '  <div class="ceiba-bubble ceiba-bot">',
-      '    <p>Hola, soy <strong>Ceiba</strong>. Consulto precios, puntas, SMA20, volumen y noticias reales de la BVC para ayudarte a analizar el mercado.</p>',
-      '    <p>¿Qué emisora o dato quieres revisar hoy?</p>',
+      '    <p>Hola, soy <strong>Ceiba</strong>. Leo tus registros reales (compras, ventas, dividendos, costos promedio, metas y sectores) junto con los datos en vivo de la BVC.</p>',
+      '    <p>¿Qué quieres revisar hoy?</p>',
       '  </div>',
       '</div>',
       '<div class="ceiba-chips" id="ceiba-chips">',
+      '  <button type="button" class="ceiba-chip" data-q="Dame el costo promedio exacto de cada una de mis acciones en Bs. y en dólares según mis registros">Costos promedio</button>',
+      '  <button type="button" class="ceiba-chip" data-q="Evalúa mi cartera, balance por sectores y desbalance frente a mis pesos objetivo">Mi cartera</button>',
       '  <button type="button" class="ceiba-chip" data-q="Dame un resumen del cierre y movimiento de hoy en la BVC">Resumen hoy</button>',
       '  <button type="button" class="ceiba-chip" data-q="¿Qué emisoras están cotizando por debajo de su SMA20?">Bajo SMA20</button>',
-      '  <button type="button" class="ceiba-chip" data-q="Analiza la diversificación y exposición de mi cartera actual">Mi cartera</button>',
-      '  <button type="button" class="ceiba-chip" data-q="¿Cuáles son las últimas noticias relevantes de la BVC?">Noticias BVC</button>',
       '</div>',
       '<form class="ceiba-form" id="ceiba-form">',
-      '  <input type="text" id="ceiba-input" class="ceiba-input" maxlength="800" placeholder="Pregunta sobre BPV, BVCC, SMA20..." autocomplete="off" />',
+      '  <input type="text" id="ceiba-input" class="ceiba-input" maxlength="800" placeholder="Pregunta por costos, metas, BPV, SMA20..." autocomplete="off" />',
       '  <button type="submit" id="ceiba-send" class="ceiba-send">Enviar</button>',
       '</form>',
       '<div class="ceiba-foot">Análisis general informativo · No constituye asesoría individualizada (SUNAVAL).</div>'
