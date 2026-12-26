@@ -1,9 +1,9 @@
 /*
 - Archivo: bvc-cloud-sync.js
-- Version: 2026-12-21 (v1.2.0)
-- Cambio clave: Carga siempre el ultimo cierre real desde Supabase (anon o authenticated)
-- al iniciar, sin depender de que exista cartera en portfolios, y preserva campos reales
-- (bid/ask/var/volumen/sma20) frente a ceros de fin de semana. Incluye corte SIM_RESET_EPOCH.
+- Version: 2026-12-26 (v1.2.1)
+- Cambio clave: Actualiza siempre sma20 e history_20 desde Supabase aunque price_bs
+- venga null/0 (ej. fin de semana o feriado), sin pisar precios/puntas/volumen reales.
+- Mantiene carga de ultimo cierre (anon/authenticated) y corte SIM_RESET_EPOCH.
  */
 
 (function () {
@@ -279,6 +279,31 @@
             const liveOnly = data.filter((r) => r.ticker !== 'IBC' && num(r.price_bs, 0) > 0);
             const prevList = Array.isArray(state.marketPricesList) ? state.marketPricesList : [];
             state.marketPricesList = mergeMarketPricesWithCatalog(liveOnly, prevList);
+
+            // Actualiza siempre sma20 e history_20 aunque price_bs sea null/0 en market_prices
+            const smaByTicker = new Map();
+            data.forEach((r) => {
+              const tk = String((r && r.ticker) || '').toUpperCase().trim();
+              if (!tk || tk === 'IBC') return;
+              if (num(r.sma20, 0) > 0 || (Array.isArray(r.history_20) && r.history_20.length > 0)) {
+                smaByTicker.set(tk, {
+                  sma20: num(r.sma20, 0),
+                  history_20: Array.isArray(r.history_20) ? r.history_20 : null
+                });
+              }
+            });
+            if (smaByTicker.size > 0 && Array.isArray(state.marketPricesList)) {
+              state.marketPricesList = state.marketPricesList.map((row) => {
+                const tk = String((row && row.ticker) || '').toUpperCase().trim();
+                const fresh = smaByTicker.get(tk);
+                if (!fresh) return row;
+                const next = { ...row };
+                if (fresh.sma20 > 0) next.sma20 = fresh.sma20;
+                if (fresh.history_20 && fresh.history_20.length > 0) next.history_20 = fresh.history_20;
+                return next;
+              });
+            }
+
             data.forEach((row) => {
               if (row.ticker === 'IBC' && num(row.ibc, 0) >= 1000) {
                 state.macro.ibc = num(row.ibc, 0);
