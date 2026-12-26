@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-ai-agent.js
- * Version: 2026-12-26 (v1.2.0)
+ * Version: 2026-12-26 (v1.3.0)
  * Cambio clave: Lee cada seccion real de la app para Ceiba IA (cero datos personales):
  * - Historial completo de operaciones (state.trades), dividendos (state.dividends) y snapshots.
  * - Calcula costo promedio exacto por emisora (Bs. bruto, Bs. con comisiones, $ Par. y $ BCV)
@@ -371,13 +371,21 @@
       '#pbvc-ceiba-fab {',
       '  position: fixed; right: 18px; bottom: 18px; z-index: 60;',
       '  display: inline-flex; align-items: center; gap: 8px;',
-      '  padding: 11px 16px; border-radius: 9999px; border: 1px solid rgba(16,185,129,0.5);',
-      '  background: linear-gradient(135deg, #065f46 0%, #059669 100%);',
+      '  padding: 11px 16px; border-radius: 9999px; border: 1px solid rgba(16,185,129,0.45);',
+      '  background: linear-gradient(135deg, rgba(6,95,70,0.82) 0%, rgba(5,150,105,0.82) 100%);',
+      '  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);',
       '  color: #ecfdf5; font-weight: 800; font-size: 13px; letter-spacing: .01em;',
-      '  box-shadow: 0 10px 28px rgba(0,0,0,0.35); cursor: pointer;',
-      '  transition: transform .16s ease, box-shadow .16s ease;',
+      '  box-shadow: 0 8px 22px rgba(0,0,0,0.28); cursor: grab;',
+      '  opacity: 0.62; touch-action: none; user-select: none; -webkit-user-select: none;',
+      '  transition: opacity .18s ease, background .18s ease, transform .16s ease, box-shadow .18s ease;',
       '}',
-      '#pbvc-ceiba-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(16,185,129,0.32); }',
+      '#pbvc-ceiba-fab:hover, #pbvc-ceiba-fab:focus-visible, #pbvc-ceiba-fab.ceiba-active {',
+      '  opacity: 1;',
+      '  background: linear-gradient(135deg, #065f46 0%, #059669 100%);',
+      '  border-color: rgba(16,185,129,0.75);',
+      '  box-shadow: 0 14px 32px rgba(16,185,129,0.35);',
+      '}',
+      '#pbvc-ceiba-fab.ceiba-dragging { opacity: 1; cursor: grabbing; transition: none; transform: scale(1.03); }',
       '#pbvc-ceiba-fab .ceiba-dot { width: 8px; height: 8px; border-radius: 9999px; background: #6ee7b7; box-shadow: 0 0 0 3px rgba(110,231,183,0.28); }',
       '#pbvc-ceiba-drawer {',
       '  position: fixed; right: 18px; bottom: 72px; z-index: 61;',
@@ -566,12 +574,128 @@
     }
   }
 
+  var FAB_POS_KEY = 'pbvc_ceiba_fab_pos_v1';
+
+  function clampFabPos(x, y, fab) {
+    var w = fab.offsetWidth || 124;
+    var h = fab.offsetHeight || 42;
+    var pad = 8;
+    var maxX = Math.max(pad, window.innerWidth - w - pad);
+    var maxY = Math.max(pad, window.innerHeight - h - pad);
+    return {
+      x: Math.min(Math.max(pad, x), maxX),
+      y: Math.min(Math.max(pad, y), maxY)
+    };
+  }
+
+  function applyFabPos(fab, x, y) {
+    var c = clampFabPos(x, y, fab);
+    fab.style.left = c.x + 'px';
+    fab.style.top = c.y + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    return c;
+  }
+
+  function positionDrawerNearFab() {
+    var fab = document.getElementById('pbvc-ceiba-fab');
+    var drawer = document.getElementById('pbvc-ceiba-drawer');
+    if (!fab || !drawer) return;
+    var r = fab.getBoundingClientRect();
+    var vw = window.innerWidth;
+    var vh = window.innerHeight;
+    var dw = Math.min(410, vw - 20);
+    var dh = Math.min(580, vh - 96);
+
+    // Alineacion horizontal segun mitad de pantalla
+    var left = (r.left + r.width / 2 > vw / 2) ? (r.right - dw) : r.left;
+    left = Math.min(Math.max(10, left), Math.max(10, vw - dw - 10));
+
+    // Arriba si hay mas espacio arriba; si no, abajo
+    var spaceAbove = r.top - 12;
+    var spaceBelow = vh - r.bottom - 12;
+    var top;
+    if (spaceAbove >= Math.min(dh, 320) || spaceAbove >= spaceBelow) {
+      top = Math.max(10, r.top - dh - 10);
+    } else {
+      top = Math.min(vh - dh - 10, r.bottom + 10);
+    }
+    drawer.style.left = Math.round(left) + 'px';
+    drawer.style.top = Math.round(Math.max(10, top)) + 'px';
+    drawer.style.right = 'auto';
+    drawer.style.bottom = 'auto';
+  }
+
+  function bindDraggableFab(fab) {
+    var dragging = false;
+    var moved = false;
+    var startX = 0, startY = 0, origX = 0, origY = 0;
+
+    // Restaurar posicion guardada
+    try {
+      var saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+      if (saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y))) {
+        setTimeout(function () { applyFabPos(fab, Number(saved.x), Number(saved.y)); }, 0);
+      }
+    } catch (_) {}
+
+    fab.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      moved = false;
+      var rect = fab.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = rect.left;
+      origY = rect.top;
+      fab.setPointerCapture && fab.setPointerCapture(e.pointerId);
+      fab.classList.add('ceiba-dragging');
+    });
+
+    fab.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      if (!moved) return;
+      applyFabPos(fab, origX + dx, origY + dy);
+      if (isOpen) positionDrawerNearFab();
+    });
+
+    function finishDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      fab.classList.remove('ceiba-dragging');
+      try { fab.releasePointerCapture && fab.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (moved) {
+        var r = fab.getBoundingClientRect();
+        try { localStorage.setItem(FAB_POS_KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (_) {}
+      } else {
+        toggleDrawer();
+      }
+    }
+
+    fab.addEventListener('pointerup', finishDrag);
+    fab.addEventListener('pointercancel', finishDrag);
+
+    window.addEventListener('resize', function () {
+      if (fab.style.left) {
+        var r = fab.getBoundingClientRect();
+        applyFabPos(fab, r.left, r.top);
+      }
+      if (isOpen) positionDrawerNearFab();
+    });
+  }
+
   function toggleDrawer(force) {
     var drawer = document.getElementById('pbvc-ceiba-drawer');
+    var fab = document.getElementById('pbvc-ceiba-fab');
     if (!drawer) return;
     isOpen = typeof force === 'boolean' ? force : drawer.classList.contains('hidden');
     drawer.classList.toggle('hidden', !isOpen);
+    if (fab) fab.classList.toggle('ceiba-active', isOpen);
     if (isOpen) {
+      positionDrawerNearFab();
       refreshQuota();
       var inp = document.getElementById('ceiba-input');
       if (inp) setTimeout(function () { inp.focus(); }, 60);
@@ -587,7 +711,7 @@
     fab.type = 'button';
     fab.setAttribute('aria-label', 'Abrir asistente IA Ceiba');
     fab.innerHTML = '<span class="ceiba-dot"></span><span>🌿 Ceiba IA</span>';
-    fab.addEventListener('click', function () { toggleDrawer(); });
+    bindDraggableFab(fab);
 
     var drawer = document.createElement('aside');
     drawer.id = 'pbvc-ceiba-drawer';
