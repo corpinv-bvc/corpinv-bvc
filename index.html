@@ -1,6 +1,6 @@
 <!--
 - Archivo: index.html
-- Version: 2026-12-26 (Limpia footer público, símbolos $, modal DCA, botones Ocultar y aria-hidden del ticker)
+- Version: 2026-12-26 (Pulso BVC vivo en portada, Top 5 unificado en pestañas, footer limpio, símbolos $, modal DCA y ticker aria-hidden)
 - Cambio clave: Mantiene #herramienta-rapida, secciones desplegables únicas (incluyendo #metodologia), footer 3 columnas y corrige <script> final.
 -->
 <!DOCTYPE html>
@@ -250,6 +250,45 @@ body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
         </div>
       </div>
     </aside>
+  </div>
+</section>
+
+<!-- Pulso de Mercado BVC en Vivo (público, sin registro) -->
+<section id="pbvc-live-pulse" class="pbvc-landing pbvc-section" aria-label="Pulso de mercado BVC en vivo" style="padding-top:12px;padding-bottom:8px;">
+  <div class="pbvc-section-inner">
+    <div class="pbvc-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;">
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:160px;">
+        <span style="font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#10B981;">Pulso BVC en vivo</span>
+        <span id="pbvc-pulse-sub" style="font-size:11.5px;opacity:.78;">Cargando cierre y tasas...</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:10px;flex:1;min-width:260px;">
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">IBC</span>
+          <strong id="pbvc-pulse-ibc" style="font-size:14px;">—</strong>
+        </div>
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">Tasa BCV</span>
+          <strong id="pbvc-pulse-bcv" style="font-size:14px;">—</strong>
+        </div>
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">Paralelo</span>
+          <strong id="pbvc-pulse-par" style="font-size:14px;">—</strong>
+        </div>
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">Brecha</span>
+          <strong id="pbvc-pulse-gap" style="font-size:14px;">—</strong>
+        </div>
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">Amplitud</span>
+          <strong id="pbvc-pulse-breadth" style="font-size:13px;">—</strong>
+        </div>
+        <div>
+          <span style="display:block;font-size:10px;opacity:.7;text-transform:uppercase;">Vol. Hoy (Bs.)</span>
+          <strong id="pbvc-pulse-vol" style="font-size:13px;">—</strong>
+        </div>
+      </div>
+      <button type="button" class="pbvc-btn pbvc-btn-primary" onclick="window.openAuthModal?.('signup')" style="white-space:nowrap;">Ver pizarra completa</button>
+    </div>
   </div>
 </section>
 
@@ -729,7 +768,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.6</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.7</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -739,6 +778,16 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.7</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Pulso BVC en vivo en la portada:</strong> Muestra IBC, tasa BCV, Paralelo, brecha, amplitud (↑/↓/=) y volumen del día sin pedir registro.</li>
+<li><strong>Top 5 en una sola tarjeta con pestañas:</strong> Agrupados <em>Alzas · Bajas · Inmóviles · Volumen</em> para aligerar el scroll en móvil y PC.</li>
+<li><strong>4 filtros rápidos en Mercado Vivo y Cierre:</strong> <em>Spread Sano</em>, <em>Bajo SMA20</em>, <em>Caídas ≥ 5%</em> y <em>Mayor Volumen</em>.</li>
+<li><strong>Calendario replegable:</strong> Toca el encabezado <em>Calendario</em> para ocultarlo o desplegarlo cuando quieras (recuerda tu preferencia).</li>
+<li><strong>Nombres más limpios y pulido general:</strong> <em>Resumen</em>, <em>Inversión y Órdenes</em> y <em>Mercado Vivo y Cierre</em>, footer sin notas internas, símbolos <code>$</code> corregidos, modal DCA reparado, botones <em>Ocultar</em> eliminados de la portada y ticker con <code>aria-hidden</code> en el clon.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.6</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -1047,7 +1096,7 @@ Enviar Ticket
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
 <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.6</button>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.7</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1084,13 +1133,13 @@ Enviar Ticket
 <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
 <span class="sidebar-label truncate">Mi Perfil</span>
 </button>
-<button data-tab="resumen" title="Resumen & Asesor" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+<button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
 <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Resumen & Asesor</span>
+<span class="sidebar-label truncate">Resumen</span>
 </button>
 <button data-tab="inversion" title="Inversión (Añadir / Vender / Eliminar)" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
 <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Inversión & Órdenes</span>
+<span class="sidebar-label truncate">Inversión y Órdenes</span>
 </button>
 <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
 <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
@@ -1100,21 +1149,22 @@ Enviar Ticket
 <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
 <span class="sidebar-label truncate">Noticias BVC</span>
 </button>
-<button data-tab="cierre" title="Mercado Vivo & Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
+<button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
 <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Mercado Vivo & Cierre</span>
+<span class="sidebar-label truncate">Mercado Vivo y Cierre</span>
 </button>
 </nav>
 
 <!-- Sidebar Interactive Event Calendar -->
 <div class="sidebar-calendar-box mt-4 rounded-xl border border-slate-800/90 bg-slate-900/55 p-2.5 space-y-2">
 <div class="flex items-center justify-between gap-1.5">
-<span class="whitespace-nowrap text-[11px] font-extrabold text-white">📅 Calendario</span>
+<button id="btn-cal-collapse" type="button" aria-expanded="true" title="Ocultar o desplegar calendario" class="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-white hover:text-[#60A5FA]"><span>📅 Calendario</span><span id="cal-collapse-arrow" class="text-[10px] text-slate-400">▾</span></button>
 <div class="flex items-center gap-1 shrink-0">
 <button id="btn-cal-sync" type="button" title="Sincronizar notas con la nube" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-slate-700">🔄</button>
 <button id="btn-cal-notify" type="button" title="Alarmas desactivadas — toca para activar" class="inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700">🔕 Off</button>
 </div>
 </div>
+<div id="cal-collapsible-body" class="space-y-2">
 <div class="flex items-center justify-between gap-1">
 <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
 <div id="cal-month-label" class="text-center text-[10px] font-bold uppercase tracking-wider text-[#60A5FA] truncate"></div>
@@ -1147,6 +1197,7 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <button type="submit" class="shrink-0 rounded bg-[#2563EB] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#60A5FA]">+</button>
 </div>
 </form>
+</div>
 </div>
 </div>
 </div>
@@ -1213,7 +1264,7 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <i data-lucide="menu" class="h-4 w-4"></i>
 </button>
 <div class="min-w-0">
-<h2 id="header-section-title" class="truncate text-sm font-extrabold text-white sm:text-base">Resumen & Asesor</h2>
+<h2 id="header-section-title" class="truncate text-sm font-extrabold text-white sm:text-base">Resumen</h2>
 <p id="header-section-desc" class="hidden text-[11px] text-slate-400 sm:block">KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.</p>
 </div>
 </div>
@@ -1451,39 +1502,24 @@ Pesos Obj.
 </div>
 </div>
 
-<!-- BVC Market Movers: Top 5 Alzas, Bajas, Inmóviles y Mayor Volumen -->
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-<div class="glass-card rounded-2xl p-4">
-<div class="flex items-center justify-between border-b border-slate-800 pb-2">
-<h3 class="text-xs font-extrabold uppercase tracking-wider text-[#10B981]">Top 5 Más Ganancia</h3>
-<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-[#10B981]">Alzas</span>
+<!-- BVC Market Movers: Tarjeta única con pestañas (Alzas · Bajas · Inmóviles · Volumen) -->
+<div class="glass-card rounded-2xl p-4 sm:p-5">
+<div class="flex flex-col gap-3 border-b border-slate-800 pb-3 sm:flex-row sm:items-center sm:justify-between">
+<div>
+<h3 class="text-sm font-extrabold text-white">Top 5 del Mercado BVC</h3>
+<p class="text-[11px] text-slate-400">Filtra rápidamente alzas, bajas, títulos inmóviles y mayor volumen en Bs.</p>
 </div>
-<div id="movers-gainers" class="mt-3 space-y-2.5 text-xs"></div>
+<div id="movers-tabs" class="flex flex-wrap items-center gap-1.5">
+<button type="button" data-mover-tab="gainers" class="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-[#10B981]">Alzas</button>
+<button type="button" data-mover-tab="losers" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-rose-500/50">Bajas</button>
+<button type="button" data-mover-tab="flat" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500">Inmóviles</button>
+<button type="button" data-mover-tab="volume" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#2563EB]/60">Volumen</button>
 </div>
-
-<div class="glass-card rounded-2xl p-4">
-<div class="flex items-center justify-between border-b border-slate-800 pb-2">
-<h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Top 5 Más Pérdida</h3>
-<span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-400">Bajas</span>
 </div>
-<div id="movers-losers" class="mt-3 space-y-2.5 text-xs"></div>
-</div>
-
-<div class="glass-card rounded-2xl p-4">
-<div class="flex items-center justify-between border-b border-slate-800 pb-2">
-<h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">5 Inmóviles</h3>
-<span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">0,00%</span>
-</div>
-<div id="movers-flat" class="mt-3 space-y-2.5 text-xs"></div>
-</div>
-
-<div class="glass-card rounded-2xl p-4">
-<div class="flex items-center justify-between border-b border-slate-800 pb-2">
-<h3 class="text-xs font-extrabold uppercase tracking-wider text-[#60A5FA]">Top 5 Mayor Volumen</h3>
-<span class="rounded bg-[#2563EB]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#60A5FA]">Liquidez</span>
-</div>
-<div id="movers-volume" class="mt-3 space-y-2.5 text-xs"></div>
-</div>
+<div id="movers-gainers" data-mover-panel="gainers" class="mt-3 grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5"></div>
+<div id="movers-losers" data-mover-panel="losers" class="mt-3 hidden grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5"></div>
+<div id="movers-flat" data-mover-panel="flat" class="mt-3 hidden grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5"></div>
+<div id="movers-volume" data-mover-panel="volume" class="mt-3 hidden grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-5"></div>
 </div>
 </section>
 
@@ -2398,7 +2434,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.6';
+var CURRENT_APP_VER = 'v1.8.7';
 
 var sbClient = true;
 var sbUser = null;
@@ -2918,7 +2954,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.6'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.7'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -2938,7 +2974,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.6'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.7'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3029,12 +3065,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 var TAB_HEADERS = {
-  resumen: ['Resumen & Asesor', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'],
-  inversion: ['Inversión & Órdenes', 'Registro de compras/ventas, comisiones de operación, conversor e inflación a 6 meses.'],
+  resumen: ['Resumen', 'KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.'],
+  inversion: ['Inversión y Órdenes', 'Registro de compras/ventas, comisiones de operación, conversor e inflación a 6 meses.'],
   proyeccion: ['Simular Mercado & VS', 'Simula escenarios sobre tu cartera real en $ y compara acciones cara a cara.'],
   dividendos: ['Dividendos y Splits', 'Registro de dividendos en efectivo o acciones y eventos corporativos (splits).'],
   noticias: ['Noticias BVC', 'Hechos de interés y comunicados oficiales de la Bolsa de Valores de Caracas.'],
-  cierre: ['Mercado Vivo & Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.'],
+  cierre: ['Mercado Vivo y Cierre', 'Puntas Bid/Ask y spread en vivo, mapa de calor, cierre oficial y SMA20.'],
   perfil: ['Mi Perfil & Referidos', 'Tu cuenta, estadísticas de cartera, perfil de inversionista y premios por referidos.']
 };
 
@@ -3276,7 +3312,59 @@ function renderMarketMovers() {
   renderList('movers-losers', losers, 'chg');
   renderList('movers-flat', flat, 'chg');
   renderList('movers-volume', vol, 'vol');
+  if (typeof renderLandingMarketPulse === 'function') renderLandingMarketPulse(rows);
 }
+
+function renderLandingMarketPulse(preloadedRows) {
+  const pulse = document.getElementById('pbvc-live-pulse');
+  if (!pulse) return;
+  const rows = Array.isArray(preloadedRows) ? preloadedRows : (typeof getNormalizedMarketRows === 'function' ? getNormalizedMarketRows() : []);
+  const bcv = Number(state?.macro?.bcv || 0);
+  const par = Number(state?.macro?.parallel || 0);
+  const ibc = Number(state?.macro?.ibc || 0);
+  const gap = (bcv > 0 && par > 0) ? (((par - bcv) / bcv) * 100) : 0;
+  const up = rows.filter((r) => Number(r.change_pct || 0) > 0.004).length;
+  const down = rows.filter((r) => Number(r.change_pct || 0) < -0.004).length;
+  const flat = Math.max(0, rows.length - up - down);
+  const volBs = rows.reduce((a, r) => a + Number(r.volume_bs || 0), 0);
+
+  const elSub = document.getElementById('pbvc-pulse-sub');
+  const elIbc = document.getElementById('pbvc-pulse-ibc');
+  const elBcv = document.getElementById('pbvc-pulse-bcv');
+  const elPar = document.getElementById('pbvc-pulse-par');
+  const elGap = document.getElementById('pbvc-pulse-gap');
+  const elBr = document.getElementById('pbvc-pulse-breadth');
+  const elVol = document.getElementById('pbvc-pulse-vol');
+
+  if (elSub) elSub.textContent = rows.length > 0 ? `${rows.length} emisoras cargadas · Datos de referencia` : 'Cargando cierre y tasas...';
+  if (elIbc) elIbc.textContent = ibc > 0 ? fmtNum(ibc, 2) : '—';
+  if (elBcv) elBcv.textContent = bcv > 0 ? `Bs. ${fmtNum(bcv, 2)}` : '—';
+  if (elPar) elPar.textContent = par > 0 ? `Bs. ${fmtNum(par, 2)}` : '—';
+  if (elGap) elGap.textContent = (bcv > 0 && par > 0) ? `${fmtNum(gap, 1)}%` : '—';
+  if (elBr) elBr.innerHTML = rows.length > 0 ? `<span style="color:#10B981;">↑${up}</span> · <span style="color:#F43F5E;">↓${down}</span> · <span style="opacity:.75;">=${flat}</span>` : '—';
+  if (elVol) elVol.textContent = volBs > 0 ? `Bs. ${fmtNum(volBs, 0)}` : '—';
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-mover-tab]');
+  if (!btn) return;
+  const tab = btn.dataset.moverTab;
+  const colorMap = {
+    gainers: 'border-emerald-500/50 bg-emerald-500/15 text-[#10B981] font-bold',
+    losers: 'border-rose-500/50 bg-rose-500/15 text-rose-400 font-bold',
+    flat: 'border-slate-500 bg-slate-800 text-white font-bold',
+    volume: 'border-[#2563EB]/60 bg-[#2563EB]/20 text-[#60A5FA] font-bold'
+  };
+  document.querySelectorAll('[data-mover-tab]').forEach((b) => {
+    const active = b.dataset.moverTab === tab;
+    b.className = active
+      ? `rounded-lg border px-3 py-1.5 text-xs ${colorMap[tab] || ''}`
+      : 'rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-slate-500';
+  });
+  document.querySelectorAll('[data-mover-panel]').forEach((panel) => {
+    panel.classList.toggle('hidden', panel.dataset.moverPanel !== tab);
+  });
+});
 
 function renderSectorChart(data) {
   const listEl = document.getElementById('sector-breakdown-list');
@@ -5303,5 +5391,27 @@ if (!sbUser && !window._sbRecoveryToken) {
 <script src="pbvc-landing-calc.js"></script>
 <script src="bvc-quick-search.js"></script>
 <script src="./pbvc-calendar-push-toggle.js?v=20261222-2.0.0"></script>
+<script>
+(function () {
+  var KEY = 'pbvc_cal_collapsed_v1';
+  var btn = document.getElementById('btn-cal-collapse');
+  var body = document.getElementById('cal-collapsible-body');
+  var arrow = document.getElementById('cal-collapse-arrow');
+  if (!btn || !body) return;
+  function apply(collapsed) {
+    body.classList.toggle('hidden', collapsed);
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (arrow) arrow.textContent = collapsed ? '▸' : '▾';
+  }
+  var saved = false;
+  try { saved = localStorage.getItem(KEY) === '1'; } catch (_) {}
+  apply(saved);
+  btn.addEventListener('click', function () {
+    var next = !body.classList.contains('hidden');
+    apply(next);
+    try { localStorage.setItem(KEY, next ? '1' : '0'); } catch (_) {}
+  });
+})();
+</script>
 </body>
 </html>
