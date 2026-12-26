@@ -772,7 +772,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.8</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.9</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -782,6 +782,13 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.9</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Asistente IA Ceiba (v1.0.2):</strong> Nuevo chat flotante conectado a precios, puntas, SMA20, volumen y noticias reales de la BVC (3 consultas/día Gratis · 10/día PRO).</li>
+<li><strong>Páginas SEO para 40 emisoras:</strong> Directorio <code>/bvc/</code> completo y <code>sitemap.xml</code> de 44 URLs con nombres y sectores exactos del catálogo.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.8</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2445,7 +2452,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.8';
+var CURRENT_APP_VER = 'v1.8.9';
 
 var sbClient = true;
 var sbUser = null;
@@ -2965,7 +2972,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.8'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.9'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -2985,7 +2992,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.8'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.9'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -5424,5 +5431,6 @@ if (!sbUser && !window._sbRecoveryToken) {
   });
 })();
 </script>
+<script src="bvc-ai-agent.js?v=20261226-1.0.2"></script>
 </body>
 </html>
