@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOM (Domínguez &amp; Cía., S.A.) | Precio Hoy, Puntas Bid/Ask y SMA20 — BVC</title>
+  <meta name="description" content="Consulta el precio hoy de DOM (Domínguez &amp; Cía., S.A.) en la Bolsa de Valores de Caracas (BVC): puntas Bid/Ask, spread, promedio móvil SMA20 y equivalente en dólares BCV y Paralelo." />
+  <link rel="canonical" href="https://portafoliobvc.com/bvc/DOM/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_VE" />
+  <meta property="og:title" content="DOM — Domínguez &amp; Cía., S.A. | Portafolio BVC" />
+  <meta property="og:description" content="Cotización en vivo, Bid/Ask, spread y SMA20 de DOM en la Bolsa de Valores de Caracas." />
+  <meta property="og:url" content="https://portafoliobvc.com/bvc/DOM/" />
+  <meta property="og:image" content="https://portafoliobvc.com/logo.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "DOM — Domínguez &amp; Cía., S.A.",
+    "url": "https://portafoliobvc.com/bvc/DOM/",
+    "inLanguage": "es-VE",
+    "description": "Precio, puntas Bid/Ask, spread y SMA20 de DOM en la Bolsa de Valores de Caracas."
+  }
+  </script>
+  <link rel="stylesheet" href="../../styles-landing.css" />
+</head>
+<body class="pbvc-landing">
+  <header class="pbvc-nav">
+    <a href="../../" class="pbvc-brand">
+      <div class="pbvc-brand-title">PORTAFOLIO<span>.BVC</span><small class="pbvc-brand-sub">DOM · Manufactura</small></div>
+    </a>
+    <div class="pbvc-nav-actions">
+      <a href="../" class="pbvc-btn">Ver emisoras</a>
+      <a href="../../" class="pbvc-btn pbvc-btn-primary">Abrir terminal</a>
+    </div>
+  </header>
+
+  <main id="issuer-app" data-ticker="DOM" class="pbvc-section">
+    <div class="pbvc-section-inner">
+      <span class="pbvc-badge">Bolsa de Valores de Caracas · Manufactura</span>
+      <h1 style="margin-top:10px;">DOM — Domínguez &amp; Cía., S.A.</h1>
+      <p id="issuer-status" class="pbvc-section-sub">Cargando cotización en vivo...</p>
+
+      <div class="pbvc-card" style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <div>
+          <span style="display:block;font-size:11px;opacity:.72;text-transform:uppercase;">Precio de referencia</span>
+          <strong id="issuer-price" style="font-size:28px;">—</strong>
+          <strong id="issuer-chg" style="margin-left:10px;font-size:16px;">—</strong>
+        </div>
+        <div id="issuer-usd-par" style="font-size:13px;opacity:.85;">Paralelo / BCV</div>
+      </div>
+
+      <div class="pbvc-grid-3" style="margin-bottom:14px;">
+        <article class="pbvc-card">
+          <h3>Bid (Compra)</h3>
+          <p id="issuer-bid" style="font-size:16px;font-weight:700;color:#10B981;">—</p>
+        </article>
+        <article class="pbvc-card">
+          <h3>Ask (Venta)</h3>
+          <p id="issuer-ask" style="font-size:16px;font-weight:700;color:#F43F5E;">—</p>
+        </article>
+        <article class="pbvc-card">
+          <h3>Spread (Liquidez)</h3>
+          <p id="issuer-spread" style="font-size:16px;font-weight:700;">—</p>
+        </article>
+      </div>
+
+      <div class="pbvc-grid-3" style="margin-bottom:14px;">
+        <article class="pbvc-card">
+          <h3>SMA20</h3>
+          <p id="issuer-sma" style="font-size:16px;font-weight:700;color:#38BDF8;">—</p>
+          <small id="issuer-sma-diff" style="opacity:.75;">—</small>
+        </article>
+        <article class="pbvc-card">
+          <h3>Volumen Hoy (Bs.)</h3>
+          <p id="issuer-vol-bs" style="font-size:16px;font-weight:700;">—</p>
+        </article>
+        <article class="pbvc-card">
+          <h3>Títulos Transados</h3>
+          <p id="issuer-vol-sh" style="font-size:16px;font-weight:700;">—</p>
+        </article>
+      </div>
+
+      <article class="pbvc-card" style="margin-bottom:14px;">
+        <h3>Histórico reciente (20 sesiones vs. SMA20)</h3>
+        <div id="issuer-chart" style="margin-top:8px;">Cargando gráfica...</div>
+      </article>
+
+      <article class="pbvc-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <h3 style="margin:0 0 4px;">Sigue DOM en tu cartera en dólares reales</h3>
+          <p style="margin:0;opacity:.8;">Calcula ganancia neta tras comisiones, precio de salida sin perder y alertas automáticas (30 días PRO gratis, sin tarjeta).</p>
+        </div>
+        <a href="../../" class="pbvc-btn pbvc-btn-primary">Crear cuenta gratis</a>
+      </article>
+    </div>
+  </main>
+
+  <footer class="pbvc-landing pbvc-footer-3col">
+    <div class="pbvc-footer-inner">
+      <div class="pbvc-footer-legal">
+        <span><strong>PORTAFOLIO.BVC (by CORPINV)</strong> — Herramienta analítica independiente con fines informativos.</span>
+        <span>No constituye recomendación personalizada de inversión.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="../bvc-issuer-page.js"></script>
+</body>
+</html>
