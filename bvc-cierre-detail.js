@@ -1,12 +1,13 @@
 /*
 - Archivo: bvc-cierre-detail.js
-- Version: 2026-12-18 (v1.5.0)
-- Cambio clave: Consolida Símbolo + Título en una sola columna (9 cols), sincroniza el <thead>
-- y agrega exportación PNG dual funcional con respaldo Blob/dataURL.
+- Version: 2026-12-26 (v1.6.0)
+- Cambio clave: Agrega 4 filtros rápidos (Spread Sano, Bajo SMA20, Caídas >= 5%, Mayor Volumen)
+- sobre la pizarra BVC (aplica tanto en vista Compacta como Ampliada).
  */
 
 (function () {
   var cierreFavOnly = false;
+  var cierreQuickFilter = 'all'; // 'all' | 'spread_sano' | 'bajo_sma20' | 'caidas_5' | 'mayor_vol'
   var pizarraViewMode = 'compact'; // 'compact' (tarjetas) | 'expanded' (tabla completa)
   var stockDetailChart = null;
   var activeDetailTicker = null;
@@ -374,12 +375,36 @@
     }
 
     const q = (document.getElementById('cierre-search')?.value || '').toUpperCase().trim();
-    const rows = allRows.filter((r) => {
+    let rows = allRows.filter((r) => {
       if (cierreFavOnly && !favs.has(r.ticker)) return false;
+      if (cierreQuickFilter === 'spread_sano') {
+        const sp = typeof getSpreadInfo === 'function' ? getSpreadInfo(r.bid_price, r.ask_price) : null;
+        if (!sp || !/sano/i.test(String(sp.label || ''))) return false;
+      } else if (cierreQuickFilter === 'bajo_sma20') {
+        const smaInfo = getTickerSmaInfo(r.ticker, r.price_bs);
+        if (!(smaInfo.sma > 0 && r.price_bs > 0 && r.price_bs < smaInfo.sma)) return false;
+      } else if (cierreQuickFilter === 'caidas_5') {
+        if (!(Number(r.change_pct || 0) <= -5)) return false;
+      } else if (cierreQuickFilter === 'mayor_vol') {
+        if (!(Number(r.volume_bs || 0) > 0)) return false;
+      }
       if (!q) return true;
       const nm = ((typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[r.ticker]) || '').toUpperCase();
       return r.ticker.includes(q) || nm.includes(q);
     });
+    if (cierreQuickFilter === 'mayor_vol') {
+      rows = [...rows].sort((a, b) => Number(b.volume_bs || 0) - Number(a.volume_bs || 0));
+    } else if (cierreQuickFilter === 'caidas_5') {
+      rows = [...rows].sort((a, b) => Number(a.change_pct || 0) - Number(b.change_pct || 0));
+    } else if (cierreQuickFilter === 'bajo_sma20') {
+      rows = [...rows].sort((a, b) => {
+        const sa = getTickerSmaInfo(a.ticker, a.price_bs).sma || 0;
+        const sb = getTickerSmaInfo(b.ticker, b.price_bs).sma || 0;
+        const da = sa > 0 ? (a.price_bs - sa) / sa : 0;
+        const db = sb > 0 ? (b.price_bs - sb) / sb : 0;
+        return da - db;
+      });
+    }
 
     const favBtn = document.getElementById('btn-cierre-fav-filter');
     if (favBtn) favBtn.textContent = `★ Favoritos (${favs.size})`;
@@ -408,6 +433,33 @@
     if (totLbl) totLbl.textContent = `${rows.length} títulos`;
 
     const tableCard = document.getElementById('cierre-table-card');
+    if (tableCard) {
+      let chipsBar = document.getElementById('cierre-screener-chips');
+      const chipsDef = [
+        { key: 'all', label: 'Todos' },
+        { key: 'spread_sano', label: 'Spread Sano' },
+        { key: 'bajo_sma20', label: 'Bajo SMA20' },
+        { key: 'caidas_5', label: 'Caídas ≥ 5%' },
+        { key: 'mayor_vol', label: 'Mayor Volumen' }
+      ];
+      if (!chipsBar) {
+        chipsBar = document.createElement('div');
+        chipsBar.id = 'cierre-screener-chips';
+        chipsBar.className = 'flex flex-wrap items-center gap-1.5 pb-1';
+        const tableWrapRef = tableCard.querySelector('.overflow-x-auto');
+        const cardsRef = document.getElementById('cierre-mobile-cards');
+        const anchor = cardsRef || tableWrapRef;
+        if (anchor) tableCard.insertBefore(chipsBar, anchor);
+        else tableCard.appendChild(chipsBar);
+      }
+      chipsBar.innerHTML = chipsDef.map((c) => {
+        const active = cierreQuickFilter === c.key;
+        const cls = active
+          ? 'rounded-full border border-[#2563EB] bg-[#2563EB]/20 px-2.5 py-1 text-[11px] font-bold text-[#60A5FA]'
+          : 'rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:border-[#2563EB]/60';
+        return `<button type="button" data-cierre-chip="${c.key}" class="${cls}">${c.label}</button>`;
+      }).join('');
+    }
     let cardsGrid = document.getElementById('cierre-mobile-cards');
     if (tableCard && !cardsGrid) {
       cardsGrid = document.createElement('div');
@@ -506,6 +558,13 @@
     if (exportBtn) {
       e.preventDefault();
       exportCierrePngBothFormats();
+      return;
+    }
+    const chipBtn = e.target.closest('[data-cierre-chip]');
+    if (chipBtn) {
+      const next = chipBtn.dataset.cierreChip || 'all';
+      cierreQuickFilter = (cierreQuickFilter === next && next !== 'all') ? 'all' : next;
+      renderCierreBvc();
       return;
     }
     const modeBtn = e.target.closest('[data-pizarra-mode]');
