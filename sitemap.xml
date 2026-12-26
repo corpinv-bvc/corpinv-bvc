@@ -25,6 +25,42 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://portafoliobvc.com/bvc/ABC.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/ABC.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/ALZ.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/ARC.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/ARC.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/BNC/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://portafoliobvc.com/bvc/BPV/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
@@ -37,43 +73,43 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/BNC/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://portafoliobvc.com/bvc/BVL/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/RST/</loc>
+    <loc>https://portafoliobvc.com/bvc/CCP.B/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/RST.B/</loc>
+    <loc>https://portafoliobvc.com/bvc/CCR/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/MVZ.A/</loc>
+    <loc>https://portafoliobvc.com/bvc/CGQ/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/MVZ.B/</loc>
+    <loc>https://portafoliobvc.com/bvc/CIE/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/TDV.D/</loc>
+    <loc>https://portafoliobvc.com/bvc/CRM.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/DOM/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -91,7 +127,175 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/DOM/</loc>
+    <loc>https://portafoliobvc.com/bvc/FFV.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/FFV.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/FNC/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/FNV/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/GMC.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/GZL/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/ICP.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/IMP.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/IMP.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/IVC.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/IVC.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/MPA/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/MTC.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/MVZ.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/MVZ.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PCP.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PER/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PGR/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PIV.A/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PIV.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/PTN/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/RFM/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/RST/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/RST.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/SVS/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/TDV.D/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/TPG/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/VMV.B/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://portafoliobvc.com/bvc/VNA.B/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
