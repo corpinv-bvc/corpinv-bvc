@@ -633,8 +633,9 @@ Iniciar con Inversión Libre
 <div class="glass-card w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-center justify-between gap-2">
 <div>
-<h2 class="text-lg font-extrabold text-white">PORTAFOLIO.BVC · Acceso</h2>
-<p class="text-xs text-slate-400">Inicia sesión o crea tu cuenta gratis (30 días PRO incluidos)</p>
+<span class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#10B981]">✓ 30 días PRO gratis · Sin tarjeta</span>
+<h2 class="mt-1.5 text-lg font-extrabold text-white">PORTAFOLIO.BVC · Acceso</h2>
+<p class="text-xs text-slate-400">Accede a tu cartera en dólares reales y alertas en vivo.</p>
 </div>
 <button id="btn-close-auth" type="button" class="hidden rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white">
 <i data-lucide="x" class="h-5 w-5"></i>
@@ -688,6 +689,9 @@ Iniciar Sesión
 
 <!-- Form 2: Registrarse (Página separada dentro del modal) -->
 <form id="auth-signup-box" class="hidden space-y-3" onsubmit="return false;">
+<div class="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-200">
+🎁 Incluye <strong>30 días PRO sin tarjeta</strong>: alertas push, Multi-VS, autocompletado ilimitado y mapa de calor.
+</div>
 <div>
 <label class="block text-xs font-medium text-slate-300">Nombre de usuario</label>
 <input id="auth-signup-username" type="text" maxlength="40" autocomplete="name" placeholder="Ej. InversionistaBVC" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white focus:border-[#10B981] focus:outline-none" />
@@ -768,7 +772,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.7</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.8</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -778,6 +782,13 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.8</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Modal de acceso mejorado:</strong> Jerarquía más limpia destacando los <em>30 días PRO gratis sin tarjeta</em> en la pestaña de registro.</li>
+<li><strong>Sincronización SMA20 corregida:</strong> <code>bvc-cloud-sync.js</code> (v1.2.1) ahora actualiza siempre <code>sma20</code> e <code>history_20</code> aunque el último precio sea <code>null</code> en fines de semana o feriados.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.7</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -1096,7 +1107,7 @@ Enviar Ticket
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
 <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.7</button>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.8</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -2434,7 +2445,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.7';
+var CURRENT_APP_VER = 'v1.8.8';
 
 var sbClient = true;
 var sbUser = null;
@@ -2954,7 +2965,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.7'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.8'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -2974,7 +2985,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.7'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.8'
           })
         }).catch(() => {});
       } catch (e) {}
