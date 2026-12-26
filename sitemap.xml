@@ -31,19 +31,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/ABC.B/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://portafoliobvc.com/bvc/ALZ.B/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://portafoliobvc.com/bvc/ARC.A/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -92,12 +80,6 @@
   </url>
   <url>
     <loc>https://portafoliobvc.com/bvc/CGQ/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://portafoliobvc.com/bvc/CIE/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -223,19 +205,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://portafoliobvc.com/bvc/PER/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://portafoliobvc.com/bvc/PGR/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://portafoliobvc.com/bvc/PIV.A/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -248,12 +218,6 @@
   </url>
   <url>
     <loc>https://portafoliobvc.com/bvc/PTN/</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://portafoliobvc.com/bvc/RFM/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
