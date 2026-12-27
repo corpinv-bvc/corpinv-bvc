@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-cierre-detail.js
-- Version: 2026-12-26 (v1.6.0)
+- Version: 2026-12-26 (v1.6.1)
 - Cambio clave: Agrega 4 filtros rápidos (Spread Sano, Bajo SMA20, Caídas >= 5%, Mayor Volumen)
 - sobre la pizarra BVC (aplica tanto en vista Compacta como Ampliada).
  */
@@ -95,7 +95,11 @@
   async function captureCierreTableCanvas(mode) {
     const tableCard = document.getElementById('cierre-table-card');
     const sourceTable = tableCard?.querySelector('table');
-    if (!sourceTable || typeof html2canvas !== 'function') return null;
+    if (!sourceTable) return null;
+    if (typeof html2canvas !== 'function' && typeof window.pbvcEnsureHtml2Canvas === 'function') {
+      try { await window.pbvcEnsureHtml2Canvas(); } catch (_) {}
+    }
+    if (typeof html2canvas !== 'function') return null;
 
     const isLight = document.body?.classList?.contains('theme-light');
     const bg = isLight ? '#FFFFFF' : '#0F172A';
@@ -315,7 +319,10 @@
 
     syncCierreTableHeader();
 
-    const allRows = getNormalizedMarketRows();
+    const retiredSet = (typeof window !== 'undefined' && Array.isArray(window.BVC_RETIRED_TICKERS))
+      ? new Set(window.BVC_RETIRED_TICKERS.map((x) => String(x).toUpperCase().trim()))
+      : new Set(['ABC.B']);
+    const allRows = getNormalizedMarketRows().filter((r) => !retiredSet.has(String(r.ticker || '').toUpperCase().trim()));
     const favs = getFavSet();
     const bcv = Math.max(1, Number(state.macro?.bcv || 1));
     const par = Math.max(1, Number(state.macro?.parallel || 1));
