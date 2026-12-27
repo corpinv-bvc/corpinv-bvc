@@ -772,7 +772,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.12</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.13</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -782,6 +782,13 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.13</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Catálogo ampliado a 45 emisoras (Mercosur + BVC):</strong> Se agregan <code>ARC.A</code>, <code>PER</code>, <code>RFM</code>, <code>CIE</code> y <code>PIV.A</code> con nombres oficiales, sectores y logos vía <code>bvc-catalog-ext.js</code> (sin tocar los 40 logos existentes).</li>
+<li><strong>Limpieza de <code>ABC.B</code>:</strong> Retirada de alertas y pizarra activa tras su unificación en <code>ABC.A</code> el 16-12-2026 (tu historial queda intacto).</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.12</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2457,6 +2464,7 @@ Canjear Ticket PRO
 </div>
 
 <script src="bvc-catalog.js"></script>
+<script src="bvc-catalog-ext.js?v=20261226-1.0.0"></script>
 <script>
 var STORAGE_KEY = 'poli_bvc_shareable_v2';
 var SB_CFG_KEY = 'corpinv_bvc_sb_cfg';
@@ -2465,7 +2473,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.12';
+var CURRENT_APP_VER = 'v1.8.13';
 
 var sbClient = true;
 var sbUser = null;
@@ -2985,7 +2993,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.12'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.13'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3005,7 +3013,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.12'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.13'
           })
         }).catch(() => {});
       } catch (e) {}
