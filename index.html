@@ -775,7 +775,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.14</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.15</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -785,6 +785,12 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.15</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Filtro global de emisoras retiradas (<code>ABC.B</code>):</strong> Se excluye <code>ABC.B</code> de <strong>Resumen / Top 5 del Mercado BVC</strong>, alertas de oportunidad, cintillo, sectores y portada (sin tocar tu historial), además de limpiarse automáticamente si quedó en caché de <code>localStorage</code>.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.14</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2483,7 +2489,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.14';
+var CURRENT_APP_VER = 'v1.8.15';
 
 var sbClient = true;
 var sbUser = null;
@@ -2562,6 +2568,10 @@ function showConfirm(title, message, onConfirm) {
 <script src="bvc-cloud-sync.js"></script>
 <script>
 state = loadState();
+if (state && Array.isArray(state.marketPricesList)) {
+  const _ret = new Set((typeof window !== 'undefined' && Array.isArray(window.BVC_RETIRED_TICKERS)) ? window.BVC_RETIRED_TICKERS.map((x) => String(x).toUpperCase().trim()) : ['ABC.B']);
+  state.marketPricesList = state.marketPricesList.filter((r) => !_ret.has(String((r && r.ticker) || '').toUpperCase().trim()));
+}
 if (Array.isArray(state.trades) && state.trades.length > 0) {
   recomputeHoldingsFromTrades();
 }
@@ -3003,7 +3013,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.14'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.15'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3023,7 +3033,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.14'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.15'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3222,10 +3232,18 @@ function renderRebalanceThermometer(data) {
   }
 }
 
+function getActiveMarketRows() {
+  const base = typeof getNormalizedMarketRows === 'function' ? getNormalizedMarketRows() : [];
+  const retired = (typeof window !== 'undefined' && Array.isArray(window.BVC_RETIRED_TICKERS))
+    ? new Set(window.BVC_RETIRED_TICKERS.map((x) => String(x).toUpperCase().trim()))
+    : new Set(['ABC.B']);
+  return base.filter((r) => !retired.has(String((r && r.ticker) || '').toUpperCase().trim()));
+}
+
 function renderOpportunityAlerts(data) {
   const box = document.getElementById('opportunity-alerts-banner');
   if (!box) return;
-  const rows = getNormalizedMarketRows();
+  const rows = getActiveMarketRows();
   const myTickers = new Set((data?.rows || []).map((r) => r.ticker));
   const dips = rows.filter((r) => r.change_pct <= -5).sort((a, b) => a.change_pct - b.change_pct);
   if (dips.length === 0) {
@@ -3320,7 +3338,7 @@ function renderDividends() {
 function renderMarketTicker() {
   const track = document.getElementById('bvc-ticker-track');
   if (!track) return;
-  const rows = getNormalizedMarketRows();
+  const rows = getActiveMarketRows();
   if (rows.length === 0) return;
   const itemsHtml = rows.map((r) => {
     const chg = r.change_pct;
@@ -3333,7 +3351,7 @@ function renderMarketTicker() {
 }
 
 function renderMarketMovers() {
-  const rows = getNormalizedMarketRows();
+  const rows = getActiveMarketRows();
   const renderList = (elId, items, mode) => {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -3367,7 +3385,7 @@ function renderMarketMovers() {
 function renderLandingMarketPulse(preloadedRows) {
   const pulse = document.getElementById('pbvc-live-pulse');
   if (!pulse) return;
-  const rows = Array.isArray(preloadedRows) ? preloadedRows : (typeof getNormalizedMarketRows === 'function' ? getNormalizedMarketRows() : []);
+  const rows = Array.isArray(preloadedRows) ? preloadedRows : getActiveMarketRows();
   const bcv = Number(state?.macro?.bcv || 0);
   const par = Number(state?.macro?.parallel || 0);
   const ibc = Number(state?.macro?.ibc || 0);
@@ -3473,7 +3491,7 @@ function renderSectorChart(data) {
 function renderMarketSectorsChart() {
   const ctx = document.getElementById('chart-market-sectors');
   if (!ctx || typeof Chart === 'undefined') return;
-  const rows = getNormalizedMarketRows();
+  const rows = getActiveMarketRows();
   const secColors = (typeof SECTOR_COLORS !== 'undefined' && SECTOR_COLORS) ? SECTOR_COLORS : { Otros: '#94A3B8' };
   const tkSectors = (typeof TICKER_SECTORS !== 'undefined' && TICKER_SECTORS) ? TICKER_SECTORS : {};
   const secMap = {};
