@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-cloud-sync.js
-- Version: 2026-12-26 (v1.2.1)
+- Version: 2026-12-26 (v1.2.2)
 - Cambio clave: Actualiza siempre sma20 e history_20 desde Supabase aunque price_bs
 - venga null/0 (ej. fin de semana o feriado), sin pisar precios/puntas/volumen reales.
 - Mantiene carga de ultimo cierre (anon/authenticated) y corte SIM_RESET_EPOCH.
@@ -276,7 +276,11 @@
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
-            const liveOnly = data.filter((r) => r.ticker !== 'IBC' && num(r.price_bs, 0) > 0);
+            const retiredTickers = (typeof window !== 'undefined' && Array.isArray(window.BVC_RETIRED_TICKERS)) ? new Set(window.BVC_RETIRED_TICKERS.map((x) => String(x).toUpperCase().trim())) : new Set(['ABC.B']);
+            const liveOnly = data.filter((r) => {
+              const tk = String(r.ticker || '').toUpperCase().trim();
+              return tk !== 'IBC' && !retiredTickers.has(tk) && num(r.price_bs, 0) > 0;
+            });
             const prevList = Array.isArray(state.marketPricesList) ? state.marketPricesList : [];
             state.marketPricesList = mergeMarketPricesWithCatalog(liveOnly, prevList);
 
