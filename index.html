@@ -389,6 +389,42 @@ body:not(.theme-light) .text-\[\#10B981\] { color: #34D399 !important; }
 body:not(.theme-light) .text-rose-400 { color: #FB7185 !important; }
 body.theme-light .text-\[\#10B981\] { color: #059669 !important; }
 body.theme-light .text-rose-400 { color: #E11D48 !important; }
+/* ===== FIX HEADER MÓVIL (sin recorte de botones en 360px+) ===== */
+@media (max-width: 640px) {
+  #public-landing-header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  #public-landing-header .pbvc-brand {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  #public-landing-header .pbvc-brand-title {
+    font-size: 14px !important;
+    white-space: nowrap !important;
+  }
+  #public-landing-header .pbvc-brand-sub {
+    display: none !important;
+  }
+  #public-landing-header .pbvc-nav-actions {
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  #public-landing-header .pbvc-nav-actions a[href*="t.me/portafolio_bvc"] {
+    display: none !important;
+  }
+  #public-landing-header .pbvc-btn {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+  #public-landing-header .pbvc-btn-icon {
+    padding: 7px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
 </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -476,6 +512,10 @@ body.theme-light .text-rose-400 { color: #E11D48 !important; }
         <a href="https://t.me/portafolio_bvc" target="_blank" rel="noopener noreferrer" class="pbvc-btn" style="display:inline-flex;align-items:center;gap:7px;border-color:rgba(34,158,217,0.55);color:#38BDF8;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.3 7.4L15.1 17.6C14.9 18.4 14.5 18.6 13.8 18.2L10.3 15.6L8.6 17.2C8.4 17.4 8.2 17.6 7.9 17.6L8.1 14L14.6 8.1C14.9 7.9 14.5 7.7 14.1 8L6.1 13L2.6 11.9C1.8 11.7 1.8 11.1 2.8 10.7L16.3 5.5C17 5.3 17.5 5.7 17.3 7.4Z" fill="#FFFFFF"/></svg>
           <span>Canal de Telegram</span>
+        </a>
+        <a href="https://www.tiktok.com/@portafolio.bvc" target="_blank" rel="noopener noreferrer" class="pbvc-btn" style="display:inline-flex;align-items:center;gap:7px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+          <span>TikTok @portafolio.bvc</span>
         </a>
       </div>
       <p class="pbvc-hero-note">
@@ -825,6 +865,7 @@ body.theme-light .text-rose-400 { color: #E11D48 !important; }
         <h4>Proyecto y Legal</h4>
         <ul>
           <li><a href="https://t.me/portafolio_bvc" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.3 7.4L15.1 17.6C14.9 18.4 14.5 18.6 13.8 18.2L10.3 15.6L8.6 17.2C8.4 17.4 8.2 17.6 7.9 17.6L8.1 14L14.6 8.1C14.9 7.9 14.5 7.7 14.1 8L6.1 13L2.6 11.9C1.8 11.7 1.8 11.1 2.8 10.7L16.3 5.5C17 5.3 17.5 5.7 17.3 7.4Z" fill="#FFFFFF"/></svg><span>Telegram (@portafolio_bvc)</span></a></li>
+          <li><a href="https://www.tiktok.com/@portafolio.bvc" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg><span>TikTok (@portafolio.bvc)</span></a></li>
           <li><a href="mailto:soporte@portafoliobvc.com">soporte@portafoliobvc.com</a></li>
           <li><a href="./metodologia/">Metodología</a></li>
           <li><a href="./privacidad/">Privacidad</a></li>
@@ -1073,7 +1114,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.1</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.2</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -1083,6 +1124,14 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">🛠️ Nuevo en v1.9.2</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Cierre de sesión limpio en móvil:</strong> Se corrige la cortina oscura (<code>#sidebar-backdrop</code>) que quedaba abierta tras cerrar sesión.</li>
+<li><strong>Header móvil sin cortes:</strong> Los botones <em>Entrar</em> y <em>Crear cuenta</em> ahora encajan completos en pantallas pequeñas.</li>
+<li><strong>TikTok oficial añadido:</strong> Acceso directo a <code>@portafolio.bvc</code> junto al canal de Telegram en portada, Noticias y pie de página.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-amber-400">🎨 Nuevo en v1.9.1 · Paleta ALMAR exacta (Vista Previa)</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2603,6 +2652,10 @@ Actualizar Noticias
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.3 7.4L15.1 17.6C14.9 18.4 14.5 18.6 13.8 18.2L10.3 15.6L8.6 17.2C8.4 17.4 8.2 17.6 7.9 17.6L8.1 14L14.6 8.1C14.9 7.9 14.5 7.7 14.1 8L6.1 13L2.6 11.9C1.8 11.7 1.8 11.1 2.8 10.7L16.3 5.5C17 5.3 17.5 5.7 17.3 7.4Z" fill="#FFFFFF"/></svg>
 <span>Unirme al canal de Telegram</span>
 </a>
+<a href="https://www.tiktok.com/@portafolio.bvc" target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-2 text-xs font-bold text-slate-200 hover:border-amber-400/60 transition">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+<span>Seguir en TikTok (@portafolio.bvc)</span>
+</a>
 </div>
 
 </div>
@@ -2725,10 +2778,14 @@ Actualizar Noticias
 
 <footer class="mt-10 border-t border-slate-800/70 pt-4 pb-2 text-center text-[11px] leading-relaxed text-slate-500">
 <p><strong class="text-slate-400">Portafolio BVC (by CORPINV)</strong> — Plataforma independiente para la gestión de portafolio y control de acciones de la Bolsa de Valores de Caracas (BVC) en dólares reales (BCV y Paralelo), puntas Bid/Ask en vivo, dividendos y promedio móvil SMA20.</p>
-<div class="mt-2 flex items-center justify-center">
+<div class="mt-2 flex flex-wrap items-center justify-center gap-2">
 <a href="https://t.me/portafolio_bvc" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-[11px] font-bold text-sky-400 hover:bg-sky-500/20 transition">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M17.3 7.4L15.1 17.6C14.9 18.4 14.5 18.6 13.8 18.2L10.3 15.6L8.6 17.2C8.4 17.4 8.2 17.6 7.9 17.6L8.1 14L14.6 8.1C14.9 7.9 14.5 7.7 14.1 8L6.1 13L2.6 11.9C1.8 11.7 1.8 11.1 2.8 10.7L16.3 5.5C17 5.3 17.5 5.7 17.3 7.4Z" fill="#FFFFFF"/></svg>
 <span>Únete al canal de Telegram (@portafolio_bvc)</span>
+</a>
+<a href="https://www.tiktok.com/@portafolio.bvc" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-[11px] font-bold text-slate-300 hover:border-amber-400/60 transition">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex-shrink:0"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+<span>TikTok (@portafolio.bvc)</span>
 </a>
 </div>
 <p class="mt-1.5 text-[10px] text-slate-600">Herramienta informativa independiente · Sin afiliación oficial ni patrocinio de la Bolsa de Valores de Caracas.</p>
@@ -2865,7 +2922,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.9.1';
+var CURRENT_APP_VER = 'v1.9.2';
 
 var sbClient = true;
 var sbUser = null;
@@ -3107,6 +3164,7 @@ function syncAuthLandingVisibility() {
   const isLoggedIn = Boolean(sbUser);
   const wasHidden = shell ? shell.classList.contains('hidden') : false;
   if (landing) landing.classList.toggle('hidden', isLoggedIn);
+  if (!isLoggedIn) document.getElementById('sidebar-backdrop')?.classList.add('hidden');
   if (shell) {
     shell.classList.toggle('hidden', !isLoggedIn);
     shell.classList.toggle('flex', isLoggedIn);
@@ -3424,7 +3482,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.1'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.2'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3444,7 +3502,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.1'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.2'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3490,8 +3548,12 @@ document.addEventListener('click', async (e) => {
       if (typeof saveState === 'function') saveState();
     }
     try { localStorage.removeItem(SB_SESSION_KEY); } catch (err) {}
-    const authModal = document.getElementById('auth-modal');
-    if (authModal) { authModal.classList.add('hidden'); authModal.classList.remove('flex'); }
+    if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
+    document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    ['auth-modal', 'confirm-modal', 'mode-modal', 'sync-modal', 'changelog-modal', 'stock-detail-modal', 'ticket-modal', 'pro-modal'].forEach((mid) => {
+      const mel = document.getElementById(mid);
+      if (mel) { mel.classList.add('hidden'); mel.classList.remove('flex'); }
+    });
     updateAuthUI();
     if (typeof showToast === 'function') showToast('Sesión cerrada.');
     return;
