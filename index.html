@@ -38,7 +38,7 @@
 "inLanguage": "es-VE",
 "description": "Terminal de análisis y gestión de portafolio para la Bolsa de Valores de Caracas (BVC)."
 }</script>
-<meta name="theme-color" content="#0F172A" />
+<meta name="theme-color" content="#0E1F38" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
@@ -150,6 +150,245 @@ body.theme-light .xmas-santa-bar{background:linear-gradient(90deg,#FFF7ED 0%,#FE
 body.theme-light .xmas-banner-pill{background:linear-gradient(90deg,#B91C1C,#DC2626);color:#FFFFFF;border-color:#F59E0B;}
 body.theme-light .xmas-close-btn{background:rgba(255,255,255,.9);color:#334155;border-color:#CBD5E1;}
 @media (prefers-reduced-motion:reduce){.xmas-santa-runner{animation:none;transform:none;padding-left:12px;}}
+</style>
+<style id="pbvc-navy-gold-theme">
+:root {
+  --navy: #172D4D;
+  --navy-deep: #0E1F38;
+  --navy-card: #1B3458;
+  --ivory: #F4F1EA;
+  --ivory-card: #FFFFFF;
+  --ivory-soft: #F7F5EF;
+  --gold: #B58A45;
+  --gold-hover: #C99C54;
+  --gold-soft: rgba(181, 138, 69, 0.16);
+}
+
+/* ===== MODO OSCURO: EXACTO AL PREVIEW (60% #0E1F38 · 30% #172D4D/#1B3458 · 10% #B58A45) ===== */
+body:not(.theme-light) {
+  --bg: #0E1F38;
+  --bg-elev: #172D4D;
+  --card: #1B3458;
+  --card-border: rgba(244, 241, 234, 0.12);
+  --text: #F4F1EA;
+  --muted: #B6C2D1;
+  --subtle-bg: rgba(14, 31, 56, 0.55);
+  --btn-ghost-bg: rgba(244, 241, 234, 0.08);
+  --gold-text: #E2BE7E;
+  --green-text: #34D399;
+  --red-text: #FB7185;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+body:not(.theme-light) #public-landing-header,
+body:not(.theme-light) header.sticky,
+body:not(.theme-light) aside#app-sidebar {
+  background: var(--bg-elev) !important;
+  border-color: var(--card-border) !important;
+}
+
+body:not(.theme-light) .bvc-ticker-wrap {
+  background: var(--bg-elev) !important;
+  border-bottom: 1px solid var(--card-border) !important;
+}
+
+body:not(.theme-light) .glass-card,
+body:not(.theme-light) .pbvc-preview,
+body:not(.theme-light) .pbvc-card,
+body:not(.theme-light) #goal-sim-card,
+body:not(.theme-light) #cierre-table-card,
+body:not(.theme-light) #cierre-heatmap-card {
+  background: var(--card) !important;
+  border: 1px solid var(--card-border) !important;
+  box-shadow: 0 8px 24px rgba(8, 18, 34, 0.18) !important;
+}
+
+body:not(.theme-light) .bg-slate-900,
+body:not(.theme-light) .bg-slate-900\/70,
+body:not(.theme-light) .bg-slate-900\/75,
+body:not(.theme-light) .bg-slate-900\/60,
+body:not(.theme-light) .bg-slate-900\/50,
+body:not(.theme-light) .bg-slate-950,
+body:not(.theme-light) .bg-slate-950\/70,
+body:not(.theme-light) .bg-\[\#0B1120\],
+body:not(.theme-light) .bg-\[\#0F172A\],
+body:not(.theme-light) .bg-\[\#1E293B\] {
+  background: var(--subtle-bg) !important;
+  border-color: var(--card-border) !important;
+}
+
+body:not(.theme-light) .text-white {
+  color: var(--text) !important;
+}
+body:not(.theme-light) .text-slate-400,
+body:not(.theme-light) .text-slate-500 {
+  color: var(--muted) !important;
+}
+
+body:not(.theme-light) .pbvc-brand-title span,
+body:not(.theme-light) .pbvc-hero h1 .hl {
+  color: var(--gold-text) !important;
+}
+
+body:not(.theme-light) .pbvc-btn:not(.pbvc-btn-primary) {
+  background: var(--btn-ghost-bg) !important;
+  color: var(--text) !important;
+  border-color: var(--card-border) !important;
+}
+
+body:not(.theme-light) .pbvc-badge,
+body:not(.theme-light) .pbvc-pill,
+body:not(.theme-light) #badge-gap {
+  background: var(--gold-soft) !important;
+  color: var(--gold-text) !important;
+  border: 1px solid rgba(181, 138, 69, 0.40) !important;
+  box-shadow: none !important;
+}
+
+body:not(.theme-light) .pbvc-btn-primary,
+body:not(.theme-light) .tab-btn.active,
+body:not(.theme-light) .bg-\[\#2563EB\],
+body:not(.theme-light) #stock-detail-modal .sd-tab-btn.is-active {
+  background: var(--gold) !important;
+  color: #0E1F38 !important;
+  border: 0 !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+body:not(.theme-light) .pbvc-btn-primary:hover,
+body:not(.theme-light) .bg-\[\#2563EB\]:hover {
+  background: var(--gold-hover) !important;
+}
+
+body:not(.theme-light) .pbvc-footer-3col {
+  background: var(--bg-elev) !important;
+  border-top: 1px solid var(--card-border) !important;
+}
+
+/* ===== MODO CLARO: EXACTO AL PREVIEW (60% #F4F1EA · 30% #FFFFFF/#F7F5EF · 10% #B58A45) ===== */
+body.theme-light {
+  --bg: #F4F1EA;
+  --bg-elev: #FFFFFF;
+  --card: #FFFFFF;
+  --card-border: rgba(23, 45, 77, 0.12);
+  --text: #172D4D;
+  --muted: #51627A;
+  --subtle-bg: #F7F5EF;
+  --btn-ghost-bg: rgba(23, 45, 77, 0.06);
+  --gold-text: #8F682B;
+  --green-text: #059669;
+  --red-text: #E11D48;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+body.theme-light #public-landing-header,
+body.theme-light header.sticky,
+body.theme-light aside#app-sidebar {
+  background: rgba(244, 241, 234, 0.94) !important;
+  border-color: var(--card-border) !important;
+  color: var(--text) !important;
+}
+
+body.theme-light .bvc-ticker-wrap {
+  background: var(--bg-elev) !important;
+  border-bottom: 1px solid var(--card-border) !important;
+  color: var(--text) !important;
+}
+
+body.theme-light .glass-card,
+body.theme-light .pbvc-preview,
+body.theme-light .pbvc-card,
+body.theme-light #goal-sim-card,
+body.theme-light #cierre-table-card,
+body.theme-light #cierre-heatmap-card {
+  background: var(--card) !important;
+  border: 1px solid var(--card-border) !important;
+  color: var(--text) !important;
+  box-shadow: 0 8px 24px rgba(8, 18, 34, 0.06) !important;
+}
+
+body.theme-light #cierre-mobile-cards > div,
+body.theme-light #goal-verdict-box,
+body.theme-light .bg-slate-900,
+body.theme-light .bg-slate-900\/70,
+body.theme-light .bg-slate-900\/75,
+body.theme-light .bg-slate-900\/60,
+body.theme-light .bg-slate-900\/50,
+body.theme-light .bg-slate-950,
+body.theme-light .bg-slate-950\/70,
+body.theme-light .bg-\[\#1E293B\] {
+  background: var(--subtle-bg) !important;
+  border-color: var(--card-border) !important;
+  color: var(--text) !important;
+}
+
+body.theme-light .text-white {
+  color: var(--text) !important;
+}
+body.theme-light .text-slate-400,
+body.theme-light .text-slate-500 {
+  color: var(--muted) !important;
+}
+
+body.theme-light .pbvc-brand-title span,
+body.theme-light .pbvc-hero h1 .hl {
+  color: var(--gold-text) !important;
+}
+
+body.theme-light .pbvc-btn:not(.pbvc-btn-primary) {
+  background: var(--btn-ghost-bg) !important;
+  color: var(--text) !important;
+  border-color: var(--card-border) !important;
+}
+
+body.theme-light .pbvc-badge,
+body.theme-light .pbvc-pill,
+body.theme-light #badge-gap {
+  background: var(--gold-soft) !important;
+  color: var(--gold-text) !important;
+  border: 1px solid rgba(181, 138, 69, 0.40) !important;
+  box-shadow: none !important;
+}
+
+/* Botón principal Antique Gold (#B58A45) con texto oscuro (#172D4D) — máxima legibilidad móvil */
+body.theme-light .pbvc-btn-primary,
+body.theme-light .tab-btn.active,
+body.theme-light .bg-\[\#2563EB\],
+body.theme-light #stock-detail-modal .sd-tab-btn.is-active {
+  background: var(--gold) !important;
+  color: #172D4D !important;
+  border: 0 !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+body.theme-light .pbvc-btn-primary:hover,
+body.theme-light .bg-\[\#2563EB\]:hover {
+  background: var(--gold-hover) !important;
+}
+
+body.theme-light .pbvc-btn-primary span,
+body.theme-light .tab-btn.active span {
+  color: #172D4D !important;
+}
+
+body.theme-light .bg-\[\#229ED9\],
+body.theme-light .bg-\[\#229ED9\] span {
+  color: #FFFFFF !important;
+}
+
+body.theme-light .pbvc-footer-3col {
+  background: var(--bg-elev) !important;
+  border-top: 1px solid var(--card-border) !important;
+  color: var(--text) !important;
+}
+
+/* Colores de mercado limpios y consistentes */
+body:not(.theme-light) .text-\[\#10B981\] { color: #34D399 !important; }
+body:not(.theme-light) .text-rose-400 { color: #FB7185 !important; }
+body.theme-light .text-\[\#10B981\] { color: #059669 !important; }
+body.theme-light .text-rose-400 { color: #E11D48 !important; }
 </style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -834,7 +1073,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.18</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.1</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -844,6 +1083,12 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-amber-400">🎨 Nuevo en v1.9.1 · Paleta ALMAR exacta (Vista Previa)</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Nueva identidad Deep Navy + Soft Ivory + Antique Gold:</strong> Rediseño completo en portada y terminal (modo oscuro en Azul Marino profundo con acentos Dorado Antiguo, y modo claro en Marfil Suave <code>#F4F1EA</code> con tarjetas blancas y tipografía Deep Navy <code>#172D4D</code>), manteniendo verde y rojo exclusivos para variaciones de mercado.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✈️ Nuevo en v1.8.18</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2620,7 +2865,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.18';
+var CURRENT_APP_VER = 'v1.9.1';
 
 var sbClient = true;
 var sbUser = null;
@@ -3179,7 +3424,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.18'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.1'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3199,7 +3444,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.18'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.1'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -5647,7 +5892,7 @@ if (!sbUser && !window._sbRecoveryToken) {
   var h2cPromise = null;
   var TERMINAL_SCRIPTS = [
     'bvc-sim-vs.js',
-    'bvc-cierre-detail.js',
+    'bvc-cierre-detail.js?v=20261227-2.0.0',
     'bvc-breakeven-alerts.js',
     'bvc-goal-simulator.js',
     'bvc-quick-search.js',
