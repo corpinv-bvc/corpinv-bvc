@@ -1,6 +1,6 @@
 /*
  * Archivo: bvc-quick-search.js
- * Version: 2026-12-28 (v1.1.0)
+ * Version: 2026-12-28 (v1.1.1)
  * Cambio clave:
  * - Expone window.openQuickSearchModal() / window.closeQuickSearchModal().
  * - Agrega botón visible de lupa (🔍) en el encabezado de la terminal (móvil y PC, con dark + theme-light).
@@ -158,8 +158,7 @@
     btn.innerHTML = LENS_SVG + '<span class="hidden xl:inline text-[10px] opacity-75">Ctrl K</span>';
     btn.addEventListener('click', openModal);
 
-    if (anchor) container.insertBefore(btn, anchor);
-    else container.appendChild(btn);
+    container.appendChild(btn);
   }
 
   document.addEventListener('keydown', function (e) {
