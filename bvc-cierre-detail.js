@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-cierre-detail.js
-- Version: 2026-12-27 (v2.0.0)
+- Version: 2026-12-28 (v2.1.0)
 - Cambio clave: Ficha técnica institucional completa en el modal de detalle de acción (#stock-detail-modal)
 - con pestañas (Resumen y Rango | Indicadores | Lectura y Ficha), motor técnico 100% client-side
 - (RSI 14, MACD, SMA 5/10/20, Bollinger 20/2σ, Estocástico, Williams %R, CCI, Confluencia y Lectura de Conjunto),
@@ -1449,7 +1449,9 @@
     var q = (searchEl && searchEl.value ? searchEl.value : '').toUpperCase().trim();
     var rows = allRows.filter(function (r) {
       if (cierreFavOnly && !favs.has(r.ticker)) return false;
-      if (cierreQuickFilter === 'spread_sano') {
+      if (cierreQuickFilter === 'operadas_hoy') {
+        if (!(Number(r.volume_shares || 0) > 0 || Number(r.volume_bs || 0) > 0 || Math.abs(Number(r.change_pct || 0)) > 0.004)) return false;
+      } else if (cierreQuickFilter === 'spread_sano') {
         var sp = typeof getSpreadInfo === 'function' ? getSpreadInfo(r.bid_price, r.ask_price) : null;
         if (!sp || !/sano/i.test(String(sp.label || ''))) return false;
       } else if (cierreQuickFilter === 'bajo_sma20') {
@@ -1464,7 +1466,7 @@
       var nm = ((typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[r.ticker]) || '').toUpperCase();
       return r.ticker.includes(q) || nm.includes(q);
     });
-    if (cierreQuickFilter === 'mayor_vol') {
+    if (cierreQuickFilter === 'mayor_vol' || cierreQuickFilter === 'operadas_hoy') {
       rows = rows.slice().sort(function (a, b) { return Number(b.volume_bs || 0) - Number(a.volume_bs || 0); });
     } else if (cierreQuickFilter === 'caidas_5') {
       rows = rows.slice().sort(function (a, b) { return Number(a.change_pct || 0) - Number(b.change_pct || 0); });
@@ -1509,6 +1511,7 @@
       var chipsBar = document.getElementById('cierre-screener-chips');
       var chipsDef = [
         { key: 'all', label: 'Todos' },
+        { key: 'operadas_hoy', label: 'Operadas hoy' },
         { key: 'spread_sano', label: 'Spread Sano' },
         { key: 'bajo_sma20', label: 'Bajo SMA20' },
         { key: 'caidas_5', label: 'Caídas ≥ 5%' },
