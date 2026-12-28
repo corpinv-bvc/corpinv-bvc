@@ -131,6 +131,26 @@ body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
 }
 </style>
 
+<style id="pbvc-xmas-santa-styles">
+.xmas-santa-bar{position:relative;overflow:hidden;height:36px;display:flex;align-items:center;background:linear-gradient(90deg,#160C18 0%,#2A0E1B 30%,#111C33 70%,#160C18 100%);border-bottom:1px solid rgba(245,158,11,0.32);user-select:none;}
+.xmas-santa-bar::before{content:'';position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 8% 35%,rgba(255,255,255,.55),transparent),radial-gradient(1.5px 1.5px at 26% 70%,rgba(253,224,71,.45),transparent),radial-gradient(1.5px 1.5px at 48% 25%,rgba(255,255,255,.5),transparent),radial-gradient(1.5px 1.5px at 72% 65%,rgba(253,224,71,.4),transparent),radial-gradient(1.5px 1.5px at 90% 30%,rgba(255,255,255,.55),transparent);pointer-events:none;opacity:.85;}
+.xmas-santa-runner{display:inline-flex;align-items:center;gap:0;white-space:nowrap;will-change:transform;animation:pbvcSantaGlide 24s linear infinite;}
+.xmas-santa-bar:hover .xmas-santa-runner{animation-play-state:paused;}
+@keyframes pbvcSantaGlide{
+  0%{transform:translate3d(100vw,0,0);}
+  100%{transform:translate3d(-115%,0,0);}
+}
+.xmas-sleigh-svg{height:28px;width:auto;flex-shrink:0;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45));}
+.xmas-rope{width:22px;height:2px;background:linear-gradient(90deg,#F59E0B,#FDE047);flex-shrink:0;box-shadow:0 0 6px rgba(251,191,36,.6);}
+.xmas-banner-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;background:linear-gradient(90deg,#B91C1C,#991B1B);border:1px solid rgba(251,191,36,0.75);color:#FEF3C7;font-size:11.5px;font-weight:800;letter-spacing:.01em;box-shadow:0 2px 10px rgba(185,28,28,0.45);}
+.xmas-banner-pill strong{color:#FDE047;}
+.xmas-close-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:5;width:22px;height:22px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(15,23,42,.78);color:#E2E8F0;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.xmas-close-btn:hover{background:#B91C1C;color:#FFFFFF;}
+body.theme-light .xmas-santa-bar{background:linear-gradient(90deg,#FFF7ED 0%,#FEF2F2 50%,#FFF7ED 100%);border-bottom:1px solid rgba(185,28,28,0.22);}
+body.theme-light .xmas-banner-pill{background:linear-gradient(90deg,#B91C1C,#DC2626);color:#FFFFFF;border-color:#F59E0B;}
+body.theme-light .xmas-close-btn{background:rgba(255,255,255,.9);color:#334155;border-color:#CBD5E1;}
+@media (prefers-reduced-motion:reduce){.xmas-santa-runner{animation:none;transform:none;padding-left:12px;}}
+</style>
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
@@ -161,6 +181,37 @@ body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
     <button type="button" class="pbvc-btn pbvc-btn-primary" onclick="window.openAuthModal?.('signup')">Crear cuenta</button>
   </div>
 </header>
+<!-- Banner Navideño Santa Claus (auto-expira 01/01/2027) -->
+<div id="xmas-santa-bar-landing" class="xmas-santa-bar pbvc-landing" role="region" aria-label="Promoción navideña PORTAFOLIO.BVC">
+  <div class="xmas-santa-runner">
+    <svg class="xmas-sleigh-svg" viewBox="0 0 118 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- Reno líder (mirando a la izquierda) -->
+  <circle cx="8" cy="14" r="2.2" fill="#EF4444"/>
+  <ellipse cx="14" cy="15" rx="5.5" ry="3.4" fill="#92400E"/>
+  <ellipse cx="23" cy="19" rx="7.5" ry="4.5" fill="#B45309"/>
+  <path d="M13 11L11 6M13 11L15 7M16 11L18 6" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M18 23L16 30M21 23L22 30M26 23L28 30M29 22L32 29" stroke="#78350F" stroke-width="1.7" stroke-linecap="round"/>
+  <!-- Riendas doradas -->
+  <path d="M29 17C38 19 46 20 55 18" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="2 1.5"/>
+  <!-- Trineo rojo y patín dorado -->
+  <path d="M52 28C56 31 86 31 94 27C98 25 100 22 97 20" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M56 17H92C95 17 97 20 95 24C93 27 88 28 82 28H62C57 28 54 24 56 17Z" fill="#DC2626" stroke="#FDE047" stroke-width="1.2"/>
+  <!-- Bolsa de regalos -->
+  <circle cx="86" cy="14" r="6" fill="#15803D"/>
+  <path d="M83 10L89 10" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Santa Claus -->
+  <circle cx="71" cy="13" r="5.5" fill="#DC2626"/>
+  <circle cx="70" cy="9" r="3.6" fill="#FDE68A"/>
+  <path d="M66.5 10.5C67 14 72.5 14 73.5 10.5Z" fill="#FFFFFF"/>
+  <path d="M66.5 7.5C68 3 74 3.5 76.5 7.5Z" fill="#DC2626"/>
+  <circle cx="77" cy="7.5" r="1.5" fill="#FFFFFF"/>
+  <rect x="66.2" y="7" width="7.8" height="1.6" rx="0.8" fill="#FFFFFF"/>
+</svg>
+    <span class="xmas-rope" aria-hidden="true"></span>
+    <span class="xmas-banner-pill">🎄 ¡Feliz Navidad! Regístrate hasta el <strong>31/12/2026</strong> y disfruta <strong>PRO gratis hasta el 15 de febrero</strong> 🎁</span>
+  </div>
+  <button type="button" class="xmas-close-btn" data-close-xmas-bar="1" title="Ocultar aviso navideño" aria-label="Ocultar aviso navideño">×</button>
+</div>
 
 <section id="public-landing-hero" class="pbvc-landing" aria-label="Presentación de PORTAFOLIO.BVC">
   <div class="pbvc-hero">
@@ -775,7 +826,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.15</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.8.17</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -785,6 +836,18 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">🎄 Nuevo en v1.8.17</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Promo Navidad (Santa Claus bajo el cintillo):</strong> Trineo animado de Santa Claus con mensaje festivo (se oculta automáticamente el 01/01/2027) y activación automática de <strong>versión PRO hasta el 15/02/2027</strong> para todos los usuarios registrados hasta el 31/12/2026.</li>
+</ul>
+</div>
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.16</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Ficha técnica institucional por acción (<code>bvc-cierre-detail.js v2.0.0</code>):</strong> Al tocar cualquier acción en <strong>Mercado Vivo y Cierre</strong> ahora verás 3 pestañas (<strong>Resumen y Rango</strong>, <strong>Indicadores</strong> y <strong>Lectura y Ficha</strong>) con badge global (<code>ALCISTA</code>/<code>BAJISTA</code>/<code>NEUTRAL</code>), rango del período, histórico real con SMA20 y Bandas de Bollinger, mini-gráficos de <strong>RSI (14)</strong> y <strong>MACD</strong>, tabla completa de indicadores (SMA 5/10/20, Bollinger %B/Ancho, Estocástico, Williams %R, CCI y Confluencia), libro de órdenes visual Bid/Ask y lectura automática de conjunto.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.8.15</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -925,7 +988,7 @@ Cerrar Sesión
 
 <!-- Stock Detail Modal (Subpágina de Acción en Vivo) -->
 <div id="stock-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-3 sm:p-4 backdrop-blur-sm overflow-y-auto">
-<div class="glass-card w-full max-w-2xl rounded-2xl border-[#2563EB]/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+<div class="glass-card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border-[#2563EB]/40 p-4 sm:p-6 shadow-2xl space-y-3.5 my-auto">
 <div class="flex items-start justify-between gap-3">
 <div class="flex items-center gap-3 min-w-0">
 <div id="sd-logo" class="shrink-0"></div>
@@ -1352,6 +1415,37 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <div id="bvc-ticker-track" class="bvc-ticker-track items-center gap-6 px-4 text-[11px] font-semibold text-slate-300">
 <span class="text-[#60A5FA] font-bold">BVC EN VIVO · Cargando cotizaciones...</span>
 </div>
+</div>
+<!-- Banner Navideño Santa Claus (auto-expira 01/01/2027) -->
+<div id="xmas-santa-bar-app" class="xmas-santa-bar" role="region" aria-label="Promoción navideña PORTAFOLIO.BVC">
+  <div class="xmas-santa-runner">
+    <svg class="xmas-sleigh-svg" viewBox="0 0 118 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- Reno líder (mirando a la izquierda) -->
+  <circle cx="8" cy="14" r="2.2" fill="#EF4444"/>
+  <ellipse cx="14" cy="15" rx="5.5" ry="3.4" fill="#92400E"/>
+  <ellipse cx="23" cy="19" rx="7.5" ry="4.5" fill="#B45309"/>
+  <path d="M13 11L11 6M13 11L15 7M16 11L18 6" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M18 23L16 30M21 23L22 30M26 23L28 30M29 22L32 29" stroke="#78350F" stroke-width="1.7" stroke-linecap="round"/>
+  <!-- Riendas doradas -->
+  <path d="M29 17C38 19 46 20 55 18" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="2 1.5"/>
+  <!-- Trineo rojo y patín dorado -->
+  <path d="M52 28C56 31 86 31 94 27C98 25 100 22 97 20" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M56 17H92C95 17 97 20 95 24C93 27 88 28 82 28H62C57 28 54 24 56 17Z" fill="#DC2626" stroke="#FDE047" stroke-width="1.2"/>
+  <!-- Bolsa de regalos -->
+  <circle cx="86" cy="14" r="6" fill="#15803D"/>
+  <path d="M83 10L89 10" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Santa Claus -->
+  <circle cx="71" cy="13" r="5.5" fill="#DC2626"/>
+  <circle cx="70" cy="9" r="3.6" fill="#FDE68A"/>
+  <path d="M66.5 10.5C67 14 72.5 14 73.5 10.5Z" fill="#FFFFFF"/>
+  <path d="M66.5 7.5C68 3 74 3.5 76.5 7.5Z" fill="#DC2626"/>
+  <circle cx="77" cy="7.5" r="1.5" fill="#FFFFFF"/>
+  <rect x="66.2" y="7" width="7.8" height="1.6" rx="0.8" fill="#FFFFFF"/>
+</svg>
+    <span class="xmas-rope" aria-hidden="true"></span>
+    <span class="xmas-banner-pill">🎄 ¡Feliz Navidad! Regístrate hasta el <strong>31/12/2026</strong> y disfruta <strong>PRO gratis hasta el 15 de febrero</strong> 🎁</span>
+  </div>
+  <button type="button" class="xmas-close-btn" data-close-xmas-bar="1" title="Ocultar aviso navideño" aria-label="Ocultar aviso navideño">×</button>
 </div>
 </header>
 
@@ -2489,7 +2583,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.8.15';
+var CURRENT_APP_VER = 'v1.8.17';
 
 var sbClient = true;
 var sbUser = null;
@@ -2586,11 +2680,39 @@ var PRO_PLANS = {
 var selectedProPlan = 'annual';
 var userSubState = { status: 'trial_pending', plan: 'trial', trialEndsAt: null, proEndsAt: null };
 
+var XMAS_PROMO_REG_CUTOFF_MS = new Date('2026-12-31T23:59:59-04:00').getTime();
+var XMAS_PROMO_PRO_UNTIL_MS = new Date('2027-02-15T23:59:59-04:00').getTime();
+
+function isXmasProPromoActive() {
+  const now = Date.now();
+  if (now > XMAS_PROMO_PRO_UNTIL_MS) return false;
+  if (!sbUser || !sbUser.created_at) return false;
+  const createdMs = new Date(sbUser.created_at).getTime();
+  return Number.isFinite(createdMs) && createdMs <= XMAS_PROMO_REG_CUTOFF_MS;
+}
+
+function initXmasSantaBars() {
+  const expired = Date.now() > XMAS_PROMO_REG_CUTOFF_MS;
+  const dismissed = sessionStorage.getItem('pbvc_xmas_bar_closed') === '1';
+  document.querySelectorAll('.xmas-santa-bar').forEach((bar) => {
+    if (expired || dismissed) bar.style.display = 'none';
+  });
+  document.querySelectorAll('[data-close-xmas-bar]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sessionStorage.setItem('pbvc_xmas_bar_closed', '1');
+      document.querySelectorAll('.xmas-santa-bar').forEach((b) => { b.style.display = 'none'; });
+    });
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initXmasSantaBars);
+else initXmasSantaBars();
+
 function isProActive() {
   if (!sbUser) return true;
   if (userSubState.status === 'trial_pending') return true;
   const now = Date.now();
   if (userSubState.proEndsAt && new Date(userSubState.proEndsAt).getTime() > now) return true;
+  if (isXmasProPromoActive()) return true;
   if (userSubState.trialEndsAt && new Date(userSubState.trialEndsAt).getTime() > now) return true;
   return false;
 }
@@ -2617,6 +2739,13 @@ function updateSubscriptionUI() {
     const isVita = dLeft >= 3650;
     if (badge) badge.textContent = isVita ? 'PRO · VITA' : `PRO · ${dLeft}d`;
     if (desc) desc.textContent = isVita ? 'Plan PRO Vitalicio activo (VITA).' : `Plan PRO activo hasta ${new Date(proMs).toLocaleDateString('es-VE')}.`;
+    if (vs2Lock) vs2Lock.classList.add('hidden');
+    if (vsmLock) vsmLock.classList.add('hidden');
+    if (hmLock) hmLock.classList.add('hidden');
+  } else if (isXmasProPromoActive()) {
+    const dLeft = Math.ceil((XMAS_PROMO_PRO_UNTIL_MS - now) / 86400000);
+    if (badge) badge.textContent = `🎄 PRO · Promo (${dLeft}d)`;
+    if (desc) desc.textContent = '¡Feliz Navidad! Tienes acceso PRO gratis hasta el 15/02/2027 por registrarte antes del 31/12/2026.';
     if (vs2Lock) vs2Lock.classList.add('hidden');
     if (vsmLock) vsmLock.classList.add('hidden');
     if (hmLock) hmLock.classList.add('hidden');
@@ -3013,7 +3142,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.15'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.17'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3033,7 +3162,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.15'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.8.17'
           })
         }).catch(() => {});
       } catch (e) {}
