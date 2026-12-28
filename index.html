@@ -1114,7 +1114,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.2</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.4</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -1124,6 +1124,19 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">🔍 Nuevo en v1.9.4</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Filtro <em>Operadas hoy</em> (<code>bvc-cierre-detail.js v2.1.0</code>):</strong> Muestra solo los títulos con operaciones reales en la sesión ordenados por volumen.</li>
+<li><strong>Lupa de búsqueda universal <code>Ctrl+K</code> (<code>bvc-quick-search.js v1.1.0</code>):</strong> Botón visible en el encabezado (móvil y PC) que busca secciones y acciones BVC (sin <code>ABC.B</code>) y abre directo la ficha técnica.</li>
+</ul>
+</div>
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">⚡ Nuevo en v1.9.3</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Precios en vivo sin bloqueos:</strong> <code>syncMarketRatesAndPrices()</code> ahora corre cada <strong>60 s</strong> y al volver a la pestaña aunque tengas un modal abierto o un valor precargado en formularios (mientras que <code>pullFromCloud()</code> sigue protegiendo lo que estás editando).</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">🛠️ Nuevo en v1.9.2</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2922,7 +2935,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.9.2';
+var CURRENT_APP_VER = 'v1.9.4';
 
 var sbClient = true;
 var sbUser = null;
@@ -3482,7 +3495,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.2'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.4'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3502,7 +3515,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.2'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.4'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -5847,7 +5860,7 @@ function isUserActivelyEditing() {
   })) return true;
   const weightsPanel = document.getElementById('target-weights-panel');
   if (weightsPanel && !weightsPanel.classList.contains('hidden')) return true;
-  const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal', 'pro-modal'];
+  const openModals = ['mode-modal', 'auth-modal', 'sync-modal', 'confirm-modal', 'pro-modal', 'bvc-cmdk-modal'];
   if (openModals.some((id) => {
     const m = document.getElementById(id);
     return m && !m.classList.contains('hidden');
@@ -5856,13 +5869,24 @@ function isUserActivelyEditing() {
 }
 
 async function runBackgroundSync() {
-  if (isUserActivelyEditing()) return;
-  if (sbRefreshToken && typeof refreshSbSession === 'function') await refreshSbSession();
-  if (sbUser && sbToken && !isUserActivelyEditing() && typeof pullFromCloud === 'function') await pullFromCloud(true);
-  if (!isUserActivelyEditing() && typeof syncMarketRatesAndPrices === 'function') syncMarketRatesAndPrices(true);
+  if (document.hidden) return;
+  const editing = isUserActivelyEditing();
+  if (!editing) {
+    if (sbRefreshToken && typeof refreshSbSession === 'function') await refreshSbSession();
+    if (sbUser && sbToken && !isUserActivelyEditing() && typeof pullFromCloud === 'function') await pullFromCloud(true);
+  }
+  // Los precios de mercado se refrescan siempre en silencio cada 60 s sin interrumpir formularios ni modales
+  if (typeof syncMarketRatesAndPrices === 'function') {
+    await syncMarketRatesAndPrices(true);
+  }
 }
 
 setInterval(runBackgroundSync, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && typeof syncMarketRatesAndPrices === 'function') {
+    syncMarketRatesAndPrices(true);
+  }
+});
 document.getElementById('btn-refresh-news')?.addEventListener('click', () => {
   if (typeof loadBvcNews === 'function') loadBvcNews(false);
 });
@@ -5954,10 +5978,10 @@ if (!sbUser && !window._sbRecoveryToken) {
   var h2cPromise = null;
   var TERMINAL_SCRIPTS = [
     'bvc-sim-vs.js',
-    'bvc-cierre-detail.js?v=20261227-2.0.0',
+    'bvc-cierre-detail.js?v=20261228-2.1.0',
     'bvc-breakeven-alerts.js',
     'bvc-goal-simulator.js',
-    'bvc-quick-search.js',
+    'bvc-quick-search.js?v=20261228-1.1.0',
     './pbvc-calendar-push-toggle.js?v=20261222-2.0.0',
     'bvc-ai-agent.js?v=20261226-1.3.0'
   ];
