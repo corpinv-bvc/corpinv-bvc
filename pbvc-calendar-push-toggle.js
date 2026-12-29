@@ -1,12 +1,14 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-28 (v2.5.2)
+- Version: 2026-12-28 (v2.5.3)
 - Cambio clave:
-  1) Lee window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY (antes quedaba vacia en movil).
-  2) No oculta errores ni pinta ON falso si el dispositivo no tiene PushSubscription real.
-  3) Verifica PushManager real en movil antes de mostrar ON (evita heredar ON de la PC).
-  4) Amplia timeouts para SW movil (6s ready / 8s subscribe).
-  5) Si existe window.savePushSubscription(sub), la invoca automaticamente al suscribir.
+  1) Auto-registra ./sw.js con navigator.serviceWorker.register('./sw.js') si no existe
+     registro en el dispositivo (evita el cuelgue infinito de serviceWorker.ready en movil).
+  2) Lee window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY.
+  3) No oculta errores ni pinta ON falso si el dispositivo no tiene PushSubscription real.
+  4) Verifica PushManager real en movil antes de mostrar ON (evita heredar ON de la PC).
+  5) Amplia timeouts para SW movil (10s ready/register / 8s subscribe).
+  6) Si existe window.savePushSubscription(sub), la invoca automaticamente al suscribir.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
@@ -37,7 +39,7 @@
     el.textContent = msg;
     el.style.display = 'block';
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.style.display = 'none'; }, 3800);
+    el._t = setTimeout(function () { el.style.display = 'none'; }, 4200);
   }
 
   function readLocalFlag() {
@@ -101,6 +103,65 @@
     return String(window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY || '').trim();
   }
 
+  async function waitForActiveWorker(reg) {
+    if (!reg) return null;
+    if (reg.active && reg.active.state === 'activated') return reg;
+    var worker = reg.installing || reg.waiting || reg.active;
+    if (!worker) return reg;
+    await new Promise(function (resolve) {
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        resolve();
+      }
+      if (worker.state === 'activated' || worker.state === 'redundant') {
+        finish();
+        return;
+      }
+      worker.addEventListener('statechange', function () {
+        if (worker.state === 'activated' || worker.state === 'redundant') {
+          finish();
+        }
+      });
+      setTimeout(finish, 8000);
+    });
+    return reg;
+  }
+
+  async function ensureServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+      throw new Error('Service Worker no está disponible en este navegador.');
+    }
+    var reg = null;
+    try {
+      reg = (await navigator.serviceWorker.getRegistration('./sw.js')) ||
+            (await navigator.serviceWorker.getRegistration());
+    } catch (_) {}
+
+    if (!reg) {
+      try {
+        reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      } catch (e1) {
+        try {
+          reg = await navigator.serviceWorker.register('./sw.js');
+        } catch (e2) {
+          throw new Error('No se pudo registrar sw.js: ' + (e2 && e2.message ? e2.message : 'verifica que sw.js exista.'));
+        }
+      }
+    }
+
+    await waitForActiveWorker(reg);
+    try {
+      var readyReg = await withTimeout(navigator.serviceWorker.ready, 5000, 'timeout');
+      if (readyReg) reg = readyReg;
+    } catch (_) {}
+    if (!reg || !reg.pushManager) {
+      throw new Error('Service Worker no respondió en este dispositivo.');
+    }
+    return reg;
+  }
+
   async function applyPushState(enable) {
     if (!('Notification' in window)) {
       throw new Error('Este navegador no soporta notificaciones push.');
@@ -122,10 +183,8 @@
     }
 
     var reg = await withTimeout(
-      navigator.serviceWorker.getRegistration('./sw.js').then(function (r) {
-        return r || navigator.serviceWorker.ready;
-      }),
-      6000,
+      ensureServiceWorker(),
+      10000,
       'Service Worker no respondió en este dispositivo.'
     );
     var sub = await withTimeout(reg.pushManager.getSubscription(), 4000, 'No se pudo leer la suscripción push.');
@@ -145,7 +204,6 @@
           'No se pudo registrar la suscripción push en este teléfono.'
         );
       }
-      // Si el proyecto expone una función para persistir el endpoint del dispositivo, llamarla
       if (sub && typeof window.savePushSubscription === 'function') {
         try { await withTimeout(window.savePushSubscription(sub), 4000); } catch (_) {}
       }
@@ -181,7 +239,15 @@
       return;
     }
     try {
-      var reg = await withTimeout(navigator.serviceWorker.ready, 3500);
+      var reg = (await navigator.serviceWorker.getRegistration('./sw.js')) ||
+                (await navigator.serviceWorker.getRegistration());
+      if (!reg) {
+        // Sin registro aún en este dispositivo: intentar registrar silenciosamente para el próximo toque
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        writeLocalFlag(false);
+        paintBtn(false);
+        return;
+      }
       var sub = await withTimeout(reg.pushManager.getSubscription(), 2500);
       var hasRealSub = Boolean(sub);
       writeLocalFlag(hasRealSub);
@@ -249,7 +315,6 @@
       var orig = window.pullFromCloud;
       var wrapped = async function () {
         var res = await orig.apply(this, arguments);
-        // Verificar suscripción real del dispositivo tras bajar datos de la nube
         verifyDeviceSubscription();
         return res;
       };
