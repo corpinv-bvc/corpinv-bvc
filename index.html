@@ -129,6 +129,25 @@ body.theme-light #cal-note-ampm {
 body.theme-light #cierre-mobile-cards .border-slate-800\/80 {
   border-color: #E2E8F0 !important;
 }
+
+/* v1.9.10: Contraste alto en modo claro para modal de acceso y mensajes */
+body.theme-light #auth-modal .text-emerald-200,
+body.theme-light #auth-modal .text-emerald-300,
+body.theme-light #auth-signup-msg.text-emerald-200,
+body.theme-light #auth-inline-msg.text-emerald-200 {
+  color: #065f46 !important;
+}
+body.theme-light #auth-modal .text-rose-200,
+body.theme-light #auth-modal .text-rose-300,
+body.theme-light #auth-signup-msg.text-rose-200,
+body.theme-light #auth-inline-msg.text-rose-200 {
+  color: #9f1239 !important;
+}
+body.theme-light #auth-modal [data-resend-btn] {
+  color: #065f46 !important;
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(5, 150, 105, 0.45) !important;
+}
 </style>
 
 <style id="pbvc-xmas-santa-styles">
@@ -1124,6 +1143,13 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">✨ Nuevo en v1.9.10</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Mensajes de registro en español:</strong> Traducción clara cuando un correo ya está registrado o pendiente por confirmar (<code>users_email_partial_key</code> / <code>User already registered</code>), con botón directo para reenviar el enlace.</li>
+<li><strong>Contraste en modo claro (acceso):</strong> Corregida la legibilidad del aviso de 30 días PRO, errores y confirmación dentro del modal de inicio/registro en <code>theme-light</code>.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">🛡️ Nuevo en v1.9.9</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -2971,7 +2997,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.9.9';
+var CURRENT_APP_VER = 'v1.9.10';
 
 var sbClient = true;
 var sbUser = null;
@@ -3526,8 +3552,30 @@ document.addEventListener('click', async (e) => {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const errText = body.msg || body.message || body.error_description || 'No se pudo completar el registro.';
+      const rawErr = String(body.msg || body.message || body.error_description || 'No se pudo completar el registro.');
+      const isAlreadyRegistered = /users_email_partial_key|duplicate key|user already registered|already exists|email.*already/i.test(rawErr);
+      const isRateLimit = /rate limit|over_email_send_rate_limit/i.test(rawErr);
+      const errText = isAlreadyRegistered
+        ? 'Este correo ya está registrado. Si aún no lo has confirmado, revisa tu bandeja de entrada (o Spam) o reenvía el enlace.'
+        : isRateLimit
+          ? 'Demasiados intentos de envío de correo. Espera unos minutos e intenta de nuevo.'
+          : rawErr;
       showSignupMsg(errText, true);
+      if (isAlreadyRegistered) {
+        const sMsg = document.getElementById('auth-signup-msg');
+        if (sMsg && !sMsg.querySelector('[data-resend-btn]')) {
+          const rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.dataset.resendBtn = '1';
+          rBtn.className = 'mt-2 inline-flex items-center rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30';
+          rBtn.textContent = 'Reenviar correo de confirmación';
+          rBtn.addEventListener('click', () => {
+            if (typeof window.resendSignupConfirmation === 'function') window.resendSignupConfirmation(email, rBtn);
+          });
+          sMsg.appendChild(document.createElement('br'));
+          sMsg.appendChild(rBtn);
+        }
+      }
       if (typeof showToast === 'function') showToast(errText, 'error');
       return;
     }
@@ -3562,7 +3610,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.9'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.10'
           })
         }).catch(() => {});
       } catch (e) {}
