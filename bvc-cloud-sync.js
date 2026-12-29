@@ -615,6 +615,65 @@
           if (typeof openRecoveryModeUI === 'function') {
             setTimeout(() => openRecoveryModeUI(), 150);
           }
+        } else if (hToken && cfg.url && cfg.key) {
+          // Callback de confirmacion de correo (type=signup / email / magiclink) u OAuth
+          try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+          (async () => {
+            try {
+              const uRes = await fetch(`${cfg.url}/auth/v1/user`, {
+                method: 'GET',
+                headers: { apikey: cfg.key, Authorization: `Bearer ${hToken}` }
+              });
+              if (!uRes.ok) return;
+              const uObj = await uRes.json().catch(() => null);
+              if (!uObj || !uObj.id) return;
+              sbUser = uObj;
+              sbToken = hToken;
+              sbRefreshToken = hRefresh || null;
+              try {
+                localStorage.setItem(SB_SESSION_KEY, JSON.stringify({
+                  user: sbUser,
+                  access_token: sbToken,
+                  refresh_token: sbRefreshToken
+                }));
+              } catch (_) {}
+              if (typeof updateAuthUI === 'function') updateAuthUI();
+              const authModal = document.getElementById('auth-modal');
+              if (authModal) { authModal.classList.add('hidden'); authModal.classList.remove('flex'); }
+              subscribePortfolioRealtime();
+              await pullFromCloud(true).catch(() => {});
+              await syncMarketRatesAndPrices(true).catch(() => {});
+              if (typeof loadUserSubscription === 'function') await loadUserSubscription().catch(() => {});
+              if (typeof renderAll === 'function') renderAll();
+              if (hType === 'signup') {
+                const notifiedKey = 'pbvc_tg_notified_' + uObj.id;
+                let alreadyNotified = false;
+                try { alreadyNotified = localStorage.getItem(notifiedKey) === '1'; } catch (_) {}
+                if (!alreadyNotified) {
+                  try { localStorage.setItem(notifiedKey, '1'); } catch (_) {}
+                  const meta = uObj.user_metadata || {};
+                  fetch(`${cfg.url}/functions/v1/telegram`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      apikey: cfg.key,
+                      Authorization: `Bearer ${hToken}`
+                    },
+                    body: JSON.stringify({
+                      type: 'new_user',
+                      email: uObj.email || '',
+                      username: meta.username || (uObj.email || '').split('@')[0],
+                      referred_by: meta.referred_by || null,
+                      version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.9'
+                    })
+                  }).catch(() => {});
+                }
+                if (typeof showToast === 'function') showToast('¡Correo confirmado! Bienvenido a PORTAFOLIO.BVC.');
+              } else if (typeof showToast === 'function') {
+                showToast('Sesión iniciada correctamente.');
+              }
+            } catch (_) {}
+          })();
         }
       }
     } catch (e) {}
