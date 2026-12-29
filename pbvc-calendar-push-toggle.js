@@ -1,9 +1,12 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-22 (v2.5.0)
-- Cambio clave: Blindaje contra re-renders tardios con MutationObserver,
-- re-hidratacion tras pullFromCloud/pageshow y resincronizacion con
-- PushManager sin alterar calendarNotes ni calendarUpdatedAt.
+- Version: 2026-12-28 (v2.5.2)
+- Cambio clave:
+  1) Lee window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY (antes quedaba vacia en movil).
+  2) No oculta errores ni pinta ON falso si el dispositivo no tiene PushSubscription real.
+  3) Verifica PushManager real en movil antes de mostrar ON (evita heredar ON de la PC).
+  4) Amplia timeouts para SW movil (6s ready / 8s subscribe).
+  5) Si existe window.savePushSubscription(sub), la invoca automaticamente al suscribir.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
@@ -27,14 +30,14 @@
       el.style.cssText =
         'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99999;' +
         'max-width:92vw;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:700;' +
-        'color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;';
+        'color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;text-align:center;';
       document.body.appendChild(el);
     }
     el.style.background = isError ? '#991b1b' : '#065f46';
     el.textContent = msg;
     el.style.display = 'block';
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.style.display = 'none'; }, 3000);
+    el._t = setTimeout(function () { el.style.display = 'none'; }, 3800);
   }
 
   function readLocalFlag() {
@@ -72,11 +75,13 @@
     btn.classList.toggle('text-slate-300', !on);
   }
 
-  function withTimeout(promise, ms) {
+  function withTimeout(promise, ms, label) {
     return Promise.race([
       promise,
       new Promise(function (_, reject) {
-        setTimeout(function () { reject(new Error('timeout')); }, ms);
+        setTimeout(function () {
+          reject(new Error(label || 'Tiempo agotado al conectar con el servicio push.'));
+        }, ms);
       })
     ]);
   }
@@ -92,33 +97,63 @@
     return outputArray;
   }
 
+  function getVapidKey() {
+    return String(window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY || '').trim();
+  }
+
   async function applyPushState(enable) {
-    if (enable && 'Notification' in window && Notification.permission === 'default') {
-      var perm = await Notification.requestPermission();
-      if (perm !== 'granted') {
-        throw new Error('Permiso ' + perm + ' en el navegador.');
+    if (!('Notification' in window)) {
+      throw new Error('Este navegador no soporta notificaciones push.');
+    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      throw new Error('En iPhone instala la app en pantalla de inicio para recibir push.');
+    }
+
+    if (enable) {
+      if (Notification.permission === 'denied') {
+        throw new Error('Notificaciones bloqueadas en el navegador. Actívalas en Ajustes.');
+      }
+      if (Notification.permission === 'default') {
+        var perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          throw new Error('Permiso ' + perm + ' en el navegador.');
+        }
       }
     }
 
-    if ('serviceWorker' in navigator) {
-      try {
-        var reg = await withTimeout(navigator.serviceWorker.ready, 2500);
-        var sub = await withTimeout(reg.pushManager.getSubscription(), 2500);
-        if (enable) {
-          var vapid = window.PBVC_VAPID_PUBLIC_KEY || '';
-          if (!sub && vapid && Notification.permission === 'granted') {
-            sub = await withTimeout(
-              reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(vapid)
-              }),
-              4000
-            );
-          }
-        } else if (sub) {
-          await withTimeout(sub.unsubscribe(), 2500);
+    var reg = await withTimeout(
+      navigator.serviceWorker.getRegistration('./sw.js').then(function (r) {
+        return r || navigator.serviceWorker.ready;
+      }),
+      6000,
+      'Service Worker no respondió en este dispositivo.'
+    );
+    var sub = await withTimeout(reg.pushManager.getSubscription(), 4000, 'No se pudo leer la suscripción push.');
+
+    if (enable) {
+      var vapid = getVapidKey();
+      if (!sub) {
+        if (!vapid) {
+          throw new Error('Falta la clave pública VAPID en la página.');
         }
-      } catch (_) {}
+        sub = await withTimeout(
+          reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapid)
+          }),
+          8000,
+          'No se pudo registrar la suscripción push en este teléfono.'
+        );
+      }
+      // Si el proyecto expone una función para persistir el endpoint del dispositivo, llamarla
+      if (sub && typeof window.savePushSubscription === 'function') {
+        try { await withTimeout(window.savePushSubscription(sub), 4000); } catch (_) {}
+      }
+      if (!sub) {
+        throw new Error('No se obtuvo una suscripción push válida en este dispositivo.');
+      }
+    } else if (sub) {
+      try { await withTimeout(sub.unsubscribe(), 4000); } catch (_) {}
     }
 
     writeLocalFlag(enable);
@@ -128,8 +163,30 @@
       try { window.saveState(); } catch (_) {}
     }
     if (typeof window.sbUser !== 'undefined' && window.sbUser && typeof window.pushToCloud === 'function') {
-      try { await withTimeout(window.pushToCloud(true), 2500); } catch (_) {}
+      try { await withTimeout(window.pushToCloud(true), 3000); } catch (_) {}
     }
+  }
+
+  async function verifyDeviceSubscription() {
+    var btn = getBtn();
+    if (!btn || btn.dataset.pbvcBusy === '1') return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') {
+      writeLocalFlag(false);
+      paintBtn(false);
+      return;
+    }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      writeLocalFlag(false);
+      paintBtn(false);
+      return;
+    }
+    try {
+      var reg = await withTimeout(navigator.serviceWorker.ready, 3500);
+      var sub = await withTimeout(reg.pushManager.getSubscription(), 2500);
+      var hasRealSub = Boolean(sub);
+      writeLocalFlag(hasRealSub);
+      paintBtn(hasRealSub);
+    } catch (_) {}
   }
 
   function currentVisualState(btn) {
@@ -143,21 +200,11 @@
   function hydrateFromLocal() {
     var btn = getBtn();
     if (!btn || btn.dataset.pbvcBusy === '1') return;
-
     var local = readLocalFlag();
     if (local === null) {
-      if (window.state && typeof window.state.calendarPushEnabled === 'boolean') {
-        local = window.state.calendarPushEnabled;
-      } else {
-        return;
-      }
+      verifyDeviceSubscription();
+      return;
     }
-
-    if (window.state && typeof window.state === 'object') {
-      window.state.calendarPushEnabled = local;
-      window.state.pushEnabled = local;
-    }
-
     var expectedText = local ? '🔔 ON' : '🔕 OFF';
     if (btn.dataset.pushEnabled !== (local ? '1' : '0') || btn.textContent !== expectedText) {
       paintBtn(local);
@@ -174,25 +221,23 @@
     if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
 
     var now = Date.now();
-    if (btn.dataset.pbvcBusy === '1' || (now - Number(btn.dataset.pbvcTs || 0)) < 400) {
+    if (btn.dataset.pbvcBusy === '1' || (now - Number(btn.dataset.pbvcTs || 0)) < 500) {
       return;
     }
     btn.dataset.pbvcBusy = '1';
     btn.dataset.pbvcTs = String(now);
 
-    var next = !currentVisualState(btn);
-    writeLocalFlag(next);
-    paintBtn(next);
+    var prev = currentVisualState(btn);
+    var next = !prev;
 
     applyPushState(next)
       .then(function () {
-        showNotice(next ? 'Alertas activadas.' : 'Alertas desactivadas. Fechas intactas.', false);
+        showNotice(next ? 'Alertas activadas en este dispositivo.' : 'Alertas desactivadas. Fechas intactas.', false);
       })
       .catch(function (err) {
-        var prev = !next;
         writeLocalFlag(prev);
         paintBtn(prev);
-        showNotice(err && err.message ? err.message : 'No se pudo cambiar el estado.', true);
+        showNotice(err && err.message ? err.message : 'No se pudo activar push en este dispositivo.', true);
       })
       .finally(function () {
         delete btn.dataset.pbvcBusy;
@@ -204,7 +249,8 @@
       var orig = window.pullFromCloud;
       var wrapped = async function () {
         var res = await orig.apply(this, arguments);
-        hydrateFromLocal();
+        // Verificar suscripción real del dispositivo tras bajar datos de la nube
+        verifyDeviceSubscription();
         return res;
       };
       wrapped._pbvcWrapped = true;
@@ -217,18 +263,18 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       wrapCloudPull();
-      hydrateFromLocal();
+      verifyDeviceSubscription();
     });
   } else {
     wrapCloudPull();
-    hydrateFromLocal();
+    verifyDeviceSubscription();
   }
 
   window.addEventListener('pageshow', function () {
     wrapCloudPull();
-    hydrateFromLocal();
+    verifyDeviceSubscription();
   });
-  window.addEventListener('focus', hydrateFromLocal);
+  window.addEventListener('focus', verifyDeviceSubscription);
 
   var obs = new MutationObserver(function () {
     var btn = getBtn();
@@ -242,7 +288,6 @@
   });
   obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 
-  setTimeout(function () { wrapCloudPull(); hydrateFromLocal(); }, 600);
-  setTimeout(hydrateFromLocal, 1800);
-  setTimeout(hydrateFromLocal, 4000);
+  setTimeout(function () { wrapCloudPull(); verifyDeviceSubscription(); }, 900);
+  setTimeout(verifyDeviceSubscription, 3000);
 })();
