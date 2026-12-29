@@ -1,17 +1,18 @@
 /*
 - Archivo: pbvc-calendar-push-toggle.js
-- Version: 2026-12-28 (v2.5.3)
+- Version: 2026-12-28 (v2.5.4)
 - Cambio clave:
-  1) Auto-registra ./sw.js con navigator.serviceWorker.register('./sw.js') si no existe
-     registro en el dispositivo (evita el cuelgue infinito de serviceWorker.ready en movil).
-  2) Lee window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY.
-  3) No oculta errores ni pinta ON falso si el dispositivo no tiene PushSubscription real.
-  4) Verifica PushManager real en movil antes de mostrar ON (evita heredar ON de la PC).
-  5) Amplia timeouts para SW movil (10s ready/register / 8s subscribe).
-  6) Si existe window.savePushSubscription(sub), la invoca automaticamente al suscribir.
+  1) Guarda automaticamente el PushSubscription (user_id, endpoint, p256dh, auth, updated_at)
+     de CADA dispositivo en public.push_subscriptions (PC y movil por separado).
+  2) Al cargar la app con sesion iniciada, si el dispositivo ya tiene suscripcion local,
+     la sincroniza automaticamente con Supabase (sin tener que apagar/encender la campana).
+  3) Al desactivar la campana en un dispositivo, solo elimina ese endpoint (sin tocar la PC).
+  4) Auto-registra ./sw.js si no existe registro en el dispositivo.
+  5) Lee window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY y expone window.savePushSubscription.
  */
 (function () {
   var PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
+  var PUSH_SYNCED_PREFIX = 'pbvc_push_synced_';
   var BTN_ID = 'btn-cal-notify';
 
   function getBtn() {
@@ -102,6 +103,160 @@
   function getVapidKey() {
     return String(window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY || '').trim();
   }
+
+  function getSbAuth() {
+    var cfg = null;
+    if (typeof window.getSbConfig === 'function') {
+      try { cfg = window.getSbConfig(); } catch (_) {}
+    }
+    var url = (cfg && cfg.url) || window.DEFAULT_SUPABASE_URL || '';
+    var key = (cfg && cfg.key) || window.DEFAULT_SUPABASE_ANON_KEY || '';
+    var token = window.sbToken || '';
+    var userId = (window.sbUser && window.sbUser.id) || '';
+    return { url: String(url).replace(/\/+$/, ''), key: String(key), token: String(token), userId: String(userId) };
+  }
+
+  function syncCacheKey(userId, endpoint) {
+    var shortEnd = String(endpoint || '').slice(-32);
+    return PUSH_SYNCED_PREFIX + userId + '_' + shortEnd;
+  }
+
+  function extractSubPayload(sub) {
+    if (!sub || typeof sub.toJSON !== 'function') return null;
+    var j = sub.toJSON();
+    if (!j || !j.endpoint || !j.keys || !j.keys.p256dh || !j.keys.auth) return null;
+    return {
+      endpoint: String(j.endpoint),
+      p256dh: String(j.keys.p256dh),
+      auth: String(j.keys.auth)
+    };
+  }
+
+  async function savePushSubscriptionToSupabase(sub, force) {
+    var payload = extractSubPayload(sub);
+    if (!payload) return { skipped: true, reason: 'invalid_sub' };
+
+    var auth = getSbAuth();
+    if (!auth.url || !auth.key || !auth.token || !auth.userId) {
+      return { skipped: true, reason: 'no_session' };
+    }
+
+    var ck = syncCacheKey(auth.userId, payload.endpoint);
+    if (!force) {
+      try {
+        if (sessionStorage.getItem(ck) === '1') return { skipped: true, reason: 'already_synced' };
+      } catch (_) {}
+    }
+
+    var headers = {
+      'Content-Type': 'application/json',
+      apikey: auth.key,
+      Authorization: 'Bearer ' + auth.token,
+      Prefer: 'resolution=merge-duplicates,return=minimal'
+    };
+    var row = {
+      user_id: auth.userId,
+      endpoint: payload.endpoint,
+      p256dh: payload.p256dh,
+      auth: payload.auth,
+      updated_at: new Date().toISOString()
+    };
+
+    var res = await withTimeout(
+      fetch(auth.url + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(row)
+      }),
+      6000,
+      'No se pudo guardar este dispositivo en Supabase.'
+    );
+
+    // Fallback si endpoint no tiene constraint UNIQUE en Postgres
+    if (!res.ok && (res.status === 400 || res.status === 409)) {
+      var qUrl = auth.url + '/rest/v1/push_subscriptions?select=id&user_id=eq.' +
+        encodeURIComponent(auth.userId) + '&endpoint=eq.' + encodeURIComponent(payload.endpoint) + '&limit=1';
+      var getRes = await withTimeout(
+        fetch(qUrl, {
+          method: 'GET',
+          headers: { apikey: auth.key, Authorization: 'Bearer ' + auth.token }
+        }),
+        5000,
+        'No se pudo consultar push_subscriptions.'
+      );
+      var rows = getRes.ok ? await getRes.json().catch(function () { return []; }) : [];
+      if (Array.isArray(rows) && rows.length > 0 && rows[0].id) {
+        res = await withTimeout(
+          fetch(auth.url + '/rest/v1/push_subscriptions?id=eq.' + encodeURIComponent(rows[0].id), {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: auth.key,
+              Authorization: 'Bearer ' + auth.token,
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify({
+              p256dh: payload.p256dh,
+              auth: payload.auth,
+              updated_at: row.updated_at
+            })
+          }),
+          6000,
+          'No se pudo actualizar este dispositivo en Supabase.'
+        );
+      } else {
+        res = await withTimeout(
+          fetch(auth.url + '/rest/v1/push_subscriptions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: auth.key,
+              Authorization: 'Bearer ' + auth.token,
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify(row)
+          }),
+          6000,
+          'No se pudo registrar este dispositivo en Supabase.'
+        );
+      }
+    }
+
+    if (!res.ok) {
+      var errTxt = '';
+      try { errTxt = await res.text(); } catch (_) {}
+      throw new Error('Error al guardar dispositivo (' + res.status + ')' + (errTxt ? ': ' + errTxt.slice(0, 80) : ''));
+    }
+
+    try { sessionStorage.setItem(ck, '1'); } catch (_) {}
+    return { ok: true };
+  }
+
+  async function removePushSubscriptionFromSupabase(endpoint) {
+    if (!endpoint) return;
+    var auth = getSbAuth();
+    if (!auth.url || !auth.key || !auth.token || !auth.userId) return;
+    var ck = syncCacheKey(auth.userId, endpoint);
+    try { sessionStorage.removeItem(ck); } catch (_) {}
+    try {
+      await withTimeout(
+        fetch(
+          auth.url + '/rest/v1/push_subscriptions?user_id=eq.' +
+            encodeURIComponent(auth.userId) + '&endpoint=eq.' + encodeURIComponent(endpoint),
+          {
+            method: 'DELETE',
+            headers: { apikey: auth.key, Authorization: 'Bearer ' + auth.token }
+          }
+        ),
+        5000,
+        'timeout'
+      );
+    } catch (_) {}
+  }
+
+  window.savePushSubscription = function (sub) {
+    return savePushSubscriptionToSupabase(sub, true);
+  };
 
   async function waitForActiveWorker(reg) {
     if (!reg) return null;
@@ -204,13 +359,17 @@
           'No se pudo registrar la suscripción push en este teléfono.'
         );
       }
-      if (sub && typeof window.savePushSubscription === 'function') {
-        try { await withTimeout(window.savePushSubscription(sub), 4000); } catch (_) {}
-      }
       if (!sub) {
         throw new Error('No se obtuvo una suscripción push válida en este dispositivo.');
       }
+      var saved = await savePushSubscriptionToSupabase(sub, true);
+      if (saved && saved.skipped && saved.reason === 'no_session') {
+        throw new Error('Inicia sesión para vincular este dispositivo a tu cuenta.');
+      }
     } else if (sub) {
+      var oldEndpoint = '';
+      try { oldEndpoint = sub.endpoint || ''; } catch (_) {}
+      await removePushSubscriptionFromSupabase(oldEndpoint);
       try { await withTimeout(sub.unsubscribe(), 4000); } catch (_) {}
     }
 
@@ -242,7 +401,6 @@
       var reg = (await navigator.serviceWorker.getRegistration('./sw.js')) ||
                 (await navigator.serviceWorker.getRegistration());
       if (!reg) {
-        // Sin registro aún en este dispositivo: intentar registrar silenciosamente para el próximo toque
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
         writeLocalFlag(false);
         paintBtn(false);
@@ -252,6 +410,9 @@
       var hasRealSub = Boolean(sub);
       writeLocalFlag(hasRealSub);
       paintBtn(hasRealSub);
+      if (hasRealSub) {
+        savePushSubscriptionToSupabase(sub, false).catch(function () {});
+      }
     } catch (_) {}
   }
 
@@ -298,7 +459,7 @@
 
     applyPushState(next)
       .then(function () {
-        showNotice(next ? 'Alertas activadas en este dispositivo.' : 'Alertas desactivadas. Fechas intactas.', false);
+        showNotice(next ? 'Alertas activadas y guardadas en Supabase.' : 'Alertas desactivadas en este dispositivo.', false);
       })
       .catch(function (err) {
         writeLocalFlag(prev);
