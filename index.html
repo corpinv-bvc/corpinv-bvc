@@ -1114,7 +1114,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.4</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.5</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -1124,6 +1124,14 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">🛠️ Nuevo en v1.9.5</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Versión sincronizada:</strong> El badge de la barra lateral ahora toma automáticamente el valor de <code>CURRENT_APP_VER</code> para coincidir siempre con <em>Novedades</em>.</li>
+<li><strong>Lupa <code>Ctrl+K</code> al final (<code>bvc-quick-search.js v1.1.1</code>):</strong> Ubicada después de <em>Brecha</em> para no interrumpir la lectura de los indicadores.</li>
+<li><strong>Buscador alineado con los títulos:</strong> El filtro rápido de <em>Mercado Vivo y Cierre</em> ahora vive dentro de la cabecera de <em>Resumen por Título</em>.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">🔍 Nuevo en v1.9.4</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -1534,7 +1542,7 @@ Enviar Ticket
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
 <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.8.8</button>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.9.5</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -2687,9 +2695,7 @@ Actualizar Noticias
 <span>Recibe el cierre diario en Telegram (@portafolio_bvc)</span>
 </a>
 </div>
-<div class="sticky top-[126px] lg:top-[92px] z-10 w-full sm:w-64 rounded-xl border border-slate-700/90 bg-[#0F172A]/95 p-1 shadow-md backdrop-blur-sm"><input id="cierre-search" type="search" placeholder="Buscar símbolo o empresa..." class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none" /></div>
 </div>
-<div id="cierre-search-results" class="hidden rounded-xl border border-[#2563EB]/30 bg-slate-900/70 p-3 space-y-2"></div>
 
 <!-- KPI Breadth & Volume Strip -->
 <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
@@ -2756,7 +2762,10 @@ Actualizar Noticias
 <!-- Full Market Table with SMA20 column -->
 <div id="cierre-table-card" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
 <div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2.5">
 <h3 class="text-sm font-bold text-white">Resumen por Título (Mercado BVC)</h3>
+<div class="w-full sm:w-56"><input id="cierre-search" type="search" placeholder="Buscar símbolo o empresa..." class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1 text-xs text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none" /></div>
+</div>
 <div class="flex flex-wrap items-center gap-2">
 <button id="btn-cierre-fav-filter" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:border-amber-400">
 ★ Favoritos (0)
@@ -2767,6 +2776,7 @@ Actualizar Noticias
 <span id="cierre-total-rows" class="text-[11px] font-semibold text-slate-400">0 títulos</span>
 </div>
 </div>
+<div id="cierre-search-results" class="hidden rounded-xl border border-[#2563EB]/30 bg-slate-900/70 p-3 space-y-2"></div>
 <div class="overflow-x-auto">
 <table class="w-full min-w-[760px] text-left text-xs">
 <thead class="sticky-thead">
@@ -2935,7 +2945,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.9.4';
+var CURRENT_APP_VER = 'v1.9.5';
 
 var sbClient = true;
 var sbUser = null;
@@ -3495,7 +3505,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.4'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.5'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -3515,7 +3525,7 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.4'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.5'
           })
         }).catch(() => {});
       } catch (e) {}
@@ -5739,6 +5749,7 @@ function syncVersionBadgeSeenUI() {
   const btn = document.getElementById('btn-version-changelog');
   const hint = document.getElementById('lbl-version-hint');
   if (btn) {
+    btn.textContent = CURRENT_APP_VER;
     btn.className = seen
       ? 'rounded bg-[#2563EB]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#60A5FA] hover:bg-[#2563EB]/30 cursor-pointer'
       : 'rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer';
@@ -5981,7 +5992,7 @@ if (!sbUser && !window._sbRecoveryToken) {
     'bvc-cierre-detail.js?v=20261228-2.1.0',
     'bvc-breakeven-alerts.js',
     'bvc-goal-simulator.js',
-    'bvc-quick-search.js?v=20261228-1.1.0',
+    'bvc-quick-search.js?v=20261228-1.1.1',
     './pbvc-calendar-push-toggle.js?v=20261222-2.0.0',
     'bvc-ai-agent.js?v=20261226-1.3.0'
   ];
