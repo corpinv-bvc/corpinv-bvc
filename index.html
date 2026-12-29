@@ -1114,7 +1114,7 @@ Cerrar Sesión
 <div class="glass-card w-full max-w-lg rounded-2xl border-rose-500/40 p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
 <div class="flex items-start justify-between gap-2">
 <div>
-<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.8</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-300 ring-1 ring-rose-500/30">Novedades · v1.9.9</span>
 <h3 class="mt-1.5 text-lg font-extrabold text-white">Qué trae esta versión</h3>
 <p class="text-xs text-slate-400">Resumen de mejoras, funciones nuevas y elementos eliminados.</p>
 </div>
@@ -1124,6 +1124,14 @@ Cerrar Sesión
 </div>
 
 <div class="space-y-3 text-xs max-h-[65vh] overflow-y-auto pr-1">
+<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
+<div class="font-extrabold text-[#10B981]">🛡️ Nuevo en v1.9.9</div>
+<ul class="list-disc pl-4 space-y-1 text-slate-200">
+<li><strong>Validación real de correos (<code>bvc-email-guard.js v1.0.0</code>):</strong> Detecta errores tipográficos (<em>gmial, hotmial</em>), bloquea correos temporales/desechables y valida que el dominio tenga registros DNS MX reales antes de registrar.</li>
+<li><strong>Confirmación de correo automática (<code>bvc-cloud-sync.js v1.2.3</code>):</strong> Al abrir el enlace de confirmación inicia sesión automáticamente, limpia la URL y ofrece botón para reenviar el correo.</li>
+<li><strong>Fix catálogo extendido (45 emisoras):</strong> Corregida la referencia a <code>bvc_catalog_ext.js</code> para cargar sin 404.</li>
+</ul>
+</div>
 <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-1.5">
 <div class="font-extrabold text-[#10B981]">📲 Nuevo en v1.9.8</div>
 <ul class="list-disc pl-4 space-y-1 text-slate-200">
@@ -1560,7 +1568,7 @@ Enviar Ticket
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
 <h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.9.8</button>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.9.9</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -2954,7 +2962,7 @@ Canjear Ticket PRO
 </div>
 
 <script src="bvc-catalog.js"></script>
-<script src="bvc-catalog-ext.js?v=20261226-1.0.0"></script>
+<script src="bvc_catalog_ext.js?v=20261226-1.0.0"></script>
 <script>
 var STORAGE_KEY = 'poli_bvc_shareable_v2';
 var SB_CFG_KEY = 'corpinv_bvc_sb_cfg';
@@ -2963,7 +2971,7 @@ var DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
 var DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 var MERCOSUR_ENTRY_FEE = 0.0474;
 var MERCOSUR_EXIT_FEE = 0.0574;
-var CURRENT_APP_VER = 'v1.9.8';
+var CURRENT_APP_VER = 'v1.9.9';
 
 var sbClient = true;
 var sbUser = null;
@@ -3039,7 +3047,8 @@ function showConfirm(title, message, onConfirm) {
   };
 }</script>
 <script src="bvc-portfolio-core.js"></script>
-<script src="bvc-cloud-sync.js"></script>
+<script src="bvc-cloud-sync.js?v=20261229-1.2.3"></script>
+<script src="bvc-email-guard.js?v=20261229-1.0.0"></script>
 <script>
 state = loadState();
 if (state && Array.isArray(state.marketPricesList)) {
@@ -3387,8 +3396,27 @@ document.addEventListener('click', async (e) => {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.access_token) {
-      const errText = body.msg || body.message || body.error_description || 'Correo o contraseña incorrectos.';
+      const rawErr = String(body.msg || body.message || body.error_description || 'Correo o contraseña incorrectos.');
+      const isUnconfirmed = /email not confirmed/i.test(rawErr);
+      const errText = isUnconfirmed
+        ? 'Tu correo aún no está confirmado. Revisa tu bandeja de entrada o carpeta de spam.'
+        : rawErr;
       showSigninMsg(errText, true);
+      if (isUnconfirmed) {
+        const msgBox = document.getElementById('auth-signin-msg') || document.getElementById('auth-inline-msg');
+        if (msgBox && !msgBox.querySelector('[data-resend-btn]')) {
+          const rBtn = document.createElement('button');
+          rBtn.type = 'button';
+          rBtn.dataset.resendBtn = '1';
+          rBtn.className = 'mt-2 inline-flex items-center rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30';
+          rBtn.textContent = 'Reenviar correo de confirmación';
+          rBtn.addEventListener('click', () => {
+            if (typeof window.resendSignupConfirmation === 'function') window.resendSignupConfirmation(email, rBtn);
+          });
+          msgBox.appendChild(document.createElement('br'));
+          msgBox.appendChild(rBtn);
+        }
+      }
       if (typeof showToast === 'function') showToast(errText, 'error');
       return;
     }
@@ -3466,9 +3494,19 @@ document.addEventListener('click', async (e) => {
 
   signupBtn.disabled = true;
   const origTxt = signupBtn.textContent;
-  signupBtn.textContent = 'Creando cuenta...';
+  signupBtn.textContent = 'Verificando correo...';
 
   try {
+    if (typeof window.validateSignupEmail === 'function') {
+      const check = await window.validateSignupEmail(email);
+      if (!check.ok) {
+        showSignupMsg(check.reason, true);
+        if (typeof showToast === 'function') showToast(check.reason, 'error');
+        return;
+      }
+    }
+    signupBtn.textContent = 'Creando cuenta...';
+
     const res = await fetch(`${cfg.url}/auth/v1/signup`, {
       method: 'POST',
       headers: {
@@ -3479,6 +3517,7 @@ document.addEventListener('click', async (e) => {
       body: JSON.stringify({
         email,
         password: pass,
+        email_redirect_to: 'https://portafoliobvc.com/',
         data: {
           username: username || email.split('@')[0],
           referred_by: refCode || null
@@ -3523,32 +3562,27 @@ document.addEventListener('click', async (e) => {
             email,
             username: username || email.split('@')[0],
             referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.8'
+            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.9'
           })
         }).catch(() => {});
       } catch (e) {}
 
     } else {
-      showSignupMsg('Cuenta registrada. Revisa tu correo para confirmar o inicia sesión en la pestaña "Iniciar Sesión".', false);
-      try {
-        fetch(`${cfg.url}/functions/v1/telegram`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: cfg.key,
-            Authorization: `Bearer ${cfg.key}`
-          },
-          body: JSON.stringify({
-            type: 'new_user',
-            email,
-            username: username || email.split('@')[0],
-            referred_by: refCode || null,
-            version: typeof CURRENT_APP_VER !== 'undefined' ? CURRENT_APP_VER : 'v1.9.8'
-          })
-        }).catch(() => {});
-      } catch (e) {}
-
-      if (typeof showToast === 'function') showToast('Registro enviado. Revisa tu correo si requiere confirmación.');
+      showSignupMsg('¡Casi listo! Te enviamos un enlace de confirmación a ' + email + '. Ábrelo (revisa Spam si no aparece) para activar tu cuenta.', false);
+      const sMsg = document.getElementById('auth-signup-msg');
+      if (sMsg && !sMsg.querySelector('[data-resend-btn]')) {
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.dataset.resendBtn = '1';
+        rBtn.className = 'mt-2 inline-flex items-center rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30';
+        rBtn.textContent = 'Reenviar correo de confirmación';
+        rBtn.addEventListener('click', () => {
+          if (typeof window.resendSignupConfirmation === 'function') window.resendSignupConfirmation(email, rBtn);
+        });
+        sMsg.appendChild(document.createElement('br'));
+        sMsg.appendChild(rBtn);
+      }
+      if (typeof showToast === 'function') showToast('Revisa tu correo para confirmar tu cuenta.');
     }
   } catch (err) {
     showSignupMsg('Error de conexión al intentar registrar la cuenta.', true);
