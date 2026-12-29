@@ -1,12 +1,17 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-22 (v1.7.0)
-- Cambio clave: Rota CACHE_NAME a v20261222-v250 para alinear con
-- pbvc-calendar-push-toggle.js v2.5.0, conserva cache: 'no-store' en HTML/JS
-- y mantiene push/click handlers intactos.
+- Version: 2026-12-28 (v1.7.1)
+- Cambio clave:
+  1) Rota CACHE_NAME a v20261228-v253 para alinear con pbvc-calendar-push-toggle.js v2.5.3
+     e index.html v1.9.7.
+  2) Evita TypeError en movil al clonar Request con mode: 'navigate' usando
+     fetch(url, { cache: 'no-store' }) directo.
+  3) Pre-cache tolerante a fallos individuales (Promise.allSettled) para que ningun
+     archivo ausente frene la instalacion del Service Worker en telefono.
+  4) Mantiene handlers push/notificationclick blindados con fallbacks seguros.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261222-v250';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261228-v253';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -14,6 +19,7 @@ const ASSETS_TO_CACHE = [
   './bvc-cierre-detail.js',
   './bvc-sim-vs.js',
   './bvc-ai-agent.js',
+  './bvc-quick-search.js',
   './pbvc-landing-guard.js',
   './pbvc-calendar-push-toggle.js',
   './icon-192.png'
@@ -21,20 +27,28 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE).catch(() => {}))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        ASSETS_TO_CACHE.map((asset) =>
+          cache.add(new Request(asset, { cache: 'reload' })).catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
@@ -48,20 +62,28 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.html');
 
-  const req = isDocOrScript
-    ? new Request(event.request, { cache: 'no-store' })
-    : event.request;
+  const fetchPromise = isDocOrScript
+    ? fetch(event.request.url, { cache: 'no-store', credentials: 'same-origin' })
+    : fetch(event.request);
 
   event.respondWith(
-    fetch(req)
+    fetchPromise
       .then((response) => {
         if (response && response.ok) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone).catch(() => {}));
+          caches.open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, clone).catch(() => {}))
+            .catch(() => {});
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') return caches.match('./index.html');
+          return Response.error();
+        })
+      )
   );
 });
 
@@ -72,18 +94,30 @@ self.addEventListener('push', (event) => {
     url: './'
   };
   try {
-    if (event.data) data = Object.assign(data, event.data.json());
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        data = Object.assign(data, parsed);
+      }
+    }
   } catch (e) {
-    if (event.data) data.body = event.data.text();
+    try {
+      if (event.data) data.body = event.data.text() || data.body;
+    } catch (_) {}
   }
+
+  const title = data.title || 'PORTAFOLIO.BVC · Recordatorio';
+  const body = data.body || 'Tienes una alerta programada en tu calendario BVC.';
+  const url = data.url || './';
+
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
+    self.registration.showNotification(title, {
+      body,
       icon: data.icon || './icon-192.png',
       badge: data.badge || './icon-192.png',
       tag: data.tag || 'portafoliobvc-alarm',
       renotify: true,
-      data: { url: data.url || './' }
+      data: { url }
     })
   );
 });
