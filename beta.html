@@ -1477,8 +1477,8 @@
             <table class="w-full text-xs">
               <thead class="muted uppercase text-[10px]" style="background: var(--bg-card-2);"><tr><th class="text-left px-3 py-2">Emisora</th><th class="text-right px-3 py-2">P/U</th><th class="text-right px-3 py-2">P/VL</th><th class="text-right px-3 py-2">ROE</th><th class="text-right px-3 py-2">ROA</th><th class="text-right px-3 py-2">Doc.</th></tr></thead>
               <tbody class="divide-y" style="border-color: var(--border);">
-                <tr><td class="px-3 py-2 font-extrabold">BNC</td><td class="px-3 py-2 text-right">7.8x</td><td class="px-3 py-2 text-right">1.45x</td><td class="px-3 py-2 text-right text-emerald-400 font-bold">19.2%</td><td class="px-3 py-2 text-right">2.9%</td><td class="px-3 py-2 text-right"><button onclick="showToast('PDF oficial BVC')" class="text-sky-400 underline">PDF</button></td></tr>
-                <tr><td class="px-3 py-2 font-extrabold">BPV</td><td class="px-3 py-2 text-right">6.9x</td><td class="px-3 py-2 text-right">1.12x</td><td class="px-3 py-2 text-right text-emerald-400 font-bold">14.5%</td><td class="px-3 py-2 text-right">2.4%</td><td class="px-3 py-2 text-right"><button onclick="showToast('PDF oficial BVC')" class="text-sky-400 underline">PDF</button></td></tr>
+                <tr><td class="px-3 py-2 font-extrabold">BNC</td><td class="px-3 py-2 text-right">7.8x</td><td class="px-3 py-2 text-right">1.45x</td><td class="px-3 py-2 text-right text-emerald-400 font-bold">19.2%</td><td class="px-3 py-2 text-right">2.9%</td><td class="px-3 py-2 text-right"><a href="https://www.bolsadecaracas.com/estados-financieros/" target="_blank" rel="noopener" class="text-sky-400 underline font-bold hover:text-sky-300">PDF ↗</a></td></tr>
+                <tr><td class="px-3 py-2 font-extrabold">BPV</td><td class="px-3 py-2 text-right">6.9x</td><td class="px-3 py-2 text-right">1.12x</td><td class="px-3 py-2 text-right text-emerald-400 font-bold">14.5%</td><td class="px-3 py-2 text-right">2.4%</td><td class="px-3 py-2 text-right"><a href="https://www.bolsadecaracas.com/estados-financieros/" target="_blank" rel="noopener" class="text-sky-400 underline font-bold hover:text-sky-300">PDF ↗</a></td></tr>
               </tbody>
             </table>
           </div>
@@ -1538,7 +1538,7 @@
       <section id="pane-montecarlo" class="app-pane hidden space-y-3">
         <!-- Sub-pestañas de Simulación: Monte Carlo (PRO) + Simulador de Mercado (±%) + Meta de Cartera -->
         <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
-          <button id="sim-tab-mc" onclick="switchSimTab('mc')" class="rounded-xl px-3.5 py-2" style="background: var(--gold); color: #0E1F38;">Simulación Monte Carlo (500 sims · PRO)</button>
+          <button id="sim-tab-mc" onclick="switchSimTab('mc')" class="rounded-xl px-3.5 py-2" style="background: var(--gold); color: #0E1F38;">Simulación Estadística (PRO)</button>
           <button id="sim-tab-mkt" onclick="switchSimTab('mkt')" class="card-2 rounded-xl px-3.5 py-2 hover:border-amber-400">Simulador de Mercado (±%)</button>
           <button id="sim-tab-goal" onclick="switchSimTab('goal')" class="card-2 rounded-xl px-3.5 py-2 hover:border-amber-400">Simulador de Meta de Cartera ($ o Bs.)</button>
           <button id="sim-tab-bt" onclick="switchSimTab('bt')" class="card-2 rounded-xl px-3.5 py-2 hover:border-amber-400">Backtesting de Estrategias (PRO)</button>
@@ -1548,7 +1548,7 @@
         <div id="sim-pane-mc" class="card rounded-xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-black flex items-center gap-1.5">Simulación Monte Carlo (500 Simulaciones) <span class="badge-pro">PRO</span></h2>
+              <h2 class="text-sm font-black flex items-center gap-1.5">Simulación Estadística de Cartera <span class="badge-pro">PRO</span></h2>
               <p class="text-[11px] muted">Horizonte 1–30 años, banda del 80% (Pesimista / Mediana / Optimista), aportes crecientes y modo «en bolívares de hoy».</p>
             </div>
             <div class="rounded-xl px-3 py-1.5 bg-emerald-500/15 border border-emerald-500/40 text-xs font-black text-emerald-400">
@@ -1556,20 +1556,36 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-            <label>Horizonte (años: <strong id="mc-yr-lbl">10</strong>)<input id="mc-years" type="range" min="1" max="30" value="10" oninput="runMonteCarlo()" class="w-full accent-amber-500 mt-1" /></label>
-            <label>Aporte mensual ($)<input id="mc-contrib" type="number" value="150" oninput="runMonteCarlo()" class="input-field mt-1" /></label>
-            <label>Crec. aporte (%/año)<input id="mc-growth" type="number" value="5" oninput="runMonteCarlo()" class="input-field mt-1" /></label>
-            <label>Meta objetivo ($)<input id="mc-goal" type="number" value="25000" oninput="runMonteCarlo()" class="input-field mt-1" /></label>
-            <label class="flex items-end pb-1.5 gap-1.5 font-bold cursor-pointer"><input id="mc-real" type="checkbox" onchange="runMonteCarlo()" class="accent-emerald-500" /> En bolívares de hoy</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <label>Horizonte (años: <strong id="mc-yr-lbl">10</strong>)<input id="mc-years" type="range" min="1" max="30" value="10" oninput="window.runStatSimulation()" class="w-full accent-amber-500 mt-1" /></label>
+            <label>Aporte mensual ($)<input id="mc-contrib" type="number" value="150" min="0" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Crec. aporte (%/año)<input id="mc-growth" type="number" value="5" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Meta objetivo ($)<input id="mc-goal" type="number" value="25000" min="100" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Inflación anual esperada (%)<input id="mc-infl" type="number" value="18" min="0" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1 text-rose-300 font-bold" /></label>
+            <label>Retorno anual esperado (%)<input id="mc-ret" type="number" value="24" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1 text-emerald-300 font-bold" /></label>
+            <label>Volatilidad anual (%)<input id="mc-vol" type="number" value="28" min="1" step="1" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Dividendos reinv. (%/año)<input id="mc-div" type="number" value="2.5" min="0" step="0.1" oninput="window.runStatSimulation()" class="input-field mt-1 text-sky-300 font-bold" /></label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label class="flex items-center gap-1.5 font-bold cursor-pointer"><input id="mc-real" type="checkbox" checked onchange="window.runStatSimulation()" class="accent-emerald-500" /> Ajustar gráfica y valores por inflación (dólares reales de hoy)</label>
+            <button type="button" onclick="window.runStatSimulation()" class="rounded-lg bg-emerald-500 px-3 py-1 font-extrabold text-emerald-950 hover:bg-emerald-400">Recalcular estadística</button>
           </div>
 
           <div class="chart-box"><canvas id="chart-mc"></canvas></div>
 
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
-            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Pesimista (P10)</div><strong id="mc-p10" class="text-rose-400 sensitive">$14,200</strong></div>
-            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Mediana (P50)</div><strong id="mc-p50" class="text-emerald-400 sensitive">$29,400</strong></div>
-            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Optimista (P90)</div><strong id="mc-p90" style="color: var(--gold);" class="sensitive">$54,800</strong></div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+            <div class="card-2 rounded-xl p-2"><div class="muted text-[10px]">Pesimista (P10)</div><strong id="mc-p10" class="text-rose-400 sensitive">—</strong></div>
+            <div class="card-2 rounded-xl p-2"><div class="muted text-[10px]">Conservador (P25)</div><strong id="mc-p25" class="text-amber-300 sensitive">—</strong></div>
+            <div class="card-2 rounded-xl p-2"><div class="muted text-[10px]">Mediana (P50)</div><strong id="mc-p50" class="text-emerald-400 sensitive">—</strong></div>
+            <div class="card-2 rounded-xl p-2"><div class="muted text-[10px]">Favorable (P75)</div><strong id="mc-p75" class="text-sky-300 sensitive">—</strong></div>
+            <div class="card-2 rounded-xl p-2"><div class="muted text-[10px]">Optimista (P90)</div><strong id="mc-p90" style="color: var(--gold);" class="sensitive">—</strong></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Prob. superar inflación</div><strong id="mc-beat-infl" class="text-emerald-400">—</strong></div>
+            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Valor real vs. nominal</div><strong id="mc-real-vs-nom" class="text-sky-300 sensitive">—</strong></div>
+            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">Ratio Sharpe estimado</div><strong id="mc-sharpe" class="text-amber-300">—</strong></div>
+            <div class="card-2 rounded-xl p-2.5"><div class="muted text-[10px]">VaR 95% (caída extrema)</div><strong id="mc-var95" class="text-rose-400 sensitive">—</strong></div>
           </div>
 
           <!-- Conclusión automática de la simulación Monte Carlo -->
@@ -3908,7 +3924,7 @@
     try {
       var resAll = await Promise.all([
         fetch(SB_URL + '/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol,sma20,history_20', { headers: headers }),
-        fetch(SB_URL + '/rest/v1/bvc_news?select=title,summary,url,published_at&order=published_at.desc&limit=15', { headers: headers })
+        fetch(SB_URL + '/rest/v1/bvc_news?select=title,summary,url,published_at&order=published_at.desc&limit=100', { headers: headers })
       ]);
       if (resAll[0] && resAll[0].ok) {
         var mp = await resAll[0].json();
@@ -3963,6 +3979,119 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+</script>
+
+
+<script>
+/* Motor de Simulación Estadística Avanzada (inflación, dividendos, P10/P25/P50/P75/P90, Sharpe y VaR 95%) */
+window.runStatSimulation = function () {
+  var yrs = Math.max(1, Math.min(30, Number(document.getElementById('mc-years')?.value) || 10));
+  var lblYr = document.getElementById('mc-yr-lbl'); if (lblYr) lblYr.textContent = yrs;
+  var contrib = Math.max(0, Number(document.getElementById('mc-contrib')?.value) || 0);
+  var growth = (Number(document.getElementById('mc-growth')?.value) || 0) / 100;
+  var goal = Math.max(1, Number(document.getElementById('mc-goal')?.value) || 25000);
+  var infl = Math.max(0, Number(document.getElementById('mc-infl')?.value) || 0) / 100;
+  var ret = (Number(document.getElementById('mc-ret')?.value) || 24) / 100;
+  var divY = Math.max(0, Number(document.getElementById('mc-div')?.value) || 0) / 100;
+  var vol = Math.max(0.01, Number(document.getElementById('mc-vol')?.value) || 28) / 100;
+  var realMode = Boolean(document.getElementById('mc-real')?.checked);
+
+  var startUsd = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]?.usd) ? Number(WALLETS[activeWallet].usd) : 2400;
+  var effNomRet = ret + divY;
+  var mu = realMode ? ((1 + effNomRet) / (1 + infl) - 1) : effNomRet;
+  var N = 800; // simulaciones internas (no mostrado como etiqueta comercial)
+  var byYear = [];
+  for (var y = 0; y <= yrs; y++) byYear.push([]);
+
+  function randn() {
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  var hitsGoal = 0, beatsInfl = 0, totalContributed = startUsd;
+  for (var yy = 0; yy < yrs; yy++) totalContributed += contrib * 12 * Math.pow(1 + growth, yy);
+
+  for (var s = 0; s < N; s++) {
+    var val = startUsd;
+    byYear[0].push(val);
+    var cAnnual = contrib * 12;
+    for (var step = 1; step <= yrs; step++) {
+      var drift = mu - 0.5 * vol * vol;
+      val = val * Math.exp(drift + vol * randn()) + cAnnual;
+      if (val < 0) val = 0;
+      byYear[step].push(val);
+      cAnnual *= (1 + growth);
+    }
+    if (val >= goal) hitsGoal++;
+    if (realMode ? val >= totalContributed : val >= totalContributed * Math.pow(1 + infl, yrs)) beatsInfl++;
+  }
+
+  function q(arr, p) {
+    var s = arr.slice().sort(function (a, b) { return a - b; });
+    return s[Math.min(s.length - 1, Math.max(0, Math.floor(p * s.length)))] || 0;
+  }
+
+  var labels = [], p10 = [], p25 = [], p50 = [], p75 = [], p90 = [];
+  for (var k = 0; k <= yrs; k++) {
+    labels.push('Año ' + k);
+    p10.push(+q(byYear[k], 0.10).toFixed(0));
+    p25.push(+q(byYear[k], 0.25).toFixed(0));
+    p50.push(+q(byYear[k], 0.50).toFixed(0));
+    p75.push(+q(byYear[k], 0.75).toFixed(0));
+    p90.push(+q(byYear[k], 0.90).toFixed(0));
+  }
+
+  var finals = byYear[yrs];
+  var f10 = q(finals, 0.10), f25 = q(finals, 0.25), f50 = q(finals, 0.50), f75 = q(finals, 0.75), f90 = q(finals, 0.90), f05 = q(finals, 0.05);
+  var inflFactor = Math.pow(1 + infl, yrs);
+  var nomMed = realMode ? f50 * inflFactor : f50;
+  var realMed = realMode ? f50 : f50 / inflFactor;
+  var rf = 0.04;
+  var sharpe = (effNomRet - rf) / vol;
+  var var95Loss = Math.max(0, totalContributed - f05);
+
+  var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('mc-p10', '$' + Math.round(f10).toLocaleString('en-US'));
+  setTxt('mc-p25', '$' + Math.round(f25).toLocaleString('en-US'));
+  setTxt('mc-p50', '$' + Math.round(f50).toLocaleString('en-US'));
+  setTxt('mc-p75', '$' + Math.round(f75).toLocaleString('en-US'));
+  setTxt('mc-p90', '$' + Math.round(f90).toLocaleString('en-US'));
+  setTxt('mc-prob', ((hitsGoal / N) * 100).toFixed(1) + '%');
+  setTxt('mc-beat-infl', ((beatsInfl / N) * 100).toFixed(1) + '%');
+  setTxt('mc-real-vs-nom', '$' + Math.round(realMed).toLocaleString('en-US') + ' real / $' + Math.round(nomMed).toLocaleString('en-US') + ' nom.');
+  setTxt('mc-sharpe', sharpe.toFixed(2));
+  setTxt('mc-var95', var95Loss > 0 ? '-$' + Math.round(var95Loss).toLocaleString('en-US') : 'Sin pérdida vs. aporte');
+
+  var conc = document.getElementById('mc-conclusion');
+  if (conc) {
+    conc.innerHTML = '<div class="font-extrabold text-emerald-400">Conclusión Estadística (' + yrs + ' años · ' + (realMode ? 'ajustado por inflación ' + (infl * 100).toFixed(1) + '%/año' : 'valores nominales') + ')</div>' +
+      '<p>Con un aporte inicial de <strong>$' + Math.round(startUsd).toLocaleString('en-US') + '</strong> y aportes acumulados totales de <strong>$' + Math.round(totalContributed).toLocaleString('en-US') + '</strong>, la mediana esperada (P50) es <strong>$' + Math.round(f50).toLocaleString('en-US') + '</strong> (rango central intercuartil P25–P75: $' + Math.round(f25).toLocaleString('en-US') + ' a $' + Math.round(f75).toLocaleString('en-US') + '). La probabilidad de superar la inflación es de <strong>' + ((beatsInfl / N) * 100).toFixed(1) + '%</strong> y la probabilidad de alcanzar tu meta ($' + Math.round(goal).toLocaleString('en-US') + ') es de <strong>' + ((hitsGoal / N) * 100).toFixed(1) + '%</strong>.</p>';
+  }
+
+  var cv = document.getElementById('chart-mc');
+  if (cv && window.Chart) {
+    if (typeof charts !== 'undefined' && charts.mc) { try { charts.mc.destroy(); } catch (_) {} }
+    var tc = document.body.classList.contains('theme-light') ? '#52637A' : '#94A3B8';
+    var gc = document.body.classList.contains('theme-light') ? 'rgba(16,35,63,0.1)' : 'rgba(148,163,184,0.14)';
+    charts.mc = new Chart(cv.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: 'Optimista (P90)', data: p90, borderColor: '#C89B4F', borderDash: [4, 3], tension: 0.3, pointRadius: 0 },
+          { label: 'Favorable (P75)', data: p75, borderColor: '#38BDF8', tension: 0.3, pointRadius: 0 },
+          { label: 'Mediana (P50)', data: p50, borderColor: '#10B981', borderWidth: 2.5, tension: 0.3, pointRadius: 2 },
+          { label: 'Conservador (P25)', data: p25, borderColor: '#F59E0B', tension: 0.3, pointRadius: 0 },
+          { label: 'Pesimista (P10)', data: p10, borderColor: '#F43F5E', borderDash: [4, 3], tension: 0.3, pointRadius: 0 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: tc }, grid: { color: gc } }, y: { ticks: { color: tc }, grid: { color: gc } } } }
+    });
+  }
+};
+window.runMonteCarlo = window.runStatSimulation;
 </script>
 
 </body>
