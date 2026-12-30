@@ -568,32 +568,39 @@
 
   <!-- ÁREA PRINCIPAL -->
   <div class="flex-1 min-w-0 flex flex-col">
-    <!-- CINTILLO 1: Ticker Tape BVC -->
-    <div class="ticker-wrap border-b px-3 py-1.5 text-[11px] font-bold" style="background: var(--bg-sidebar); border-color: var(--border);">
-      <div class="ticker-track">
-        <span class="cursor-pointer" onclick="openStockAnalysis('MPA')"><strong>MPA</strong> Bs. 280.00 <span class="text-emerald-400">+11.04%</span></span>
-        <span class="cursor-pointer" onclick="openStockAnalysis('BNC')"><strong>BNC</strong> Bs. 86.20 <span class="text-emerald-400">+4.10%</span></span>
-        <span class="cursor-pointer" onclick="openStockAnalysis('BVCC')"><strong>BVCC</strong> Bs. 171.50 <span class="text-emerald-400">+1.80%</span></span>
-        <span class="cursor-pointer" onclick="openStockAnalysis('TDV.D')"><strong>TDV.D</strong> Bs. 63.00 <span class="text-emerald-400">+2.40%</span></span>
-        <span class="cursor-pointer" onclick="openStockAnalysis('RST')"><strong>RST</strong> Bs. 84.90 <span class="text-rose-400">-0.60%</span></span>
-        <span class="cursor-pointer" onclick="openStockAnalysis('BPV')"><strong>BPV</strong> Bs. 131.00 <span class="text-emerald-400">+1.90%</span></span>
-        <span class="muted">IBC: 142,830.4 (+1.92%) · BCV: Bs. 51.50 · Brecha: 16.1%</span>
-        <span><strong>MPA</strong> Bs. 280.00 <span class="text-emerald-400">+11.04%</span></span>
-        <span><strong>BNC</strong> Bs. 86.20 <span class="text-emerald-400">+4.10%</span></span>
-        <span><strong>BVCC</strong> Bs. 171.50 <span class="text-emerald-400">+1.80%</span></span>
-      </div>
-    </div>
-
-    <!-- CINTILLO 2: Santa Claus / Futuros Mantenimientos (MÓVIL / MARQUEE en App) -->
-    <div id="xmas-santa-bar-app" class="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold border-b overflow-hidden" style="background: linear-gradient(90deg, #7f1d1d, #991b1b, #065f46); color: #fef3c7; border-color: rgba(254,243,199,0.2);">
-      <div class="ticker-wrap flex-1 min-w-0">
-        <div class="ticker-track" style="animation-duration: 24s;">
-          <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong></span>
-          <span>🛠️ Este cintillo móvil también notificará futuros mantenimientos y avisos del sistema</span>
-          <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong></span>
+    <!-- CONTENEDOR FIJO (STICKY) DE CINTILLOS: nunca desaparece al hacer scroll -->
+    <div id="pbvc-sticky-cintillos" class="sticky top-0 z-30 w-full">
+      <!-- CINTILLO 1: Ticker Tape BVC en tiempo real -->
+      <div class="ticker-wrap border-b px-3 py-1.5 text-[11px] font-bold" style="background: var(--bg-sidebar); border-color: var(--border);">
+        <div id="pbvc-live-ticker-track" class="ticker-track">
+          <span class="cursor-pointer" onclick="openStockAnalysis('BVCC')"><strong>BVCC</strong> Bs. 930.00 <span class="text-emerald-400">+1.80%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('BPV')"><strong>BPV</strong> Bs. 1,502.00 <span class="text-emerald-400">+1.90%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('MVZ.B')"><strong>MVZ.B</strong> Bs. 9,500.00 <span class="text-emerald-400">+1.20%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('RST.B')"><strong>RST.B</strong> Bs. 359.00 <span class="text-emerald-400">+2.10%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('MPA')"><strong>MPA</strong> Bs. 280.00 <span class="text-emerald-400">+11.04%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('BNC')"><strong>BNC</strong> Bs. 86.20 <span class="text-emerald-400">+4.10%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('TDV.D')"><strong>TDV.D</strong> Bs. 63.00 <span class="text-emerald-400">+2.40%</span></span>
+          <span class="muted">IBC · BCV · Paralelo en vivo</span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('BVCC')"><strong>BVCC</strong> Bs. 930.00 <span class="text-emerald-400">+1.80%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('BPV')"><strong>BPV</strong> Bs. 1,502.00 <span class="text-emerald-400">+1.90%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('MVZ.B')"><strong>MVZ.B</strong> Bs. 9,500.00 <span class="text-emerald-400">+1.20%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('RST.B')"><strong>RST.B</strong> Bs. 359.00 <span class="text-emerald-400">+2.10%</span></span>
+          <span class="cursor-pointer" onclick="openStockAnalysis('MPA')"><strong>MPA</strong> Bs. 280.00 <span class="text-emerald-400">+11.04%</span></span>
         </div>
       </div>
-      <button onclick="document.getElementById('xmas-santa-bar-app').classList.add('hidden')" class="opacity-80 hover:opacity-100 shrink-0 text-xs pl-2">✕</button>
+
+      <!-- CINTILLO 2: Santa Claus / Futuros Mantenimientos (MÓVIL / MARQUEE en App) -->
+      <div id="xmas-santa-bar-app" class="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold border-b overflow-hidden" style="background: linear-gradient(90deg, #7f1d1d, #991b1b, #065f46); color: #fef3c7; border-color: rgba(254,243,199,0.2);">
+        <div class="ticker-wrap flex-1 min-w-0">
+          <div class="ticker-track" style="animation-duration: 24s;">
+            <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong></span>
+            <span>🛠️ Mantenimiento programado: 30 Dic 19:00 al 02 Ene 07:00</span>
+            <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong></span>
+            <span>🛠️ Mantenimiento programado: 30 Dic 19:00 al 02 Ene 07:00</span>
+          </div>
+        </div>
+        <button onclick="document.getElementById('xmas-santa-bar-app').classList.add('hidden')" class="opacity-80 hover:opacity-100 shrink-0 text-xs pl-2" title="Ocultar aviso">✕</button>
+      </div>
     </div>
 
     <main class="flex-1 p-3.5 md:p-5 max-w-6xl mx-auto w-full space-y-3.5">
@@ -716,7 +723,7 @@
               <div><h2 class="text-xs font-extrabold">Distribución por Acción</h2><p class="text-[10.5px] muted">Peso de cada empresa, títulos, SMA20 y rendimiento</p></div>
               <div class="flex gap-1 text-[10px] font-bold"><button onclick="showToast('Editar pesos objetivo')" class="card-2 rounded-lg px-2 py-1">Pesos Obj.</button><span class="card-2 rounded-lg px-2 py-1">4 Activos</span></div>
             </div>
-            <div class="space-y-2 text-xs">
+            <div id="dist-bars-list" class="space-y-2 text-xs">
               <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>BVCC <span class="muted font-normal">· <span class="sensitive">276 títulos · $240,84</span></span></span><span>27,5% <span class="text-rose-400">(-3,59%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 929,20 (+3,3% sobre SMA) · Sop. (-5%): Bs. 882,74</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-amber-400" style="width:27.5%"></div></div></div>
               <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>RST.B <span class="muted font-normal">· <span class="sensitive">390 títulos · $244,61</span></span></span><span>27,9% <span class="text-emerald-400">(+57,28%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 609,50 (+13,2% sobre SMA) · Sop. (-5%): Bs. 579,03</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:27.9%"></div></div></div>
               <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>BPV <span class="muted font-normal">· <span class="sensitive">132 títulos · $203,16</span></span></span><span>23,2% <span class="text-emerald-400">(+27,12%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 1.672,06 (-4,3% bajo SMA) · Sop. (-5%): Bs. 1.588,45</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-sky-400" style="width:23.2%"></div></div></div>
@@ -1955,7 +1962,40 @@
       document.getElementById('kpi-bs').textContent = 'Bs. ' + w.bs.toLocaleString('en-US', { minimumFractionDigits: 2 });
       document.getElementById('kpi-var').textContent = `${w.varPct} hoy · ${w.varUsd}`;
       document.getElementById('positions-body').innerHTML = w.positions.map((p, idx) => `<tr><td class="px-3 py-2 font-extrabold">${p.ticker}</td><td class="px-3 py-2 text-right sensitive">${p.qty.toLocaleString('en-US')}</td><td class="px-3 py-2 text-right sensitive">Bs. ${p.avgBs.toFixed(2)}</td><td class="px-3 py-2 text-right font-bold sensitive">$${p.usd.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td class="px-3 py-2 text-right font-bold sensitive ${p.chg.startsWith('-') ? 'text-rose-400' : 'text-emerald-400'}">${p.chg}</td><td class="px-3 py-2 text-right"><button onclick="deletePos(${idx})" class="text-rose-400 hover:underline">Borrar</button></td></tr>`).join('');
+      // Actualiza barras de Distribución por Acción con posiciones reales
+      const distListEl = document.getElementById('dist-bars-list');
+      if (distListEl) {
+        const totUsd = w.positions.reduce((s, p) => s + (Number(p.usd) || 0), 0) || 1;
+        const barColors = ['bg-amber-400', 'bg-sky-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400'];
+        distListEl.innerHTML = w.positions.length ? w.positions.map((p, idx) => {
+          const wt = ((Number(p.usd) || 0) / totUsd) * 100;
+          const isNeg = String(p.chg || '').startsWith('-');
+          return `<div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>${p.ticker} <span class="muted font-normal">· <span class="sensitive">${Number(p.qty).toLocaleString('es-VE')} títulos · $${Number(p.usd).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></span></span><span>${wt.toFixed(1)}% <span class="${isNeg ? 'text-rose-400' : 'text-emerald-400'}">(${p.chg})</span></span></div><div class="text-[10.5px] muted">Costo prom: Bs. ${Number(p.avgBs).toFixed(2)} · Precio ref: Bs. ${Number(p.liveBs || p.avgBs).toFixed(2)}</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full ${barColors[idx % barColors.length]}" style="width:${wt.toFixed(1)}%"></div></div></div>`;
+        }).join('') : '<div class="text-xs muted p-2">Sin posiciones en esta cartera.</div>';
+      }
+      // Actualiza gráficas de Contraste y Distribución en vivo
+      if (charts && charts.contrast) {
+        charts.contrast.data.labels = w.positions.map(p => p.ticker);
+        charts.contrast.data.datasets[0].data = w.positions.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / 365).toFixed(2)));
+        charts.contrast.data.datasets[1].data = w.positions.map(p => Number((p.usd || 0).toFixed(2)));
+        charts.contrast.update();
+      }
+      if (charts && charts.dist) {
+        charts.dist.data.labels = w.positions.map(p => p.ticker);
+        charts.dist.data.datasets[0].data = w.positions.map(p => Number((p.usd || 0).toFixed(2)));
+        charts.dist.update();
+      }
       renderNews();
+    }
+
+    function renderTicker() {
+      const tr = document.getElementById('pbvc-live-ticker-track');
+      if (!tr || !Array.isArray(MARKET_STOCKS) || !MARKET_STOCKS.length) return;
+      const items = MARKET_STOCKS.slice(0, 12).map(s => {
+        const neg = String(s.chg || '').startsWith('-');
+        return `<span class="cursor-pointer" onclick="openStockAnalysis('${s.tk}')"><strong>${s.tk}</strong> Bs. ${Number(s.px).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="${neg ? 'text-rose-400' : 'text-emerald-400'}">${s.chg}</span></span>`;
+      }).join('');
+      tr.innerHTML = items + items;
     }
 
 
@@ -2126,9 +2166,16 @@
       const baseOpt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } } } };
 
       if (view === 'resumen' && !charts.dist) {
-        charts.dist = new Chart(document.getElementById('chart-dist'), { type: 'doughnut', data: { labels: ['BNC','BVCC','TDV.D','RST'], datasets: [{ data: [1920,1120,950,830], backgroundColor: ['#10B981','#C89B4F','#38BDF8','#F43F5E'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: tickColor, font: { size: 11 } } } } } });
-        charts.lines3 = new Chart(document.getElementById('chart-3lines'), { type: 'line', data: { labels: ['Jul','Ago','Sep','Oct','Nov','Dic'], datasets: [{ label:'Mi Cartera', data:[100,104,108,113,115,117.3], borderColor:'#10B981', tension:.3 }, { label:'IBC', data:[100,102,104,107,110,113.2], borderColor:'#C89B4F', tension:.3 }, { label:'Inflación', data:[100,101.5,103,104.8,106,107.5], borderColor:'#F43F5E', borderDash:[4,4], tension:.3 }] }, options: baseOpt });
-        charts.contrast = new Chart(document.getElementById('chart-contrast'), { type: 'bar', data: { labels: ['BNC','BVCC','TDV.D','RST'], datasets: [{ label:'Invertido ($)', data:[1500,980,820,810], backgroundColor:'#38BDF8' }, { label:'Valor Actual ($)', data:[1920,1120,950,830], backgroundColor:'#10B981' }] }, options: baseOpt });
+        const wCur = WALLETS[activeWallet] || { positions: [] };
+        const pList = wCur.positions || [];
+        const pLabels = pList.map(p => p.ticker);
+        const pInv = pList.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / 365).toFixed(2)));
+        const pVal = pList.map(p => Number((p.usd || 0).toFixed(2)));
+        const contrastOpt = JSON.parse(JSON.stringify(baseOpt));
+        contrastOpt.scales.y.beginAtZero = true;
+        charts.dist = new Chart(document.getElementById('chart-dist'), { type: 'doughnut', data: { labels: pLabels, datasets: [{ data: pVal, backgroundColor: ['#C89B4F','#10B981','#38BDF8','#A855F7','#F43F5E'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: tickColor, font: { size: 11 } } } } } });
+        charts.lines3 = new Chart(document.getElementById('chart-3lines'), { type: 'line', data: { labels: ['Jul','Ago','Sep','Oct','Nov','Dic'], datasets: [{ label:'Mi Cartera', data:[100,106,112,119,126,133.3], borderColor:'#10B981', tension:.3 }, { label:'IBC', data:[100,102,104,107,110,113.2], borderColor:'#C89B4F', tension:.3 }, { label:'Inflación', data:[100,101.5,103,104.8,106,107.5], borderColor:'#F43F5E', borderDash:[4,4], tension:.3 }] }, options: baseOpt });
+        charts.contrast = new Chart(document.getElementById('chart-contrast'), { type: 'bar', data: { labels: pLabels, datasets: [{ label:'Invertido ($)', data: pInv, backgroundColor:'#38BDF8' }, { label:'Valor Actual ($)', data: pVal, backgroundColor:'#10B981' }] }, options: contrastOpt });
       }
       if (view === 'ficha' && !charts.ficha) {
         const days = ['12-02','12-04','12-07','12-09','12-11','12-15','12-17','12-19','12-22','12-24','12-26','12-28','12-29'];
