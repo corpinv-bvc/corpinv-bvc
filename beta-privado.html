@@ -2096,13 +2096,13 @@
         distListEl.innerHTML = w.positions.length ? w.positions.map((p, idx) => {
           const wt = ((Number(p.usd) || 0) / totUsd) * 100;
           const isNeg = String(p.chg || '').startsWith('-');
-          return `<div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>${p.ticker} <span class="muted font-normal">· <span class="sensitive">${Number(p.qty).toLocaleString('es-VE')} títulos · $${Number(p.usd).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></span></span><span>${wt.toFixed(1)}% <span class="${isNeg ? 'text-rose-400' : 'text-emerald-400'}">(${p.chg})</span></span></div><div class="text-[10.5px] muted">Costo prom: Bs. ${Number(p.avgBs).toFixed(2)} · Precio ref: Bs. ${Number(p.liveBs || p.avgBs).toFixed(2)}</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full ${barColors[idx % barColors.length]}" style="width:${wt.toFixed(1)}%"></div></div></div>`;
+          const _logo = typeof window.pbvcLogoHtml === 'function' ? window.pbvcLogoHtml(p.ticker) : ''; return `<div class="card-2 rounded-lg p-2"><div class="flex items-center justify-between gap-2 font-bold"><span class="flex items-center gap-2 min-w-0">${_logo}<span class="truncate">${p.ticker} <span class="muted font-normal">· <span class="sensitive">${Number(p.qty).toLocaleString('es-VE')} títulos · $${Number(p.usd).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></span></span></span><span class="shrink-0">${wt.toFixed(1)}% <span class="${isNeg ? 'text-rose-400' : 'text-emerald-400'}">(${p.chg})</span></span></div><div class="text-[10.5px] muted pl-8">Costo prom: Bs. ${Number(p.avgBs).toFixed(2)} · Precio ref: Bs. ${Number(p.liveBs || p.avgBs).toFixed(2)}</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full ${barColors[idx % barColors.length]}" style="width:${wt.toFixed(1)}%"></div></div></div>`;
         }).join('') : '<div class="text-xs muted p-2">Sin posiciones en esta cartera.</div>';
       }
       // Actualiza gráficas de Contraste y Distribución en vivo
       if (charts && charts.contrast) {
         charts.contrast.data.labels = w.positions.map(p => p.ticker);
-        charts.contrast.data.datasets[0].data = w.positions.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / 365).toFixed(2)));
+        const _fxPar = Number(window.PBVC_LIVE_PAR || 1101); charts.contrast.data.datasets[0].data = w.positions.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / _fxPar).toFixed(2)));
         charts.contrast.data.datasets[1].data = w.positions.map(p => Number((p.usd || 0).toFixed(2)));
         charts.contrast.update();
       }
@@ -2301,7 +2301,7 @@
         const wCur = WALLETS[activeWallet] || { positions: [] };
         const pList = wCur.positions || [];
         const pLabels = pList.map(p => p.ticker);
-        const pInv = pList.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / 365).toFixed(2)));
+        const _fxPar2 = Number(window.PBVC_LIVE_PAR || 1101); const pInv = pList.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / _fxPar2).toFixed(2)));
         const pVal = pList.map(p => Number((p.usd || 0).toFixed(2)));
         const contrastOpt = JSON.parse(JSON.stringify(baseOpt));
         contrastOpt.scales.y.beginAtZero = true;
@@ -3480,7 +3480,7 @@
             if (typeof WALLETS !== 'undefined' && WALLETS.SHURIKEN) {
               var pxMap = {};
               MARKET_STOCKS.forEach(function (ms) { pxMap[ms.tk] = ms.px; });
-              var usdRate = 365;
+              var usdRate = Number(window.PBVC_LIVE_PAR || 1101);
               var tBs = 0, tCost = 0;
               WALLETS.SHURIKEN.positions.forEach(function (pos) {
                 var livePx = pxMap[pos.ticker] || pos.liveBs || pos.avgBs;
@@ -3553,14 +3553,20 @@
   function loadCatalog45() {
     var map = {};
     var raw = [];
-    if (Array.isArray(window.BVC_CATALOG)) raw = raw.concat(window.BVC_CATALOG);
-    if (Array.isArray(window.BVC_CATALOG_EXT)) raw = raw.concat(window.BVC_CATALOG_EXT);
-    if (window.BVC_COMPANIES && typeof window.BVC_COMPANIES === 'object') {
-      Object.keys(window.BVC_COMPANIES).forEach(function (k) {
-        var o = window.BVC_COMPANIES[k] || {};
-        raw.push({ ticker: k, name: o.name || k, sector: o.sector || 'BVC', logo: o.logo || '' });
+    var kNames = (typeof KNOWN_NAMES === 'object' && KNOWN_NAMES) ? KNOWN_NAMES : (window.KNOWN_NAMES || {});
+    var kSectors = (typeof TICKER_SECTORS === 'object' && TICKER_SECTORS) ? TICKER_SECTORS : (window.TICKER_SECTORS || {});
+    var kLogos = (typeof COMPANY_LOGOS === 'object' && COMPANY_LOGOS) ? COMPANY_LOGOS : (window.COMPANY_LOGOS || {});
+    var allTks = new Set(Object.keys(kNames).concat(Object.keys(kSectors)).concat(Object.keys(kLogos)));
+    allTks.forEach(function (k) {
+      var tk = String(k || '').toUpperCase().trim();
+      if (!tk || tk === 'ABC.B') return;
+      raw.push({
+        ticker: tk,
+        name: kNames[k] || tk,
+        sector: kSectors[k] || 'Otros / Servicios',
+        logo: kLogos[k] || kLogos[tk] || kLogos[tk.split('.')[0]] || ''
       });
-    }
+    });
     raw.forEach(function (it) {
       if (!it) return;
       var tk = String(it.ticker || it.tk || it.symbol || '').toUpperCase().trim();
@@ -3592,12 +3598,16 @@
   }
 
   function issuerBadgeHtml(tk, logo) {
-    if (logo) {
-      return '<img src="' + logo + '" alt="' + tk + '" class="w-6 h-6 rounded-full object-contain bg-white/95 p-0.5 shrink-0 border border-slate-700" onerror="this.style.display=\'none\'" />';
+    var k = String(tk || '').toUpperCase().trim();
+    var kLogos = (typeof COMPANY_LOGOS === 'object' && COMPANY_LOGOS) ? COMPANY_LOGOS : (window.COMPANY_LOGOS || {});
+    var src = logo || kLogos[k] || kLogos[k.split('.')[0]] || '';
+    if (src) {
+      return '<img src="' + src + '" alt="' + k + '" class="w-6 h-6 rounded-full object-contain bg-white/95 p-0.5 shrink-0 border border-slate-700" onerror="this.style.display=\'none\'" />';
     }
-    var initials = tk.replace(/[^A-Z0-9]/g, '').slice(0, 3);
+    var initials = k.replace(/[^A-Z0-9]/g, '').slice(0, 3);
     return '<span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[9px] font-black shrink-0 border border-amber-400/40 bg-slate-900 text-amber-300">' + initials + '</span>';
   }
+  window.pbvcLogoHtml = issuerBadgeHtml;
 
   function populateAllIssuerSelectors() {
     var ids = ['ficha-select', 'buy-calc-ticker', 'ord-ticker', 'duel-add-select'];
@@ -3619,7 +3629,7 @@
     var rowsEl = document.getElementById('pbvc-be-rows');
     if (!sumEl || !rowsEl || typeof WALLETS === 'undefined') return;
     var w = WALLETS[activeWallet] || { positions: [] };
-    var usdPar = 365, usdBcv = 310, sellFee = 0.0574;
+    var usdPar = Number(window.PBVC_LIVE_PAR || 1101), usdBcv = Number(window.PBVC_LIVE_BCV || 950), sellFee = 0.0574;
     var alerts = {};
     try { alerts = JSON.parse(localStorage.getItem(BE_ALERTS_KEY) || '{}'); } catch (_) {}
 
@@ -3841,7 +3851,7 @@
     var out = document.getElementById('buy-calc-out');
     if (!out) return;
     if (!bs || bs <= 0 || unitPx <= 0) {
-      out.innerHTML = 'Precio actual de <strong>' + tk + '</strong>: <strong>Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + '</strong> ($' + (livePx / 365).toFixed(2) + ' Par.). Ingresa un monto en Bs. para calcular cuántos títulos puedes comprar.';
+      out.innerHTML = 'Precio actual de <strong>' + tk + '</strong>: <strong>Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + '</strong> ($' + (livePx / Number(window.PBVC_LIVE_PAR || 1101)).toFixed(2) + ' Par.). Ingresa un monto en Bs. para calcular cuántos títulos puedes comprar.';
       return;
     }
     var netForShares = bs / (1 + feePct / 100);
@@ -4182,7 +4192,7 @@ window.runMonteCarlo = window.runStatSimulation;
     var monthly = Math.max(0, Number(document.getElementById('goal-monthly')?.value) || 0);
     var applyFee = Boolean(document.getElementById('goal-sell-fee')?.checked);
     var startUsd = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]?.usd) ? Number(WALLETS[activeWallet].usd) : 2435.94;
-    var ratePar = 365;
+    var ratePar = Number(window.PBVC_LIVE_PAR || 1101);
 
     var wEl = document.getElementById('goal-wallet-net');
     if (wEl) wEl.textContent = 'Cartera hoy (neto): $' + startUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Par.';
@@ -4437,7 +4447,16 @@ window.runMonteCarlo = window.runStatSimulation;
     var holdings = Array.isArray(pData.holdings) ? pData.holdings : [];
     var pos = {};
 
-    if (txs.length > 0) {
+    // Prioriza pData.holdings (exactamente lo calculado por index.html v1.9.10: splits, dividendos y costo real)
+    if (holdings.length > 0) {
+      holdings.forEach(function (h) {
+        var tk = String(h.ticker || '').toUpperCase().trim();
+        var q = Number(h.shares || h.qty || 0);
+        if (!tk || q <= 0) return;
+        var costBs = Number(h.totalCostBs || h.costBs || (q * Number(h.avgCost || h.avgPrice || h.currentPrice || 0)));
+        pos[tk] = { ticker: tk, qty: q, costBs: costBs, fallbackPx: Number(h.currentPrice || h.price || 0) };
+      });
+    } else if (txs.length > 0) {
       var sorted = txs.slice().sort(function (a, b) {
         return String(a.date || '').localeCompare(String(b.date || ''));
       });
@@ -4467,14 +4486,6 @@ window.runMonteCarlo = window.runStatSimulation;
           var newQty = Number(t.newShares || t.newQty || t.toQty || q);
           if (newQty > 0) pos[tk].qty = newQty;
         }
-      });
-    } else if (holdings.length > 0) {
-      holdings.forEach(function (h) {
-        var tk = String(h.ticker || '').toUpperCase().trim();
-        var q = Number(h.shares || h.qty || 0);
-        if (!tk || q <= 0) return;
-        var costBs = Number(h.totalCostBs || h.costBs || (q * Number(h.avgCost || h.avgPrice || h.currentPrice || 0)));
-        pos[tk] = { ticker: tk, qty: q, costBs: costBs, fallbackPx: Number(h.currentPrice || h.price || 0) };
       });
     }
 
@@ -4554,8 +4565,28 @@ window.runMonteCarlo = window.runStatSimulation;
       }
     }
 
-    var ratePar = Number(pData.macro?.parallel || pData.macro?.paralelo || 365);
-    if (!isFinite(ratePar) || ratePar <= 0) ratePar = 365;
+    var ratePar = Number(pData.macro?.parallel || pData.macro?.paralelo || 0);
+    var rateBcv = Number(pData.macro?.bcv || pData.macro?.official || 0);
+    try {
+      var fxRes = await Promise.all([
+        fetch('https://ve.dolarapi.com/v1/dolares/paralelo'),
+        fetch('https://ve.dolarapi.com/v1/dolares/oficial')
+      ]);
+      if (fxRes[0] && fxRes[0].ok) {
+        var jP = await fxRes[0].json();
+        var vP = Number(jP.promedio || jP.venta || 0);
+        if (vP > 0) ratePar = vP;
+      }
+      if (fxRes[1] && fxRes[1].ok) {
+        var jB = await fxRes[1].json();
+        var vB = Number(jB.promedio || jB.venta || 0);
+        if (vB > 0) rateBcv = vB;
+      }
+    } catch (_) {}
+    if (!isFinite(ratePar) || ratePar <= 0) ratePar = 1101;
+    if (!isFinite(rateBcv) || rateBcv <= 0) rateBcv = 950;
+    window.PBVC_LIVE_PAR = ratePar;
+    window.PBVC_LIVE_BCV = rateBcv;
 
     var built = buildPositionsFromPortfolioData(pData, priceMap, ratePar);
     if (!built.open.length) {
@@ -4580,12 +4611,14 @@ window.runMonteCarlo = window.runStatSimulation;
           return {
             ticker: o.ticker,
             qty: o.qty,
-            avg: o.avgCostBs,
-            price: o.priceBs,
+            avgBs: o.avgCostBs,
+            liveBs: o.priceBs,
+            costBs: o.costBs,
             usd: o.usd,
-            pnl: (o.pnlPct >= 0 ? '+' : '') + o.pnlPct.toFixed(1) + '%'
+            chg: (o.pnlPct >= 0 ? '+' : '') + o.pnlPct.toFixed(2) + '%'
           };
         });
+        if (typeof loadCatalog45 === 'function') try { loadCatalog45(); } catch (_) {}
         if (typeof renderWallets === 'function') try { renderWallets(); } catch (_) {}
         if (typeof renderBreakevenCard === 'function') try { renderBreakevenCard(); } catch (_) {}
         if (typeof renderFullMarketCards === 'function') try { renderFullMarketCards(); } catch (_) {}
