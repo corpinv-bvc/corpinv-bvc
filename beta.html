@@ -1843,27 +1843,33 @@
   <div id="toast" class="toast"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="toast-text"></span><button id="toast-undo" class="hidden underline ml-2 font-black" onclick="undoLast()">Deshacer</button></div>
 
   <script>
+    const REAL_HISTORY_TRADES = [{"Fecha": "2026-06-09", "Tipo": "BUY", "Ticker": "BVCC", "Titulos": "130", "Precio_Bs": "629.97", "Total_Bs": "85784.82", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-06-19", "Tipo": "BUY", "Ticker": "RST.B", "Titulos": "22", "Precio_Bs": "359", "Total_Bs": "8272.37", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-06-30", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "136", "Precio_Bs": "135", "Total_Bs": "19230.26", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-07-01", "Tipo": "STOCK_DIV", "Ticker": "BPV", "Titulos": "307", "Precio_Bs": "0", "Total_Bs": "0", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-07-02", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "217", "Precio_Bs": "123.5", "Total_Bs": "28069.8", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-07-08", "Tipo": "BUY", "Ticker": "RST.B", "Titulos": "6", "Precio_Bs": "330", "Total_Bs": "2076.87", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-07-15", "Tipo": "BUY", "Ticker": "RST.B", "Titulos": "362", "Precio_Bs": "317.5", "Total_Bs": "120382.92", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-08-18", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "1140", "Precio_Bs": "61.2", "Total_Bs": "73075.01", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-10-13", "Tipo": "BUY", "Ticker": "BVCC", "Titulos": "4", "Precio_Bs": "926", "Total_Bs": "3794.93", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-10-19", "Tipo": "BUY", "Ticker": "BVCC", "Titulos": "142", "Precio_Bs": "930", "Total_Bs": "135255.85", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-10-21", "Tipo": "BUY", "Ticker": "BNC", "Titulos": "20", "Precio_Bs": "260", "Total_Bs": "5325.84", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-10-21", "Tipo": "REVERSE_SPLIT", "Ticker": "BPV", "Titulos": "1800", "Precio_Bs": "100", "Total_Bs": "0", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-11-20", "Tipo": "BUY", "Ticker": "MVZ.B", "Titulos": "15", "Precio_Bs": "9600", "Total_Bs": "147484.8", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-11-21", "Tipo": "STOCK_DIV", "Ticker": "BPV", "Titulos": "42", "Precio_Bs": "0", "Total_Bs": "0", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-11-24", "Tipo": "SELL", "Ticker": "BNC", "Titulos": "20", "Precio_Bs": "245", "Total_Bs": "4781.32", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-11-27", "Tipo": "BUY", "Ticker": "MVZ.B", "Titulos": "1", "Precio_Bs": "9200", "Total_Bs": "9422.64", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-12-07", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "3", "Precio_Bs": "3079.9", "Total_Bs": "9463.300000000001", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-12-12", "Tipo": "BUY", "Ticker": "MVZ.B", "Titulos": "1", "Precio_Bs": "9500", "Total_Bs": "9500", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-12-12", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "66", "Precio_Bs": "10", "Total_Bs": "688.44", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-12-15", "Tipo": "BUY", "Ticker": "MVZ.B", "Titulos": "1", "Precio_Bs": "9500", "Total_Bs": "9729.9", "Comision_Pct": "0", "Notas": ""}, {"Fecha": "2026-12-16", "Tipo": "BUY", "Ticker": "BPV", "Titulos": "3", "Precio_Bs": "1502", "Total_Bs": "4615.54", "Comision_Pct": "0", "Notas": ""}];
     const WALLETS = {
-      SHURIKEN: { isPrimary: true, usd: 4820.50, bs: 248255.75, varPct: '+2.84%', varUsd: '+$133.10', positions: [
-        { ticker: 'BNC', qty: 1200, avgBs: 82.40, usd: 1920.00, chg: '+4.1%' },
-        { ticker: 'BVCC', qty: 350, avgBs: 165.00, usd: 1120.50, chg: '+1.8%' },
-        { ticker: 'TDV.D', qty: 800, avgBs: 61.20, usd: 950.00, chg: '+2.4%' },
-        { ticker: 'RST', qty: 500, avgBs: 85.50, usd: 830.00, chg: '-0.6%' },
-      ]},
-      ESPOSA: { isPrimary: false, proOnly: true, usd: 1950.00, bs: 100425.00, varPct: '+1.42%', varUsd: '+$27.30', positions: [
-        { ticker: 'BPV', qty: 400, avgBs: 128.00, usd: 990.00, chg: '+1.9%' },
-        { ticker: 'MVZ.A', qty: 120, avgBs: 410.00, usd: 960.00, chg: '+0.9%' },
-      ]}
+      SHURIKEN: {
+        isPrimary: true,
+        usd: 2435.94,
+        bs: 889118.00,
+        costBs: 666847.45,
+        varPct: '+33.33%',
+        varUsd: '+$608.96',
+        positions: [{"ticker": "BVCC", "qty": 276, "avgBs": 814.62, "costBs": 224835.6, "liveBs": 930.0, "usd": 703.23, "chg": "+14.2%"}, {"ticker": "BPV", "qty": 214, "avgBs": 631.51, "costBs": 135142.35, "liveBs": 1502.0, "usd": 880.62, "chg": "+137.8%"}, {"ticker": "MVZ.B", "qty": 18, "avgBs": 9785.41, "costBs": 176137.34, "liveBs": 9500.0, "usd": 468.49, "chg": "-2.9%"}, {"ticker": "RST.B", "qty": 390, "avgBs": 335.21, "costBs": 130732.16, "liveBs": 359.0, "usd": 383.59, "chg": "+7.1%"}]
+      },
+      ESPOSA: {
+        isPrimary: false, proOnly: true, usd: 0.00, bs: 0.00, costBs: 0.00, varPct: '+0.00%', varUsd: '+$0.00',
+        positions: []
+      }
     };
 
     const MARKET_STOCKS = [
       { tk:'MPA', name:'Manpa', sector:'Industria', px:280.00, chg:'+11.04%', vol:'Bs. 27,688,102', sma:233.03 },
       { tk:'BNC', name:'Banco Nacional de Crédito', sector:'Banca', px:86.20, chg:'+4.10%', vol:'Bs. 6,210,400', sma:79.10 },
-      { tk:'BVCC', name:'Bolsa de Valores de Caracas', sector:'Mercado', px:171.50, chg:'+1.80%', vol:'Bs. 4,120,800', sma:162.40 },
+      { tk:'BVCC', name:'Bolsa de Valores de Caracas', sector:'Mercado', px:930.00, chg:'+1.80%', vol:'Bs. 4,120,800', sma:885.00 },
       { tk:'TDV.D', name:'CANTV Clase D', sector:'Telecom', px:63.00, chg:'+2.40%', vol:'Bs. 2,950,000', sma:59.80 },
-      { tk:'BPV', name:'Banco Provincial', sector:'Banca', px:131.00, chg:'+1.90%', vol:'Bs. 2,810,500', sma:124.50 },
+      { tk:'BPV', name:'Banco Provincial', sector:'Banca', px:1502.00, chg:'+1.90%', vol:'Bs. 2,810,500', sma:1420.00 },
       { tk:'MVZ.A', name:'Mercantil Servicios Fin.', sector:'Banca', px:414.00, chg:'+0.90%', vol:'Bs. 1,920,000', sma:401.20 },
       { tk:'RST', name:'Ron Santa Teresa', sector:'Consumo', px:84.90, chg:'-0.60%', vol:'Bs. 1,140,200', sma:86.10 },
+      { tk:'MVZ.B', name:'Mercantil Servicios Fin. B', sector:'Banca', px:9500.00, chg:'+1.20%', vol:'Bs. 3,420,000', sma:9250.00 },
+      { tk:'RST.B', name:'Ron Santa Teresa Clase B', sector:'Consumo', px:359.00, chg:'+2.10%', vol:'Bs. 1,850,000', sma:332.00 },
       { tk:'DOM', name:'Domínguez y Cía', sector:'Industria', px:49.50, chg:'-1.40%', vol:'Bs. 620,100', sma:51.00 }
     ];
 
@@ -2733,7 +2739,11 @@
     function ceibaFreeCmd(kind) {
       if (!consumeCeibaQuery()) return;
       if (kind === 'costos') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Costos promedio · SHURIKEN</div><p>• <strong>RST.B:</strong> prom. Bs. 355,62 (hoy Bs. 690,00)<br>• <strong>BVCC:</strong> prom. Bs. 864,25 (hoy Bs. 960,00)<br>• <strong>BPV:</strong> prom. Bs. 1.035,63 (hoy Bs. 1.600,00)<br>• <strong>MVZ.B:</strong> prom. Bs. 10.381,59 (hoy Bs. 11.450,00)</p></div>`);
+        const _cw = WALLETS[activeWallet];
+      const _cRows = (_cw && _cw.positions ? _cw.positions : []).map(p =>
+        `<div>• <strong>${p.ticker}</strong>: ${p.qty.toLocaleString('es-VE')} títulos · Prom <strong>Bs. ${p.avgBs.toFixed(2)}</strong> (${p.chg})</div>`
+      ).join('') || '<div class="muted">Sin posiciones registradas.</div>';
+      appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Costos promedio · ${activeWallet}</div>${_cRows}</div>`);
       } else if (kind === 'cartera') {
         appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Mi cartera hoy</div><p>Invertido: <strong>$728,94 Par.</strong> · Valor hoy: <strong>$875,79 Par.</strong> (<strong>+$146,85 / +20,15%</strong>). 4 empresas activas y Bs. 6.809 en dividendos cobrados.</p></div>`);
       } else if (kind === 'resumen') {
@@ -3288,6 +3298,31 @@
             if (typeof renderMarket === 'function') renderMarket();
             if (typeof renderTicker === 'function') renderTicker();
             if (typeof renderTreemap === 'function') renderTreemap();
+            // Recalcula valor real de SHURIKEN con los precios vivos de Supabase
+            if (typeof WALLETS !== 'undefined' && WALLETS.SHURIKEN) {
+              var pxMap = {};
+              MARKET_STOCKS.forEach(function (ms) { pxMap[ms.tk] = ms.px; });
+              var usdRate = 365;
+              var tBs = 0, tCost = 0;
+              WALLETS.SHURIKEN.positions.forEach(function (pos) {
+                var livePx = pxMap[pos.ticker] || pos.liveBs || pos.avgBs;
+                pos.liveBs = livePx;
+                var valBs = pos.qty * livePx;
+                var costBs = pos.costBs || (pos.qty * pos.avgBs);
+                pos.usd = Number((valBs / usdRate).toFixed(2));
+                var pPct = pos.avgBs > 0 ? ((livePx - pos.avgBs) / pos.avgBs) * 100 : 0;
+                pos.chg = (pPct >= 0 ? '+' : '') + pPct.toFixed(1) + '%';
+                tBs += valBs;
+                tCost += costBs;
+              });
+              WALLETS.SHURIKEN.bs = Number(tBs.toFixed(2));
+              WALLETS.SHURIKEN.usd = Number((tBs / usdRate).toFixed(2));
+              var gPct = tCost > 0 ? ((tBs - tCost) / tCost) * 100 : 0;
+              var gUsd = (tBs - tCost) / usdRate;
+              WALLETS.SHURIKEN.varPct = (gPct >= 0 ? '+' : '') + gPct.toFixed(2) + '%';
+              WALLETS.SHURIKEN.varUsd = (gUsd >= 0 ? '+$' : '-$') + Math.abs(gUsd).toFixed(2);
+              if (typeof renderWallets === 'function') renderWallets();
+            }
           }
         }
 
