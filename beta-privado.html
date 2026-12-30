@@ -3704,6 +3704,7 @@
     charts.lines3.data.datasets[1].data = d.i;
     charts.lines3.data.datasets[2].data = d.inf;
     charts.lines3.update();
+    window.__pbvcPrivateRealLinesLoaded = true;
   };
 
   // 3. Treemap de TODAS las 45 empresas divididas por sector
@@ -4048,7 +4049,7 @@
     renderInteractiveCalendar();
     initInteractiveBetaTicker();
     calcBuyBs();
-    setTimeout(function () { window.setLines3Range('1A'); }, 250);
+    setTimeout(function () { if (!window.__pbvcPrivateRealLinesLoaded) window.setLines3Range('1A'); }, 250);
     syncSupabaseExact();
   }
 
@@ -4440,23 +4441,19 @@ window.runMonteCarlo = window.runStatSimulation;
     if (badge) badge.style.display = 'none';
   }
 
-  // Reconstruye posiciones abiertas reales usando el esquema exacto de Supabase (state.trades + state.holdings)
+  // Motor EXACTO de index.html v1.9.10 (lotes + BUY/SELL/STOCK_DIV/SPLIT/REVERSE_SPLIT usando factor t.price)
   function buildPositionsFromPortfolioData(pData, priceMap, ratePar) {
     var txs = Array.isArray(pData.trades) ? pData.trades
       : (Array.isArray(pData.transactions) ? pData.transactions : []);
     var holdings = Array.isArray(pData.holdings) ? pData.holdings : [];
-    var pos = {};
+    var holdMap = {};
+    holdings.forEach(function (h) {
+      var tk = String(h.ticker || '').toUpperCase().trim();
+      if (tk) holdMap[tk] = h;
+    });
 
-    // Prioriza pData.holdings (exactamente lo calculado por index.html v1.9.10: splits, dividendos y costo real)
-    if (holdings.length > 0) {
-      holdings.forEach(function (h) {
-        var tk = String(h.ticker || '').toUpperCase().trim();
-        var q = Number(h.shares || h.qty || 0);
-        if (!tk || q <= 0) return;
-        var costBs = Number(h.totalCostBs || h.costBs || (q * Number(h.avgCost || h.avgPrice || h.currentPrice || 0)));
-        pos[tk] = { ticker: tk, qty: q, costBs: costBs, fallbackPx: Number(h.currentPrice || h.price || 0) };
-      });
-    } else if (txs.length > 0) {
+    var pos = {};
+    if (txs.length > 0) {
       var sorted = txs.slice().sort(function (a, b) {
         return String(a.date || '').localeCompare(String(b.date || ''));
       });
@@ -4465,27 +4462,41 @@ window.runMonteCarlo = window.runStatSimulation;
         if (!tk) return;
         if (!pos[tk]) pos[tk] = { ticker: tk, qty: 0, costBs: 0 };
         var type = String(t.type || '').toUpperCase();
-        var q = Number(t.shares || t.qty || t.quantity || 0);
+        var sh = Number(t.shares || t.qty || t.quantity || 0);
         var px = Number(t.price || t.priceBs || t.price_bs || 0);
         var feeAbs = Number(t.fee || 0);
-        var feePct = Number(t.feePct || t.fee_pct || 0) / 100;
-        var total = Number(t.totalBs || t.total_bs || (q * px + feeAbs || q * px * (1 + feePct)));
+        var total = Number(t.totalBs || t.total_bs || (sh * px + feeAbs));
+
         if (type === 'BUY' || type === 'COMPRA') {
-          pos[tk].qty += q;
-          pos[tk].costBs += total;
+          if (sh > 0) {
+            pos[tk].qty += sh;
+            pos[tk].costBs += total;
+          }
         } else if (type === 'SELL' || type === 'VENTA') {
-          if (pos[tk].qty > 0) {
+          if (pos[tk].qty > 0 && sh > 0) {
             var avg = pos[tk].costBs / pos[tk].qty;
-            var sold = Math.min(q, pos[tk].qty);
+            var sold = Math.min(sh, pos[tk].qty);
             pos[tk].qty -= sold;
             pos[tk].costBs -= sold * avg;
           }
         } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES') {
-          pos[tk].qty += q;
-        } else if (type === 'REVERSE_SPLIT' || type === 'SPLIT') {
-          var newQty = Number(t.newShares || t.newQty || t.toQty || q);
-          if (newQty > 0) pos[tk].qty = newQty;
+          if (sh > 0) pos[tk].qty += sh;
+        } else if (type === 'SPLIT') {
+          var fS = Math.max(1, px || Number(t.factor || 1));
+          pos[tk].qty *= fS;
+        } else if (type === 'REVERSE_SPLIT') {
+          var fR = Math.max(1, px || Number(t.factor || 1));
+          if (fR > 1) pos[tk].qty /= fR;
         }
+      });
+    } else if (holdings.length > 0) {
+      holdings.forEach(function (h) {
+        var tk = String(h.ticker || '').toUpperCase().trim();
+        var q = Number(h.shares || h.qty || 0);
+        if (!tk || q <= 0) return;
+        var avgH = Number(h.avgCost || h.avgPrice || h.buyPrice || 0);
+        var costBs = Number(h.totalCostBs || h.costBs || (avgH > 0 ? q * avgH : 0));
+        pos[tk] = { ticker: tk, qty: q, costBs: costBs };
       });
     }
 
@@ -4494,25 +4505,84 @@ window.runMonteCarlo = window.runStatSimulation;
     var totalCostBs = 0;
     Object.keys(pos).forEach(function (tk) {
       var p = pos[tk];
-      if (p.qty <= 0.0001) return;
-      var avgBs = p.costBs > 0 ? (p.costBs / p.qty) : 0;
-      var curBs = Number(priceMap[tk]?.price_bs || p.fallbackPx || avgBs);
-      var valBs = p.qty * curBs;
-      var pnlPct = p.costBs > 0 ? ((valBs - p.costBs) / p.costBs) * 100 : 0;
+      // Si holdings existe, sincroniza el número exacto de títulos (ej. BPV 132) pero CONSERVA costBs calculado desde trades
+      var hRef = holdMap[tk];
+      var qtyFinal = (hRef && Number(hRef.shares) > 0) ? Number(hRef.shares) : p.qty;
+      if (qtyFinal <= 0.0001) return;
+      var curBs = Number(priceMap[tk]?.price_bs || (hRef && hRef.currentPrice) || 0);
+      var avgBs = (p.costBs > 0 && qtyFinal > 0) ? (p.costBs / qtyFinal) : curBs;
+      var costBs = p.costBs > 0 ? p.costBs : (qtyFinal * avgBs);
+      var valBs = qtyFinal * curBs;
+      var pnlPct = costBs > 0 ? ((valBs - costBs) / costBs) * 100 : 0;
       totalValBs += valBs;
-      totalCostBs += p.costBs;
+      totalCostBs += costBs;
       open.push({
         ticker: tk,
-        qty: Math.round(p.qty * 100) / 100,
+        qty: Math.round(qtyFinal * 100) / 100,
         avgCostBs: Number(avgBs.toFixed(2)),
         priceBs: Number(curBs.toFixed(2)),
-        costBs: Number(p.costBs.toFixed(2)),
+        costBs: Number(costBs.toFixed(2)),
         valBs: Number(valBs.toFixed(2)),
         usd: Number((valBs / ratePar).toFixed(2)),
         pnlPct: Number(pnlPct.toFixed(2))
       });
     });
     return { open: open, totalValBs: totalValBs, totalCostBs: totalCostBs };
+  }
+
+  // Actualiza gráfica REAL de 3 Líneas (Mi Inversión % vs IBC % vs Paralelo %) usando pData.snapshots
+  function updateRealLines3Chart(pData, ratePar, totalValUsd, totalCostUsd) {
+    if (typeof charts === 'undefined' || !charts || !charts.lines3) return;
+    var snaps = Array.isArray(pData.snapshots) ? pData.snapshots.slice() : [];
+    snaps = snaps.filter(function (s) { return s && s.date && (Number(s.ibc) >= 1000 || Number(s.parallel) > 0); });
+    snaps.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+    if (snaps.length < 2) return;
+
+    var baseIbc = Number(snaps[0].ibc || 0) || 1;
+    var basePar = Number(snaps[0].parallel || 0) || 1;
+    var totalGainPct = totalCostUsd > 0 ? ((totalValUsd - totalCostUsd) / totalCostUsd) * 100 : 0;
+
+    var labels = [], sPort = [], sIbc = [], sPar = [];
+    snaps.forEach(function (s, idx) {
+      labels.push(String(s.date).slice(5)); // MM-DD
+      var ibcVal = Number(s.ibc || 0);
+      var parVal = Number(s.parallel || 0);
+      var ibcPct = ibcVal > 0 ? ((ibcVal / baseIbc) - 1) * 100 : 0;
+      var parPct = parVal > 0 ? ((parVal / basePar) - 1) * 100 : 0;
+      // Si el snapshot guarda valor real de cartera lo usamos; si no, interpolamos suave hasta la ganancia real hoy
+      var portPct;
+      if (Number(s.totalUsdParallel) > 0 && Number(s.totalCostUsdParallel) > 0) {
+        portPct = ((Number(s.totalUsdParallel) - Number(s.totalCostUsdParallel)) / Number(s.totalCostUsdParallel)) * 100;
+      } else {
+        var frac = snaps.length > 1 ? idx / (snaps.length - 1) : 1;
+        portPct = totalGainPct * frac;
+      }
+      sPort.push(Number(portPct.toFixed(2)));
+      sIbc.push(Number(ibcPct.toFixed(2)));
+      sPar.push(Number(parPct.toFixed(2)));
+    });
+
+    // Asegura el último punto exacto con la tasa y ganancia de hoy
+    sPort[sPort.length - 1] = Number(totalGainPct.toFixed(2));
+    sPar[sPar.length - 1] = Number((((ratePar / basePar) - 1) * 100).toFixed(2));
+
+    charts.lines3.data.labels = labels;
+    charts.lines3.data.datasets[0].label = 'Mi Inversión (%)';
+    charts.lines3.data.datasets[0].data = sPort;
+    charts.lines3.data.datasets[1].label = 'IBC Caracas (%)';
+    charts.lines3.data.datasets[1].data = sIbc;
+    charts.lines3.data.datasets[2].label = 'Inflación / Paralelo (%)';
+    charts.lines3.data.datasets[2].data = sPar;
+    charts.lines3.update();
+  }
+
+  // Actualiza gráfica de Contraste con Invertido ($) vs Valor Actual ($) reales + PnL %
+  function updateRealContrastChart(openList, ratePar) {
+    if (typeof charts === 'undefined' || !charts || !charts.contrast) return;
+    charts.contrast.data.labels = openList.map(function (o) { return o.ticker; });
+    charts.contrast.data.datasets[0].data = openList.map(function (o) { return Number((o.costBs / ratePar).toFixed(2)); });
+    charts.contrast.data.datasets[1].data = openList.map(function (o) { return Number((o.valBs / ratePar).toFixed(2)); });
+    charts.contrast.update();
   }
 
   async function hydrateFromSupabase(sess) {
@@ -4605,6 +4675,8 @@ window.runMonteCarlo = window.runStatSimulation;
         WALLETS[wName].bs = Number(built.totalValBs.toFixed(2));
         WALLETS[wName].costUsd = Number(costUsd.toFixed(2));
         WALLETS[wName].costBs = Number(built.totalCostBs.toFixed(2));
+        var invEl = document.getElementById('kpi-inv-usd');
+        if (invEl) invEl.textContent = '$' + costUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         WALLETS[wName].varPct = (varPctNum >= 0 ? '+' : '') + varPctNum.toFixed(2) + '%';
         WALLETS[wName].varUsd = (varUsdNum >= 0 ? '+$' : '-$') + Math.abs(varUsdNum).toFixed(2);
         WALLETS[wName].positions = built.open.map(function (o) {
@@ -4620,6 +4692,8 @@ window.runMonteCarlo = window.runStatSimulation;
         });
         if (typeof loadCatalog45 === 'function') try { loadCatalog45(); } catch (_) {}
         if (typeof renderWallets === 'function') try { renderWallets(); } catch (_) {}
+        try { updateRealLines3Chart(pData, ratePar, valUsd, costUsd); } catch (_) {}
+        try { updateRealContrastChart(built.open, ratePar); } catch (_) {}
         if (typeof renderBreakevenCard === 'function') try { renderBreakevenCard(); } catch (_) {}
         if (typeof renderFullMarketCards === 'function') try { renderFullMarketCards(); } catch (_) {}
         if (typeof renderFullSectorTreemap === 'function') try { renderFullSectorTreemap(); } catch (_) {}
