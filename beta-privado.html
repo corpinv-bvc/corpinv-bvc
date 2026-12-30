@@ -4430,39 +4430,53 @@ window.runMonteCarlo = window.runStatSimulation;
     if (badge) badge.style.display = 'none';
   }
 
-  // Reconstruye posiciones abiertas reales desde transactions[] de Supabase
-  function buildPositionsFromTx(txs, priceMap, ratePar) {
+  // Reconstruye posiciones abiertas reales usando el esquema exacto de Supabase (state.trades + state.holdings)
+  function buildPositionsFromPortfolioData(pData, priceMap, ratePar) {
+    var txs = Array.isArray(pData.trades) ? pData.trades
+      : (Array.isArray(pData.transactions) ? pData.transactions : []);
+    var holdings = Array.isArray(pData.holdings) ? pData.holdings : [];
     var pos = {};
-    var sorted = (txs || []).slice().sort(function (a, b) {
-      return String(a.date || '').localeCompare(String(b.date || ''));
-    });
-    sorted.forEach(function (t) {
-      var tk = String(t.ticker || '').toUpperCase().trim();
-      if (!tk) return;
-      if (!pos[tk]) pos[tk] = { ticker: tk, qty: 0, costBs: 0 };
-      var type = String(t.type || '').toUpperCase();
-      var q = Number(t.qty || t.shares || t.quantity || 0);
-      var px = Number(t.price || t.priceBs || t.price_bs || 0);
-      var fee = Number(t.feePct || t.fee_pct || 0) / 100;
-      var total = Number(t.totalBs || t.total_bs || (q * px * (1 + fee)));
-      if (type === 'BUY' || type === 'COMPRA') {
-        pos[tk].qty += q;
-        pos[tk].costBs += total;
-      } else if (type === 'SELL' || type === 'VENTA') {
-        if (pos[tk].qty > 0) {
-          var avg = pos[tk].costBs / pos[tk].qty;
-          var sold = Math.min(q, pos[tk].qty);
-          pos[tk].qty -= sold;
-          pos[tk].costBs -= sold * avg;
+
+    if (txs.length > 0) {
+      var sorted = txs.slice().sort(function (a, b) {
+        return String(a.date || '').localeCompare(String(b.date || ''));
+      });
+      sorted.forEach(function (t) {
+        var tk = String(t.ticker || '').toUpperCase().trim();
+        if (!tk) return;
+        if (!pos[tk]) pos[tk] = { ticker: tk, qty: 0, costBs: 0 };
+        var type = String(t.type || '').toUpperCase();
+        var q = Number(t.shares || t.qty || t.quantity || 0);
+        var px = Number(t.price || t.priceBs || t.price_bs || 0);
+        var feeAbs = Number(t.fee || 0);
+        var feePct = Number(t.feePct || t.fee_pct || 0) / 100;
+        var total = Number(t.totalBs || t.total_bs || (q * px + feeAbs || q * px * (1 + feePct)));
+        if (type === 'BUY' || type === 'COMPRA') {
+          pos[tk].qty += q;
+          pos[tk].costBs += total;
+        } else if (type === 'SELL' || type === 'VENTA') {
+          if (pos[tk].qty > 0) {
+            var avg = pos[tk].costBs / pos[tk].qty;
+            var sold = Math.min(q, pos[tk].qty);
+            pos[tk].qty -= sold;
+            pos[tk].costBs -= sold * avg;
+          }
+        } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES') {
+          pos[tk].qty += q;
+        } else if (type === 'REVERSE_SPLIT' || type === 'SPLIT') {
+          var newQty = Number(t.newShares || t.newQty || t.toQty || q);
+          if (newQty > 0) pos[tk].qty = newQty;
         }
-      } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES') {
-        pos[tk].qty += q;
-      } else if (type === 'REVERSE_SPLIT' || type === 'SPLIT') {
-        var newQty = Number(t.newQty || t.toQty || q);
-        var oldQty = Number(t.oldQty || t.fromQty || pos[tk].qty);
-        if (oldQty > 0 && newQty > 0) pos[tk].qty = newQty;
-      }
-    });
+      });
+    } else if (holdings.length > 0) {
+      holdings.forEach(function (h) {
+        var tk = String(h.ticker || '').toUpperCase().trim();
+        var q = Number(h.shares || h.qty || 0);
+        if (!tk || q <= 0) return;
+        var costBs = Number(h.totalCostBs || h.costBs || (q * Number(h.avgCost || h.avgPrice || h.currentPrice || 0)));
+        pos[tk] = { ticker: tk, qty: q, costBs: costBs, fallbackPx: Number(h.currentPrice || h.price || 0) };
+      });
+    }
 
     var open = [];
     var totalValBs = 0;
@@ -4470,8 +4484,8 @@ window.runMonteCarlo = window.runStatSimulation;
     Object.keys(pos).forEach(function (tk) {
       var p = pos[tk];
       if (p.qty <= 0.0001) return;
-      var avgBs = p.costBs / p.qty;
-      var curBs = Number(priceMap[tk]?.price_bs || avgBs);
+      var avgBs = p.costBs > 0 ? (p.costBs / p.qty) : 0;
+      var curBs = Number(priceMap[tk]?.price_bs || p.fallbackPx || avgBs);
       var valBs = p.qty * curBs;
       var pnlPct = p.costBs > 0 ? ((valBs - p.costBs) / p.costBs) * 100 : 0;
       totalValBs += valBs;
@@ -4522,7 +4536,8 @@ window.runMonteCarlo = window.runStatSimulation;
     }
 
     var pRows = await pRes.json();
-    var pData = (Array.isArray(pRows) && pRows[0] && pRows[0].data) ? pRows[0].data : null;
+    var rawData = (Array.isArray(pRows) && pRows[0]) ? pRows[0].data : null;
+    var pData = (typeof rawData === 'string') ? (function () { try { return JSON.parse(rawData); } catch (_) { return null; } })() : rawData;
     if (!pData) {
       showGateMsg('No se encontraron datos en tu tabla portfolios.', false);
       return false;
@@ -4542,8 +4557,11 @@ window.runMonteCarlo = window.runStatSimulation;
     var ratePar = Number(pData.macro?.parallel || pData.macro?.paralelo || 365);
     if (!isFinite(ratePar) || ratePar <= 0) ratePar = 365;
 
-    var txs = Array.isArray(pData.transactions) ? pData.transactions : [];
-    var built = buildPositionsFromTx(txs, priceMap, ratePar);
+    var built = buildPositionsFromPortfolioData(pData, priceMap, ratePar);
+    if (!built.open.length) {
+      var rawKeys = Object.keys(pData || {}).join(', ');
+      showGateMsg('Se leyó tu cuenta, pero no se encontraron posiciones abiertas (campos: ' + rawKeys + ').', false);
+    }
     var valUsd = built.totalValBs / ratePar;
     var costUsd = built.totalCostBs / ratePar;
     var varUsdNum = valUsd - costUsd;
@@ -4569,6 +4587,9 @@ window.runMonteCarlo = window.runStatSimulation;
           };
         });
         if (typeof renderWallets === 'function') try { renderWallets(); } catch (_) {}
+        if (typeof renderBreakevenCard === 'function') try { renderBreakevenCard(); } catch (_) {}
+        if (typeof renderFullMarketCards === 'function') try { renderFullMarketCards(); } catch (_) {}
+        if (typeof renderFullSectorTreemap === 'function') try { renderFullSectorTreemap(); } catch (_) {}
         if (typeof updateGoalSim === 'function') try { updateGoalSim(); } catch (_) {}
         if (typeof runStatSimulation === 'function') try { runStatSimulation(); } catch (_) {}
         if (typeof renderNews === 'function') try { renderNews(); } catch (_) {}
