@@ -1,0 +1,289 @@
+/*
+ * Archivo: bvc-ui-premium.css
+ * Version: 2026-12-29 (v2.0.0)
+ * Descripcion:
+ *   Capa visual premium aislada para PORTAFOLIO.BVC (modo oscuro y theme-light):
+ *   1) Crossfade suave entre vistas y sub-pestanas.
+ *   2) Shared Element (deslizamiento fluido en pestanas activas).
+ *   3) Magnification Dock en barra superior y ATAJOS de solo iconos con tooltips.
+ *   4) Blur Focus ambiental al abrir modales (sin dejar fondos oscuros pegados).
+ *   5) Estado activo evidente para el boton de Privacidad (ojito) y mejoras moviles.
+ */
+
+:root {
+  --pbvc-navy-deep: #0E1F38;
+  --pbvc-navy-card: #162B4D;
+  --pbvc-gold: #D4A743;
+  --pbvc-gold-light: #E8C97A;
+  --pbvc-emerald: #10B981;
+  --pbvc-cyan: #38BDF8;
+  --pbvc-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --pbvc-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =========================================================================
+   1. CROSSFADE: Transicion limpia al cambiar de seccion o sub-pestana
+   ========================================================================= */
+@keyframes pbvcCrossfadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pbvc-view-enter,
+.tab-panel:not(.hidden),
+[data-tab-panel]:not(.hidden) {
+  animation: pbvcCrossfadeIn 220ms var(--pbvc-ease-spring) both;
+}
+
+/* =========================================================================
+   2. SHARED ELEMENT: Pestanas y segmentos con transicion tactil fluida
+   ========================================================================= */
+.pbvc-segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(14, 31, 56, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+body.theme-light .pbvc-segmented {
+  background: #E2E8F0;
+  border-color: #CBD5E1;
+}
+
+.pbvc-segmented .pbvc-seg-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #D4A743, #E8C97A);
+  box-shadow: 0 4px 14px rgba(212, 167, 67, 0.32);
+  transition: transform 260ms var(--pbvc-ease-spring), width 260ms var(--pbvc-ease-spring);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pbvc-segmented button {
+  position: relative;
+  z-index: 1;
+  transition: color 180ms var(--pbvc-ease-smooth);
+}
+
+.tab-btn,
+.sidebar-nav-btn {
+  transition: background-color 180ms var(--pbvc-ease-smooth),
+              color 180ms var(--pbvc-ease-smooth),
+              transform 180ms var(--pbvc-ease-spring),
+              border-color 180ms var(--pbvc-ease-smooth);
+}
+
+.tab-btn:active,
+.sidebar-nav-btn:active {
+  transform: scale(0.98);
+}
+
+/* =========================================================================
+   3. MAGNIFICATION DOCK: Barra superior y ATAJOS de solo iconos + tooltips
+   ========================================================================= */
+.pbvc-icon-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pbvc-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(22, 43, 77, 0.78);
+  color: #E2E8F0;
+  cursor: pointer;
+  transition: transform 200ms var(--pbvc-ease-spring),
+              background-color 180ms var(--pbvc-ease-smooth),
+              border-color 180ms var(--pbvc-ease-smooth),
+              box-shadow 200ms var(--pbvc-ease-smooth),
+              color 180ms var(--pbvc-ease-smooth);
+}
+
+body.theme-light .pbvc-dock-btn {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #1E293B;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.pbvc-dock-btn:hover {
+  transform: translateY(-2px) scale(1.1);
+  border-color: rgba(212, 167, 67, 0.75);
+  box-shadow: 0 8px 18px rgba(14, 31, 56, 0.32);
+  color: #E8C97A;
+  z-index: 5;
+}
+
+body.theme-light .pbvc-dock-btn:hover {
+  border-color: #D4A743;
+  color: #9A7420;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+}
+
+.pbvc-dock-btn:active {
+  transform: scale(0.95);
+}
+
+/* Tooltip limpio al pasar el cursor (solo escritorio) */
+@media (hover: hover) {
+  .pbvc-dock-btn[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%) translateY(-4px);
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #0B172A;
+    border: 1px solid rgba(212, 167, 67, 0.45);
+    color: #F8FAFC;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 150ms ease, transform 180ms var(--pbvc-ease-spring);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    z-index: 60;
+  }
+
+  .pbvc-dock-btn[data-tooltip]:hover::after,
+  .pbvc-dock-btn[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* =========================================================================
+   4. BLUR FOCUS: Enfoque ambiental limpio cuando hay un modal abierto
+   ========================================================================= */
+body.pbvc-modal-open #app-shell,
+body.pbvc-modal-open main {
+  filter: blur(4px) saturate(0.92);
+  transform: scale(0.994);
+  transition: filter 220ms var(--pbvc-ease-smooth), transform 240ms var(--pbvc-ease-spring);
+}
+
+.pbvc-modal-card {
+  animation: pbvcModalPop 220ms var(--pbvc-ease-spring) both;
+}
+
+@keyframes pbvcModalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* =========================================================================
+   5. MODO PRIVACIDAD (OJITO ACTIVO + ASTERISCOS NITIDOS, SIN DIFUMINAR)
+   ========================================================================= */
+.pbvc-privacy-btn.is-active,
+[data-privacy-toggle].is-active,
+#btn-privacy-toggle.is-active {
+  background: linear-gradient(135deg, rgba(212, 167, 67, 0.22), rgba(16, 185, 129, 0.18)) !important;
+  border-color: #D4A743 !important;
+  color: #E8C97A !important;
+  box-shadow: 0 0 0 2px rgba(212, 167, 67, 0.28), 0 6px 16px rgba(212, 167, 67, 0.22) !important;
+}
+
+body.theme-light .pbvc-privacy-btn.is-active,
+body.theme-light [data-privacy-toggle].is-active,
+body.theme-light #btn-privacy-toggle.is-active {
+  background: #FEF3C7 !important;
+  border-color: #D97706 !important;
+  color: #92400E !important;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22) !important;
+}
+
+.pbvc-privacy-btn.is-active::before,
+[data-privacy-toggle].is-active::before,
+#btn-privacy-toggle.is-active::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #10B981;
+  box-shadow: 0 0 0 2px #0E1F38;
+}
+
+body.theme-light .pbvc-privacy-btn.is-active::before,
+body.theme-light [data-privacy-toggle].is-active::before,
+body.theme-light #btn-privacy-toggle.is-active::before {
+  box-shadow: 0 0 0 2px #FEF3C7;
+}
+
+/* Asegura que nunca se aplique blur al enmascarar: solo asteriscos limpios */
+.pbvc-masked-value {
+  filter: none !important;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   6. PULIDO DE CONTRASTE EN MODO CLARO Y RESPONSIVE MOVIL
+   ========================================================================= */
+body.theme-light .pbvc-light-btn-fix {
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+  background-color: #F8FAFC !important;
+}
+
+body.theme-light .pbvc-light-btn-fix:hover {
+  background-color: #E2E8F0 !important;
+}
+
+@media (max-width: 640px) {
+  .pbvc-icon-dock {
+    gap: 6px;
+  }
+  .pbvc-dock-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pbvc-view-enter,
+  .tab-panel:not(.hidden),
+  [data-tab-panel]:not(.hidden),
+  .pbvc-modal-card {
+    animation: none !important;
+  }
+  .pbvc-dock-btn,
+  .pbvc-segmented .pbvc-seg-pill,
+  body.pbvc-modal-open #app-shell,
+  body.pbvc-modal-open main {
+    transition: none !important;
+    transform: none !important;
+  }
+}
