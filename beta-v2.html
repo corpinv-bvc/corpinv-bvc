@@ -446,6 +446,50 @@ body.theme-light .text-rose-400 { color: #E11D48 !important; }
   }
 }
 </style>
+
+<style id="pbvc-v2-shell-polish">
+  /* Capa visual oficial v2.0 · Midnight Navy + Gold (compatible con modo claro) */
+  :root {
+    --pbvc-v2-navy: #0E1F38;
+    --pbvc-v2-sidebar: #112440;
+    --pbvc-v2-card: #152A47;
+    --pbvc-v2-gold: #C89B4F;
+    --pbvc-v2-gold-soft: rgba(200, 155, 79, 0.16);
+  }
+  body:not(.theme-light):not(.light-mode) {
+    background-color: var(--pbvc-v2-navy) !important;
+  }
+  body:not(.theme-light):not(.light-mode) aside#sidebar,
+  body:not(.theme-light):not(.light-mode) #sidebar {
+    background: linear-gradient(180deg, #112440 0%, #0d1d33 100%) !important;
+    border-right-color: rgba(200, 155, 79, 0.22) !important;
+  }
+  .pbvc-v2-nav .sidebar-nav-btn.active {
+    background: linear-gradient(135deg, #C89B4F 0%, #DFB567 100%) !important;
+    color: #0E1F38 !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 18px rgba(200, 155, 79, 0.26);
+  }
+  .pbvc-v2-nav .sidebar-nav-btn.active i,
+  .pbvc-v2-nav .sidebar-nav-btn.active span {
+    color: #0E1F38 !important;
+  }
+  .pbvc-v2-nav .sidebar-nav-btn:not(.active):hover {
+    background: rgba(200, 155, 79, 0.11) !important;
+  }
+  body:not(.theme-light):not(.light-mode) .bvc-card,
+  body:not(.theme-light):not(.light-mode) [class*="bg-slate-900/7"],
+  body:not(.theme-light):not(.light-mode) [class*="bg-slate-900/8"] {
+    border-color: rgba(200, 155, 79, 0.18);
+  }
+  /* Cintillos y cabecera siempre visibles al hacer scroll */
+  #top-bar, header.sticky, .top-ticker-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+</style>
+
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm"></div>
@@ -1626,32 +1670,39 @@ Enviar Ticket
 </form>
 </div>
 
-<!-- Navigation Menu -->
-<nav class="flex flex-col gap-1.5">
-<button data-tab="perfil" title="Mi Perfil y Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Mi Perfil</span>
-</button>
-<button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Resumen</span>
-</button>
-<button data-tab="inversion" title="Inversión (Añadir / Vender / Eliminar)" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Inversión y Órdenes</span>
-</button>
-<button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Simular Mercado</span>
-</button>
-<button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Noticias BVC</span>
-</button>
-<button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition">
-<i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
-<span class="sidebar-label truncate">Mercado Vivo y Cierre</span>
-</button>
+<!-- Navigation Menu v2.0 (3 grupos oficiales · 100% mismos data-tab y motor real v1.9.10) -->
+<nav class="flex flex-col gap-1 pbvc-v2-nav">
+  <div class="sidebar-label px-2.5 pt-1 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">1 · Portafolio</div>
+  <button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Resumen</span>
+  </button>
+  <button data-tab="inversion" title="Inversión (Añadir / Vender / Eliminar)" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Inversión y Órdenes</span>
+    <span class="sidebar-label rounded px-1.5 py-0.5 text-[8.5px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">XLS</span>
+  </button>
+  <button data-tab="perfil" title="Mi Perfil y Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Mi Perfil y Referidos</span>
+  </button>
+
+  <div class="sidebar-label px-2.5 pt-3 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">2 · Mercado BVC</div>
+  <button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Mercado Vivo y Cierre</span>
+  </button>
+  <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Noticias y Alertas</span>
+  </button>
+
+  <div class="sidebar-label px-2.5 pt-3 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">3 · Herramientas e IA</div>
+  <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
+    <span class="sidebar-label truncate flex-1">Simular Mercado</span>
+    <span class="sidebar-label rounded px-1.5 py-0.5 text-[8.5px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40">PRO</span>
+  </button>
 </nav>
 
 <!-- Sidebar Interactive Event Calendar -->
