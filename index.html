@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.1.0" />
-<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.1.0" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.1.1" />
+<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.1.1" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -726,6 +726,7 @@ body.pbvc-privacy-on .pbvc-priv-val {
 /* Hide legacy duplicate heatmap inside Mercado Vivo when opened normally if preferred? Keep visible there OR keep separated cleanly */
 #tab-cierre.pbvc-only-cierre #cierre-heatmap-card { display: none !important; }
 
+#pbvc-ceiba-fab { display: none !important; }
 #bvc-ai-panel:not(.is-user-open) {
   display: none !important;
 }
@@ -934,6 +935,7 @@ body.pbvc-privacy-on .pbvc-priv-val {
       <button type="button" class="pbvc-btn pbvc-btn-primary" onclick="window.openAuthModal?.('signup')" style="white-space:nowrap;">Ver pizarra completa</button>
     </div>
   </div>
+  <div class="pbvc-section-inner"><div id="pbvc-pulse-live-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px;"></div></div>
 </section>
 
 <!-- Archivo: index.html (widget rápido, secciones desplegables y footer institucional) | Versión: 2026-12-17 | Cambio: Agrega conversor Bs/USD + salida sin perder, secciones [hidden] y footer 3 columnas -->
@@ -4503,6 +4505,28 @@ function renderLandingMarketPulse(preloadedRows) {
   if (elPar) elPar.textContent = par > 0 ? `Bs. ${fmtNum(par, 2)}` : '—';
   if (elGap) elGap.textContent = (bcv > 0 && par > 0) ? `${fmtNum(gap, 1)}%` : '—';
   if (elBr) elBr.innerHTML = rows.length > 0 ? `<span style="color:#10B981;">↑${up}</span> · <span style="color:#F43F5E;">↓${down}</span> · <span style="opacity:.75;">=${flat}</span>` : '—';
+  const liveGrid = document.getElementById('pbvc-pulse-live-grid');
+  if (liveGrid) {
+    if (!rows.length) {
+      liveGrid.innerHTML = '';
+    } else {
+      const topRows = rows.slice().sort((a, b) => Number(b.volume_bs || 0) - Number(a.volume_bs || 0)).slice(0, 8);
+      liveGrid.innerHTML = topRows.map((r) => {
+        const p = Number(r.price_bs || r.price || 0);
+        const ch = Number(r.change_pct || 0);
+        const col = ch > 0 ? '#10B981' : (ch < 0 ? '#F43F5E' : '#94A3B8');
+        const bg = ch > 0 ? 'rgba(16,185,129,0.08)' : (ch < 0 ? 'rgba(244,63,94,0.08)' : 'rgba(148,163,184,0.08)');
+        const sgn = ch > 0 ? '+' : '';
+        return '<div class="pbvc-card" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;">' +
+          '<div style="min-width:0">' +
+            '<div style="font-size:12px;font-weight:800;letter-spacing:.02em;">' + String(r.ticker || '') + '</div>' +
+            '<div style="font-size:11px;opacity:.78;">Bs. ' + fmtNum(p, 2) + '</div>' +
+          '</div>' +
+          '<span style="font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;color:' + col + ';background:' + bg + ';">' + sgn + fmtNum(ch, 2) + '%</span>' +
+        '</div>';
+      }).join('');
+    }
+  }
   if (elVol) elVol.textContent = volBs > 0 ? `Bs. ${fmtNum(volBs, 0)}` : '—';
 }
 
@@ -6633,7 +6657,6 @@ if (!sbUser && !window._sbRecoveryToken) {
     'bvc-goal-simulator.js',
     'bvc-quick-search.js?v=20261228-1.1.1',
     './pbvc-calendar-push-toggle.js?v=20261228-2.5.4',
-    'bvc-ai-agent.js?v=20261226-1.3.0',
     'bvc-broker-fees.js?v=20261231-2.0.0',
     'bvc-privacy-mask.js?v=20261231-2.0.0',
     'bvc-excel-free.js?v=20261231-2.0.0',
