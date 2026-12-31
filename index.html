@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.8')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.8</button>
+            <button onclick="showToast('Novedades v2.9.9')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.9</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.8')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.9')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -5841,32 +5841,84 @@ window.runMonteCarlo = window.runStatSimulation;
       if (!totInvUsd && w.costBs > 0 && fx > 0) totInvUsd = Number((w.costBs / fx).toFixed(2));
       var totValUsd = Number((w.usd || 0).toFixed(2));
       var totGainUsd = Number((totValUsd - totInvUsd).toFixed(2));
-      if ((totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
-        var isGain = totGainUsd >= 0;
-        var baseActual = isGain ? totInvUsd : totValUsd;
-        var diffAbs = Number(Math.abs(totGainUsd).toFixed(2));
-        var diffLabel = isGain
-          ? ('Ganancia Neta (+$' + diffAbs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')')
-          : ('Pérdida Neta (-$' + diffAbs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')');
-        var invLabel = 'Capital Invertido ($' + totInvUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
+      if ((pList.length > 0 || totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
+        // Calcular capital invertido histórico en USD reales por cada acción (misma base que Distribución por Acción)
+        var invUsdByTk = {};
+        var sharesByTk = {};
+        var wTrades = Array.isArray(w.trades) ? w.trades.slice().sort(function (a, b) {
+          return String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || ''));
+        }) : [];
+        wTrades.forEach(function (t) {
+          var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+          if (!tk) return;
+          var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
+          var q = Number(t.shares || t.qty || t.Cantidad || 0);
+          var usd = Number(t.totalUsd || t.usd || 0);
+          if (!usd && Number(t.totalBs || 0) > 0) {
+            var fxT = Number(t.fxParallel || t.fx || t.rateParallel || 0) || fx;
+            if (fxT > 0) usd = Number(t.totalBs) / fxT;
+          }
+          if (tp === 'SELL' || tp === 'VENTA') {
+            var prevQ = sharesByTk[tk] || 0;
+            var prevU = invUsdByTk[tk] || 0;
+            if (prevQ > 0 && q > 0) {
+              var ratio = Math.min(1, q / prevQ);
+              invUsdByTk[tk] = Math.max(0, prevU * (1 - ratio));
+              sharesByTk[tk] = Math.max(0, prevQ - q);
+            }
+          } else if (tp === 'SPLIT') {
+            if (q > 0 && sharesByTk[tk] > 0) sharesByTk[tk] *= q;
+          } else if (tp === 'STOCK_DIV') {
+            if (q > 0) sharesByTk[tk] = (sharesByTk[tk] || 0) + q;
+          } else if (tp !== 'DIV' && tp !== 'DIVIDEND') {
+            invUsdByTk[tk] = (invUsdByTk[tk] || 0) + Math.max(0, usd);
+            sharesByTk[tk] = (sharesByTk[tk] || 0) + Math.max(0, q);
+          }
+        });
+
+        var stockRows = pList.map(function (p) {
+          var tk = String(p.ticker || '').toUpperCase();
+          var valU = Number((p.usd || 0).toFixed(2));
+          var invU = Number((p.invUsdHist || invUsdByTk[tk] || (fx > 0 && p.costBs > 0 ? (p.costBs / fx) : valU)).toFixed(2));
+          var diffU = Number((valU - invU).toFixed(2));
+          var isG = diffU >= 0;
+          return {
+            tk: tk,
+            invU: invU,
+            valU: valU,
+            diffU: diffU,
+            pct: invU > 0 ? ((diffU / invU) * 100) : 0,
+            baseU: isG ? invU : valU,
+            gainU: isG ? diffU : 0,
+            lossU: isG ? 0 : Math.abs(diffU)
+          };
+        });
+
         charts.contrast = new Chart(cCanvas, {
           type: 'bar',
           data: {
-            labels: ['Capital Invertido ($)', 'Valor Actual ($' + totValUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')'],
+            labels: stockRows.map(function (r) { return r.tk; }),
             datasets: [
               {
-                label: invLabel,
-                data: [totInvUsd, baseActual],
+                label: 'Invertido ($)',
+                data: stockRows.map(function (r) { return r.baseU; }),
                 backgroundColor: '#3B82F6',
-                borderRadius: { topLeft: isGain ? 0 : 6, topRight: isGain ? 0 : 6, bottomLeft: 6, bottomRight: 6 },
-                barPercentage: 0.55
+                borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 5, bottomRight: 5 },
+                barPercentage: 0.62
               },
               {
-                label: diffLabel,
-                data: [0, diffAbs],
-                backgroundColor: isGain ? '#10B981' : '#F43F5E',
+                label: 'Ganancia ($)',
+                data: stockRows.map(function (r) { return r.gainU; }),
+                backgroundColor: '#10B981',
                 borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
-                barPercentage: 0.55
+                barPercentage: 0.62
+              },
+              {
+                label: 'Pérdida ($)',
+                data: stockRows.map(function (r) { return r.lossU; }),
+                backgroundColor: '#F43F5E',
+                borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+                barPercentage: 0.62
               }
             ]
           },
@@ -5877,16 +5929,24 @@ window.runMonteCarlo = window.runStatSimulation;
               legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } },
               tooltip: {
                 callbacks: {
+                  title: function (items) {
+                    var idx = items && items[0] ? items[0].dataIndex : 0;
+                    var r = stockRows[idx];
+                    return r ? (r.tk + ' (' + (r.pct >= 0 ? '+' : '') + r.pct.toFixed(2) + '% USD real)') : '';
+                  },
                   label: function (ctx) {
-                    var v = Number(ctx.parsed.y || 0);
-                    if (ctx.dataIndex === 0 && ctx.datasetIndex === 1) return null;
-                    return ctx.dataset.label.split(' (')[0] + ': $' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    var r = stockRows[ctx.dataIndex];
+                    if (!r) return null;
+                    if (ctx.datasetIndex === 0) return 'Invertido: $' + r.invU.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · Hoy: $' + r.valU.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    if (ctx.datasetIndex === 1 && r.gainU > 0) return 'Ganancia: +$' + r.gainU.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    if (ctx.datasetIndex === 2 && r.lossU > 0) return 'Pérdida: -$' + r.lossU.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    return null;
                   }
                 }
               }
             },
             scales: {
-              x: { stacked: true, ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } },
+              x: { stacked: true, ticks: { color: tc, font: { size: 10, weight: 'bold' } }, grid: { color: gc } },
               y: { stacked: true, ticks: { color: tc, font: { size: 10 }, callback: function (v) { return '$' + v; } }, grid: { color: gc } }
             }
           }
