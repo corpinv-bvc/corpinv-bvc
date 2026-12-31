@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-email-guard.js
-- Version: 2026-12-31 (v1.1.1)
+- Version: 2026-12-31 (v1.1.2)
 - Descripcion:
   1) Validacion previa de correos reales en el registro de PORTAFOLIO.BVC (typos, desechables, DNS MX).
   2) Reenvio de correo de confirmacion (window.resendSignupConfirmation).
@@ -407,11 +407,23 @@
       // Blindaje: evita pantalla azul vacia si landing y app-shell quedaron ambos ocultos tras recargar
       var appShell = document.getElementById('app-shell');
       var landing = document.getElementById('landing-page') || document.getElementById('landing-view') || document.getElementById('pbvc-landing');
-      if (appShell && appShell.classList.contains('hidden')) {
+      if (appShell) {
         var landingHidden = !landing || landing.classList.contains('hidden') || getComputedStyle(landing).display === 'none';
-        if (landingHidden) {
+        if (appShell.classList.contains('hidden') && landingHidden) {
           appShell.classList.remove('hidden');
           appShell.style.display = '';
+        }
+        // Asegura layout horizontal (aside + main lado a lado) y vista activa visible
+        if (!appShell.classList.contains('hidden') && !appShell.classList.contains('flex')) {
+          appShell.classList.add('flex');
+        }
+        var mainEl = appShell.querySelector('main');
+        if (mainEl) {
+          mainEl.classList.remove('hidden');
+          mainEl.style.display = '';
+        }
+        if (typeof window.switchTab === 'function' && !document.querySelector('[data-tab-panel]:not(.hidden), .tab-panel:not(.hidden)')) {
+          try { window.switchTab('resumen'); } catch (_) {}
         }
       }
       showAdminMaintenanceBadge();
