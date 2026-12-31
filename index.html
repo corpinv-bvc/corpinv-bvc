@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.10')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.10</button>
+            <button onclick="showToast('Novedades v2.9.11')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.11</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.10')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.11')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2383,6 +2383,7 @@
       if (activeDuelTickers.length >= 5) { showToast('Máximo 5 acciones en Duelo #3 Multi-VS'); return; }
       activeDuelTickers.push(tk);
       try { localStorage.setItem('pbvc_duel_mode_' + activeDuelModeNum, JSON.stringify(activeDuelTickers)); } catch (_) {}
+      pbvcPersistDuelState();
       renderDuelChart();
       showToast(tk + ' añadido al VS');
     }
@@ -2773,8 +2774,39 @@
     function toggleWalletMenu() { document.getElementById('wallet-menu').classList.toggle('hidden'); }
     function toggleAccountMenu() { document.getElementById('acct-menu').classList.toggle('hidden'); }
     function selectWallet(n) { activeWallet = n; document.getElementById('wallet-menu').classList.add('hidden'); renderWallets(); showToast('Cartera activa: ' + n); }
-    function renameActiveWallet() { const next = (prompt('Nuevo nombre:', activeWallet)||'').trim().toUpperCase(); if (!next || next === activeWallet || WALLETS[next]) return; WALLETS[next] = WALLETS[activeWallet]; delete WALLETS[activeWallet]; activeWallet = next; renderWallets(); showToast('Renombrada a ' + next); }
-    function createNewWallet() { const name = (prompt('Nombre de 2da cartera (EXCLUSIVO PRO):', 'LARGO PLAZO')||'').trim().toUpperCase(); if (!name) return; if (!WALLETS[name]) WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, varPct:'0.00%', varUsd:'$0.00', positions:[] }; selectWallet(name); }
+    function renameActiveWallet() {
+      const prev = activeWallet;
+      const next = (prompt('Nuevo nombre:', activeWallet)||'').trim().toUpperCase();
+      if (!next || next === prev || WALLETS[next]) return;
+      WALLETS[next] = WALLETS[prev];
+      delete WALLETS[prev];
+      activeWallet = next;
+      if (typeof window.pbvcSaveAllNow === 'function') {
+        window.pbvcSaveAllNow(function (st) {
+          if (Array.isArray(st.portfolios)) {
+            var p = st.portfolios.find(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === prev; });
+            if (p) p.name = next;
+          }
+        });
+      }
+      renderWallets();
+      showToast('Renombrada a ' + next);
+    }
+    function createNewWallet() {
+      const name = (prompt('Nombre de 2da cartera (EXCLUSIVO PRO):', 'LARGO PLAZO')||'').trim().toUpperCase();
+      if (!name) return;
+      if (!WALLETS[name]) {
+        WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, costBs:0, varPct:'0.00%', varUsd:'$0.00', positions:[], trades:[] };
+        if (typeof window.pbvcSaveAllNow === 'function') {
+          window.pbvcSaveAllNow(function (st) {
+            if (!Array.isArray(st.portfolios)) st.portfolios = [];
+            var exists = st.portfolios.some(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === name; });
+            if (!exists) st.portfolios.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now(), name: name, trades: [], holdings: null });
+          });
+        }
+      }
+      selectWallet(name);
+    }
     function toggleCollapseSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
     function toggleDrawer(open) { document.getElementById('sidebar').classList.toggle('-translate-x-full', !open); document.getElementById('mobile-backdrop').classList.toggle('hidden', !open); }
     function toggleCalendar(force) { const b = document.getElementById('cal-body'), c = document.getElementById('cal-chevron'); const open = typeof force === 'boolean' ? force : b.classList.contains('hidden'); b.classList.toggle('hidden', !open); c.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)'; if (open && typeof window.renderInteractiveCalendar === 'function') window.renderInteractiveCalendar(); }
@@ -2907,6 +2939,9 @@
       if (idx !== -1) favs.splice(idx, 1);
       else favs.push(tk);
       try { localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(favs)); } catch (_) {}
+      if (typeof window.pbvcSaveAllNow === 'function') {
+        window.pbvcSaveAllNow(function (st) { st.favTickersV2 = favs.slice(); });
+      }
       const cnt = document.getElementById('mkt-fav-count');
       if (cnt) cnt.textContent = favs.length;
       renderMarketTable();
@@ -3475,6 +3510,9 @@
         if (!Array.isArray(favs)) favs = [];
         if (favs.indexOf(tk) === -1) favs.push(tk);
         localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(favs));
+        if (typeof window.pbvcSaveAllNow === 'function') {
+          window.pbvcSaveAllNow(function (st) { st.favTickersV2 = favs.slice(); });
+        }
         if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
           if (typeof window.pbvcSyncOrderLivePrice === 'function') window.pbvcSyncOrderLivePrice(false);
       } catch (_) {}
@@ -3485,6 +3523,9 @@
           var alerts = JSON.parse(localStorage.getItem('pbvc_beta_be_alerts_v2') || '{}');
           alerts[tk] = { targetBs: px, createdAt: new Date().toISOString() };
           localStorage.setItem('pbvc_beta_be_alerts_v2', JSON.stringify(alerts));
+          if (typeof window.pbvcSaveAllNow === 'function') {
+            window.pbvcSaveAllNow(function (st) { st.beAlertsV2 = alerts; });
+          }
         } catch (_) {}
         msg = '🔔 Alerta guardada para ' + tk + ' en Bs. ' + px.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' y marcado como Favorito.';
       }
@@ -4217,6 +4258,9 @@
       var a = JSON.parse(localStorage.getItem(BE_ALERTS_KEY) || '{}');
       a[tk] = val;
       localStorage.setItem(BE_ALERTS_KEY, JSON.stringify(a));
+      if (typeof window.pbvcSaveAllNow === 'function') {
+        window.pbvcSaveAllNow(function (st) { st.beAlertsV2 = a; });
+      }
       if (typeof showToast === 'function') showToast('Alerta breakeven guardada para ' + tk + ': Bs. ' + val);
     } catch (_) {}
   };
@@ -6030,44 +6074,120 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.showToast === 'function') window.showToast('Precios guardados (' + changed + ' emisoras)');
   };
 
+  var _pbvcSaveInFlight = false;
+  var _pbvcSavePending = false;
+
+  async function pbvcRefreshAccessToken(cfg, sess) {
+    var rt = sess && sess.refresh_token;
+    if (!cfg || !cfg.url || !cfg.key || !rt) return null;
+    try {
+      var r = await fetch(cfg.url + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { 'apikey': cfg.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: rt })
+      });
+      if (!r.ok) return null;
+      var d = await r.json();
+      if (d && d.access_token) {
+        var newSess = {
+          user: d.user || (sess && sess.user) || null,
+          access_token: d.access_token,
+          refresh_token: d.refresh_token || rt
+        };
+        currentToken = newSess.access_token;
+        if (newSess.user) currentUser = newSess.user;
+        try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify(newSess)); } catch (_) {}
+        return newSess;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   async function pbvcTriggerCloudSave(st) {
     if (!st) return;
+    st._pbvcUpdatedAt = Date.now();
     currentState = st;
     window.state = st;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
-    // 1. Si bvc-cloud-sync.js ya tiene sesión activa, usar su pushToCloud(true)
-    try {
-      if (typeof window.pushToCloud === 'function') {
-        await window.pushToCloud(true);
-      }
-    } catch (_) {}
-    // 2. Respaldo directo garantizado a Supabase /rest/v1/portfolios?on_conflict=user_id
+
+    if (_pbvcSaveInFlight) {
+      _pbvcSavePending = true;
+      return;
+    }
+    _pbvcSaveInFlight = true;
     try {
       var cfg = getSbCfg();
       var sess = getStoredSession();
+      if ((!sess || !sess.access_token) && currentToken) {
+        sess = { user: currentUser || null, access_token: currentToken, refresh_token: '' };
+      }
       var token = sess && sess.access_token;
-      var uid = sess && sess.user && sess.user.id;
-      if (cfg && cfg.url && cfg.key && token && uid) {
-        var res = await fetch(cfg.url + '/rest/v1/portfolios?on_conflict=user_id', {
+      var uid = (sess && sess.user && sess.user.id) || (currentUser && currentUser.id) || null;
+      if (!uid && token) {
+        var claims = decodeJwtPayload(token);
+        if (claims && claims.sub) uid = claims.sub;
+      }
+      if (!cfg || !cfg.url || !cfg.key || !token || !uid) {
+        console.warn('[PORTAFOLIO.BVC] Guardado en nube omitido: sin sesión activa.', { hasToken: !!token, hasUid: !!uid });
+        return;
+      }
+
+      var doUpsert = function (tok) {
+        return fetch(cfg.url + '/rest/v1/portfolios?on_conflict=user_id', {
           method: 'POST',
           headers: {
             'apikey': cfg.key,
-            'Authorization': 'Bearer ' + token,
+            'Authorization': 'Bearer ' + tok,
             'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
           },
           body: JSON.stringify({
             user_id: uid,
-            data: st,
+            data: currentState,
             updated_at: new Date().toISOString()
           })
         });
-        if (!res.ok) {
-          console.warn('[PORTAFOLIO.BVC] Error al guardar en Supabase:', res.status);
+      };
+
+      var res = await doUpsert(token);
+      if (res.status === 401) {
+        var renewed = await pbvcRefreshAccessToken(cfg, sess);
+        if (renewed && renewed.access_token) {
+          token = renewed.access_token;
+          if (!uid) {
+            var c2 = decodeJwtPayload(token);
+            if (c2 && c2.sub) uid = c2.sub;
+          }
+          res = await doUpsert(token);
+        }
+      }
+      if (res.ok) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('☁️ Cambios guardados en la nube');
+        }
+      } else {
+        var errTxt = '';
+        try { errTxt = await res.text(); } catch (_) {}
+        console.error('[PORTAFOLIO.BVC] Error al guardar en Supabase:', res.status, errTxt);
+        if (typeof window.showToast === 'function') {
+          if (res.status === 401) {
+            window.showToast('⚠️ Sesión expirada. Cierra sesión y vuelve a entrar para guardar en la nube.');
+          } else {
+            window.showToast('⚠️ No se pudo guardar en la nube (HTTP ' + res.status + ')');
+          }
         }
       }
     } catch (err) {
-      console.warn('[PORTAFOLIO.BVC] Excepción guardando en nube:', err);
+      console.error('[PORTAFOLIO.BVC] Excepción guardando en nube:', err);
+      if (typeof window.showToast === 'function') {
+        window.showToast('⚠️ Error de conexión al guardar en la nube');
+      }
+    } finally {
+      _pbvcSaveInFlight = false;
+      if (_pbvcSavePending) {
+        _pbvcSavePending = false;
+        pbvcTriggerCloudSave(currentState);
+      }
     }
   }
   window.pbvcSaveAllNow = function (patchFn) {
@@ -6141,12 +6261,10 @@ window.runMonteCarlo = window.runStatSimulation;
     if (!confirm('¿Eliminar esta operación de ' + (target.ticker || target.Ticker || '') + ' (' + (target.date || target.Fecha || '') + ')?')) return;
     var realIdx = w.trades.indexOf(target);
     if (realIdx !== -1) w.trades.splice(realIdx, 1);
-    if (Array.isArray(currentState.portfolios) && currentState.portfolios[0]) {
-      currentState.portfolios[0].trades = w.trades;
-      currentState.portfolios[0].holdings = null;
-    } else if (Array.isArray(currentState.trades)) {
-      currentState.trades = w.trades;
-      currentState.holdings = null;
+    var activeRef = pbvcGetActivePortfolioRef(currentState);
+    if (activeRef) {
+      activeRef.trades = w.trades;
+      activeRef.holdings = null;
     }
     hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
@@ -6417,6 +6535,20 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.pbvcApplyCloudDuels === 'function') {
       window.pbvcApplyCloudDuels(stateObj);
     }
+    if (Array.isArray(stateObj.calendarEventsV2)) {
+      try { localStorage.setItem('pbvc_beta_cal_events_v2', JSON.stringify(stateObj.calendarEventsV2)); } catch (_) {}
+      if (typeof window.renderInteractiveCalendar === 'function') {
+        try { window.renderInteractiveCalendar(); } catch (_) {}
+      }
+    }
+    if (Array.isArray(stateObj.favTickersV2)) {
+      try { localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(stateObj.favTickersV2)); } catch (_) {}
+      var favCnt = document.getElementById('mkt-fav-count');
+      if (favCnt) favCnt.textContent = stateObj.favTickersV2.length;
+    }
+    if (stateObj.beAlertsV2 && typeof stateObj.beAlertsV2 === 'object') {
+      try { localStorage.setItem('pbvc_beta_be_alerts_v2', JSON.stringify(stateObj.beAlertsV2)); } catch (_) {}
+    }
 
     Object.keys(WALLETS).forEach(function (k) { delete WALLETS[k]; });
     var portfolios = extractPortfoliosFromState(stateObj);
@@ -6538,10 +6670,21 @@ window.runMonteCarlo = window.runStatSimulation;
     }
     if (userId && token) {
       try {
-        var res = await fetch(
-          cfg.url + '/rest/v1/portfolios?user_id=eq.' + encodeURIComponent(userId) + '&select=data',
-          { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + token } }
-        );
+        var doGet = function (tok) {
+          return fetch(
+            cfg.url + '/rest/v1/portfolios?user_id=eq.' + encodeURIComponent(userId) + '&select=data',
+            { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + tok } }
+          );
+        };
+        var res = await doGet(token);
+        if (res.status === 401) {
+          var sess0 = getStoredSession();
+          var renewed0 = await pbvcRefreshAccessToken(cfg, sess0);
+          if (renewed0 && renewed0.access_token) {
+            token = renewed0.access_token;
+            res = await doGet(token);
+          }
+        }
         if (res.ok) {
           var rows = await res.json();
           if (Array.isArray(rows) && rows[0] && rows[0].data) {
