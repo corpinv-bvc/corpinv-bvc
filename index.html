@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.9')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.9</button>
+            <button onclick="showToast('Novedades v2.9.10')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.10</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.9')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.10')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -896,7 +896,7 @@
               <label class="col-span-2">Operación<select id="ord-type" onchange="updateOrderBrokerFee()" class="input-field mt-0.5"><option>COMPRA (Debitado)</option><option>VENTA (Acreditado)</option></select></label>
               <label>Fecha Pacto<input id="ord-date" type="date" class="input-field mt-0.5" /></label>
               <label>Fecha Liquidación<input id="ord-settle" type="date" class="input-field mt-0.5" /></label>
-              <label>Empresa BVC<select id="ord-ticker" class="input-field mt-0.5"><option>BVCC</option><option>BNC</option><option>MPA</option><option>RST.B</option><option>BPV</option><option>MVZ.B</option><option>TDV.D</option></select></label>
+              <label>Empresa BVC<select id="ord-ticker" onchange="window.pbvcSyncOrderLivePrice && window.pbvcSyncOrderLivePrice(true)" class="input-field mt-0.5"><option>BVCC</option><option>BNC</option><option>MPA</option><option>RST.B</option><option>BPV</option><option>MVZ.B</option><option>TDV.D</option></select></label>
               <label>Ejecutado (Títulos)<input id="ord-qty" type="number" min="1" placeholder="Ej. 250" oninput="updateOrderBrokerFee()" class="input-field mt-0.5" /></label>
               <label>Precio Pactado (Bs.)<input id="ord-px" type="number" min="0" step="0.01" placeholder="Ej. 960,00" oninput="updateOrderBrokerFee()" class="input-field mt-0.5" /></label>
               <label>Casa de Bolsa
@@ -3050,6 +3050,23 @@
       return res;
     };
 
+    window.pbvcSyncOrderLivePrice = function (force) {
+      var tkEl = document.getElementById('ord-ticker');
+      var pxEl = document.getElementById('ord-px');
+      if (!tkEl || !pxEl) return;
+      var tk = String(tkEl.value || '').trim().toUpperCase();
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
+      var row = liveMap[tk];
+      var livePx = row ? Number(row.price_bs || 0) : 0;
+      if (livePx > 0) {
+        pxEl.placeholder = 'Último cierre: Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (force || !String(pxEl.value || '').trim()) {
+          pxEl.value = livePx.toFixed(2);
+        }
+        if (typeof updateOrderBrokerFee === 'function') updateOrderBrokerFee();
+      }
+    };
+
     function autocompleteSlipDemo() {
       var raw = (document.getElementById('ord-slip')?.value || '').trim();
       if (!raw) { showToast('Pega primero el texto de tu boleta o detalle de operación'); return; }
@@ -3339,7 +3356,7 @@
         appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-amber-500/40">' +
           '<div class="font-extrabold" style="color: var(--gold);">Nueva Orden real · Indica los datos</div>' +
           '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
-            '<select id="' + cid + '-tk" class="input-field py-1">' + pbvcCeibaIssuerOptionsHtml() + '</select>' +
+            '<select id="' + cid + '-tk" onchange="syncCeibaOrderLivePrice(\'' + cid + '\')" class="input-field py-1">' + pbvcCeibaIssuerOptionsHtml() + '</select>' +
             '<select id="' + cid + '-tp" onchange="syncCeibaOrderFee(\'' + cid + '\')" class="input-field py-1"><option value="COMPRA">COMPRA</option><option value="VENTA">VENTA</option></select>' +
             '<input id="' + cid + '-qty" type="number" min="0" step="any" placeholder="Cantidad (ej. 10)" class="input-field py-1" />' +
             '<input id="' + cid + '-px" type="number" min="0" step="0.01" placeholder="Precio Bs." class="input-field py-1" />' +
@@ -3351,6 +3368,7 @@
             '<button onclick="document.getElementById(\'' + cid + '\').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>' +
           '</div>' +
         '</div>');
+        syncCeibaOrderLivePrice(cid);
       } else if (type === 'cal') {
         const cid = 'c-cal-' + Date.now();
         appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-sky-500/40">' +
@@ -3377,6 +3395,19 @@
             '<button onclick="document.getElementById(\'' + cid + '\').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>' +
           '</div>' +
         '</div>');
+      }
+    }
+
+    function syncCeibaOrderLivePrice(cid) {
+      var tkEl = document.getElementById(cid + '-tk');
+      var pxEl = document.getElementById(cid + '-px');
+      if (!tkEl || !pxEl) return;
+      var tk = String(tkEl.value || '').trim().toUpperCase();
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
+      var livePx = (liveMap[tk] && Number(liveMap[tk].price_bs || 0)) || 0;
+      if (livePx > 0) {
+        pxEl.value = livePx.toFixed(2);
+        pxEl.placeholder = 'Cierre: Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
     }
 
@@ -3445,6 +3476,7 @@
         if (favs.indexOf(tk) === -1) favs.push(tk);
         localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(favs));
         if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
+          if (typeof window.pbvcSyncOrderLivePrice === 'function') window.pbvcSyncOrderLivePrice(false);
       } catch (_) {}
       // 2. Guardar alerta real en localStorage (pbvc_beta_be_alerts_v2) si indicó precio
       var msg = '⭐ ' + tk + ' añadido a Favoritos en Mercado Vivo.';
@@ -6571,6 +6603,7 @@ window.runMonteCarlo = window.runStatSimulation;
           if (typeof window.renderPublicMarket === 'function') window.renderPublicMarket();
           if (typeof window.renderFullSectorTreemap === 'function') window.renderFullSectorTreemap();
           if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
+          if (typeof window.pbvcSyncOrderLivePrice === 'function') window.pbvcSyncOrderLivePrice(false);
           if (typeof window.pbvcRenderTop5Market === 'function') window.pbvcRenderTop5Market();
         }
       }
