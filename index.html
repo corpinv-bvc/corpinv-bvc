@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.11')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.11</button>
+            <button onclick="showToast('Novedades v2.9.12')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.12</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.11')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.12')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2705,7 +2705,7 @@
       }
       var rawType = String(document.getElementById('ord-type')?.value || 'COMPRA').toUpperCase();
       var type = (rawType.indexOf('VENTA') !== -1 || rawType === 'SELL') ? 'SELL' : 'BUY';
-      var todayIso = new Date().toISOString().slice(0, 10);
+      var todayIso = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
       var tradeDate = String(document.getElementById('ord-date')?.value || '').trim();
       var settleDate = String(document.getElementById('ord-settle')?.value || '').trim();
       // Fecha efectiva: fecha de liquidación (o pacto si no se indicó liquidación) para ordenar historial y aplicar splits/dividendos correctamente
@@ -3362,7 +3362,7 @@
       if (!consumeCeibaQuery()) return;
       var w = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet] : { positions: [], usd: 0, bs: 0, costUsd: 0 };
       var liveMap = window.PBVC_LIVE_BY_TK || {};
-      var todayIso = new Date().toISOString().slice(0, 10);
+      var todayIso = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
 
       if (type === 'diag') {
         var valUsd = Number(w.usd || 0);
@@ -4062,7 +4062,42 @@
   var ALL_ISSUERS = window.PBVC_ALL_ISSUERS = window.PBVC_ALL_ISSUERS || [];
   var LIVE_BY_TK = window.PBVC_LIVE_BY_TK = window.PBVC_LIVE_BY_TK || {};
   var REAL_NEWS_ITEMS = window.PBVC_REAL_NEWS = window.PBVC_REAL_NEWS || [];
-  var CAL_YEAR = 2026, CAL_MONTH = 11, CAL_SEL_DAY = 29; // Dec 2026 (0-indexed)
+  function pbvcGetCaracasNow() {
+    try {
+      var parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Caracas',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(new Date());
+      var m = {};
+      parts.forEach(function (p) { m[p.type] = p.value; });
+      var y = Number(m.year), mo = Number(m.month) - 1, d = Number(m.day);
+      var hr = Number(m.hour) % 24, mn = Number(m.minute);
+      if (isFinite(y) && isFinite(mo) && isFinite(d)) {
+        return {
+          year: y, month: mo, day: d, hour: hr, minute: mn,
+          isoDate: m.year + '-' + m.month + '-' + m.day,
+          hhmm: String(hr).padStart(2, '0') + ':' + String(mn).padStart(2, '0')
+        };
+      }
+    } catch (_) {}
+    var dt = new Date(Date.now() - 4 * 3600 * 1000);
+    var yr = dt.getUTCFullYear(), mon = dt.getUTCMonth(), dy = dt.getUTCDate();
+    var h = dt.getUTCHours(), mi = dt.getUTCMinutes();
+    return {
+      year: yr, month: mon, day: dy, hour: h, minute: mi,
+      isoDate: yr + '-' + String(mon + 1).padStart(2, '0') + '-' + String(dy).padStart(2, '0'),
+      hhmm: String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0')
+    };
+  }
+  window.pbvcGetCaracasNow = pbvcGetCaracasNow;
+  var _initCcs = pbvcGetCaracasNow();
+  var CAL_YEAR = _initCcs.year, CAL_MONTH = _initCcs.month, CAL_SEL_DAY = _initCcs.day;
+  var _pbvcLastCaracasIso = _initCcs.isoDate;
   var CAL_STORE_KEY = 'pbvc_beta_cal_events_v2';
   var BE_ALERTS_KEY = 'pbvc_beta_be_alerts_v2';
 
@@ -5061,20 +5096,24 @@
     var daysInMonth = new Date(CAL_YEAR, CAL_MONTH + 1, 0).getDate();
     var cells = [];
     for (var i = 0; i < offset; i++) cells.push('<span></span>');
+    var ccsToday = pbvcGetCaracasNow();
     for (var d = 1; d <= daysInMonth; d++) {
       var k = CAL_YEAR + '-' + String(CAL_MONTH + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
       var dayEvs = events.filter(function (e) { return e.key === k; });
       var hasEv = dayEvs.length > 0;
       var hasAlarm = dayEvs.some(function (e) { return Boolean(e.time); });
       var isSel = (d === CAL_SEL_DAY);
-      var tip = hasEv ? dayEvs.map(function (e) { return (e.time ? ('⏰ ' + e.time + ' · ') : '') + e.text; }).join(' | ').replace(/"/g, '&quot;') : '';
+      var isTodayCcs = (k === ccsToday.isoDate);
+      var tip = (isTodayCcs ? 'Hoy (Caracas)' + (hasEv ? ' · ' : '') : '') + (hasEv ? dayEvs.map(function (e) { return (e.time ? ('⏰ ' + e.time + ' · ') : '') + e.text; }).join(' | ').replace(/"/g, '&quot;') : '');
       var cls = isSel
         ? ('bg-amber-400 text-slate-950' + (hasEv ? ' ring-2 ring-emerald-400' : ''))
         : (hasAlarm
             ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/70'
             : hasEv
               ? 'bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/50'
-              : 'hover:bg-slate-700/60');
+              : isTodayCcs
+                ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400'
+                : 'hover:bg-slate-700/60');
       var dot = hasEv
         ? '<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ' + (isSel ? 'bg-slate-950' : (hasAlarm ? 'bg-amber-400' : 'bg-emerald-400')) + '"></span>'
         : '';
@@ -5147,9 +5186,20 @@
   function pbvcCheckCalendarAlarms() {
     var notifyBtn = document.getElementById('cal-notify-btn');
     if (notifyBtn && /OFF/i.test(notifyBtn.textContent || '')) return;
-    var now = new Date();
-    var todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    var nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    var ccs = pbvcGetCaracasNow();
+    if (ccs.isoDate !== _pbvcLastCaracasIso) {
+      var prevIso = _pbvcLastCaracasIso;
+      _pbvcLastCaracasIso = ccs.isoDate;
+      var curSelIso = CAL_YEAR + '-' + String(CAL_MONTH + 1).padStart(2, '0') + '-' + String(CAL_SEL_DAY).padStart(2, '0');
+      if (curSelIso === prevIso) {
+        CAL_YEAR = ccs.year;
+        CAL_MONTH = ccs.month;
+        CAL_SEL_DAY = ccs.day;
+      }
+      renderInteractiveCalendar();
+    }
+    var todayKey = ccs.isoDate;
+    var nowHHMM = ccs.hhmm;
     var evs = getCalEvents();
     var changed = false;
     evs.forEach(function (ev) {
@@ -6201,14 +6251,44 @@ window.runMonteCarlo = window.runStatSimulation;
 
   function pbvcGetActivePortfolioRef(st) {
     if (!st) return null;
+    var aw = String(typeof activeWallet !== 'undefined' ? activeWallet : '').toUpperCase().trim();
     if (Array.isArray(st.portfolios) && st.portfolios.length) {
-      var aw = String(typeof activeWallet !== 'undefined' ? activeWallet : '').toUpperCase().trim();
       var found = st.portfolios.find(function (p) {
-        return String(p.name || p.id || '').toUpperCase().trim() === aw;
+        return p && String(p.name || p.id || '').toUpperCase().trim() === aw;
       });
       return found || st.portfolios[0];
     }
+    if (st.portfolios && typeof st.portfolios === 'object') {
+      var keys = Object.keys(st.portfolios);
+      if (keys.length) {
+        var kFound = keys.find(function (k) {
+          var p = st.portfolios[k];
+          return p && String(p.name || p.id || k).toUpperCase().trim() === aw;
+        });
+        return st.portfolios[kFound || keys[0]];
+      }
+    }
     return st;
+  }
+
+  function pbvcIsPrimaryPortfolioRef(st, target) {
+    if (!st || !target) return false;
+    if (target === st) return true;
+    if (Array.isArray(st.portfolios) && st.portfolios[0] === target) return true;
+    if (st.portfolios && typeof st.portfolios === 'object') {
+      var keys = Object.keys(st.portfolios);
+      if (keys.length && st.portfolios[keys[0]] === target) return true;
+    }
+    return false;
+  }
+
+  function pbvcSyncLegacyRootFromPrimary(st, target) {
+    if (!st || !target || !pbvcIsPrimaryPortfolioRef(st, target)) return;
+    if (target !== st) {
+      st.trades = Array.isArray(target.trades) ? target.trades.slice() : [];
+    }
+    // Limpiar siempre holdings obsoletos en raíz para que al limpiar caché/recargar se recalcule desde trades
+    st.holdings = null;
   }
 
   window.pbvcAddRealTrade = function (tradeObj) {
@@ -6217,6 +6297,10 @@ window.runMonteCarlo = window.runStatSimulation;
     }
     var target = pbvcGetActivePortfolioRef(currentState);
     if (!target) return;
+    // Si la cartera principal heredaba trades desde raíz (formato v1.9.10), copiarlos antes de añadir la nueva operación
+    if ((!Array.isArray(target.trades) || !target.trades.length) && pbvcIsPrimaryPortfolioRef(currentState, target) && target !== currentState && Array.isArray(currentState.trades) && currentState.trades.length) {
+      target.trades = currentState.trades.slice();
+    }
     if (!Array.isArray(target.trades)) target.trades = [];
     target.trades.push(tradeObj);
     // Ordenar siempre cronológicamente por fecha efectiva (liquidación / operación) para splits y dividendos
@@ -6225,8 +6309,9 @@ window.runMonteCarlo = window.runStatSimulation;
       var db = String(b.settleDate || b.date || b.Fecha || '');
       return da.localeCompare(db);
     });
-    // Limpiar caché de holdings para recalcular Mis Empresas con exactitud desde el historial ordenado
+    // Limpiar caché de holdings en cartera y raíz para recalcular Mis Empresas con exactitud desde el historial ordenado
     target.holdings = null;
+    pbvcSyncLegacyRootFromPrimary(currentState, target);
     hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
   };
@@ -6239,11 +6324,16 @@ window.runMonteCarlo = window.runStatSimulation;
     if (!tk) return;
     if (!confirm('¿Eliminar todas las operaciones de ' + tk + ' en esta cartera?')) return;
     var target = pbvcGetActivePortfolioRef(currentState);
-    if (!target || !Array.isArray(target.trades)) return;
+    if (!target) return;
+    if ((!Array.isArray(target.trades) || !target.trades.length) && pbvcIsPrimaryPortfolioRef(currentState, target) && target !== currentState && Array.isArray(currentState.trades) && currentState.trades.length) {
+      target.trades = currentState.trades.slice();
+    }
+    if (!Array.isArray(target.trades)) return;
     target.trades = target.trades.filter(function (t) {
       return String(t.ticker || t.Ticker || '').toUpperCase() !== tk;
     });
     target.holdings = null;
+    pbvcSyncLegacyRootFromPrimary(currentState, target);
     hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
     if (typeof window.showToast === 'function') window.showToast('Posición ' + tk + ' eliminada y cartera recalculada');
@@ -6265,6 +6355,7 @@ window.runMonteCarlo = window.runStatSimulation;
     if (activeRef) {
       activeRef.trades = w.trades;
       activeRef.holdings = null;
+      pbvcSyncLegacyRootFromPrimary(currentState, activeRef);
     }
     hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
@@ -6511,7 +6602,7 @@ window.runMonteCarlo = window.runStatSimulation;
         var pTrades = Array.isArray(p.trades) ? p.trades : [];
         var pHold = p.holdings || null;
         if (!pTrades.length && idx === 0 && Array.isArray(stateObj.trades) && stateObj.trades.length) pTrades = stateObj.trades;
-        if (!pHold && idx === 0 && stateObj.holdings) pHold = stateObj.holdings;
+        if (!pHold && p.holdings !== null && !pTrades.length && idx === 0 && stateObj.holdings) pHold = stateObj.holdings;
         list.push({ id: p.id || ('p-' + idx), name: p.name || ('CARTERA ' + (idx + 1)), trades: pTrades, holdings: pHold });
       });
     } else if (stateObj.portfolios && typeof stateObj.portfolios === 'object') {
