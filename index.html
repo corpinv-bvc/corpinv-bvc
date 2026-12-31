@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=20261231-2.0.1" />
-<link rel="shortcut icon" type="image/png" href="favicon.png?v=20261231-2.0.1" />
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=20261231-2.0.2" />
+<link rel="shortcut icon" type="image/png" href="favicon.png?v=20261231-2.0.2" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -74,70 +74,254 @@ fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono
   <link rel="stylesheet" href="bvc-ui-premium.css?v=20261231-2.0.0" />
   <style id="pbvc-v2-shell">
     :root {
+      --bg-main: #0E1F38;
+      --bg-sidebar: #112440;
+      --bg-card: #172D4D;
+      --bg-card-2: #1B3458;
+      --border: rgba(148, 163, 184, 0.18);
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --gold: #C89B4F;
+      --gold-soft: rgba(200, 155, 79, 0.16);
       --pbvc-navy: #0C192A;
       --pbvc-navy-2: #0E1F38;
       --pbvc-sidebar: #112440;
-      --pbvc-card: #152A47;
+      --pbvc-card: #172D4D;
       --pbvc-gold: #C89B4F;
     }
-    body:not(.theme-light):not(.light-mode) { background-color: var(--pbvc-navy-2) !important; }
-    body:not(.theme-light):not(.light-mode) aside#sidebar,
-    body:not(.theme-light):not(.light-mode) #sidebar {
-      background: linear-gradient(180deg, #112440 0%, #0C192A 100%) !important;
-      border-right-color: rgba(200, 155, 79, 0.22) !important;
+    body.theme-light, body.light-mode {
+      --bg-main: #F4F1EA;
+      --bg-sidebar: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-card-2: #F8F6F1;
+      --border: rgba(23, 45, 77, 0.14);
+      --text-main: #10233F;
+      --text-muted: #52637A;
+      --gold: #B58A45;
+      --gold-soft: rgba(181, 138, 69, 0.14);
+    }
+
+    /* Superficies principales v2.0 (Dark Midnight Navy) */
+    body:not(.theme-light):not(.light-mode) {
+      background-color: var(--bg-main) !important;
+      color: var(--text-main);
+    }
+    body:not(.theme-light):not(.light-mode) #app-shell,
+    body:not(.theme-light):not(.light-mode) #app-main-col {
+      background-color: var(--bg-main) !important;
+    }
+    body:not(.theme-light):not(.light-mode) aside#app-sidebar,
+    body:not(.theme-light):not(.light-mode) #app-sidebar {
+      background: var(--bg-sidebar) !important;
+      border-right: 1px solid var(--border) !important;
+    }
+    body:not(.theme-light):not(.light-mode) #app-main-col > header {
+      background: rgba(14, 31, 56, 0.96) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    body:not(.theme-light):not(.light-mode) .bvc-ticker-wrap {
+      background: var(--bg-sidebar) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    /* Elevación de tarjetas v2.0 (#172D4D y #1B3458) */
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-\[\#1E293B\],
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-900\/80,
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-900\/90,
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-900\/70,
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-900\/60,
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-900,
+    body:not(.theme-light):not(.light-mode) #app-main-col .merco-card {
+      background-color: var(--bg-card) !important;
+      border-color: var(--border) !important;
+    }
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-\[\#0F172A\],
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-\[\#0B1120\],
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-950\/70,
+    body:not(.theme-light):not(.light-mode) #app-main-col .bg-slate-950 {
+      background-color: var(--bg-card-2) !important;
+      border-color: var(--border) !important;
+    }
+    body.theme-light #app-shell,
+    body.light-mode #app-shell,
+    body.theme-light #app-main-col,
+    body.light-mode #app-main-col {
+      background-color: var(--bg-main) !important;
+    }
+    body.theme-light #app-sidebar,
+    body.light-mode #app-sidebar {
+      background-color: var(--bg-sidebar) !important;
+      border-right-color: var(--border) !important;
+    }
+
+    /* Botones de navegación v2.0 + grupos desplegables */
+    .pbvc-group-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .pbvc-group-toggle:hover {
+      background: var(--gold-soft);
+    }
+    .pbvc-group-toggle .pbvc-grp-chev {
+      transition: transform 0.18s ease;
+      opacity: 0.85;
+    }
+    .pbvc-group-toggle[aria-expanded="false"] .pbvc-grp-chev {
+      transform: rotate(-90deg);
+    }
+    .pbvc-v2-nav .sidebar-nav-btn {
+      padding: 6.5px 9px !important;
+      gap: 8px !important;
+      border-radius: 9px !important;
+      font-size: 11.5px !important;
+      font-weight: 600 !important;
+      transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
     .pbvc-v2-nav .sidebar-nav-btn.active,
     .pbvc-v2-nav .v2-panel-btn.active-v2 {
-      background: linear-gradient(135deg, #C89B4F 0%, #DFB567 100%) !important;
-      color: #0C192A !important;
+      background: linear-gradient(90deg, #C89B4F, #B58A45) !important;
+      color: #0E1F38 !important;
       font-weight: 800 !important;
-      box-shadow: 0 6px 18px rgba(200, 155, 79, 0.26);
+      box-shadow: 0 3px 10px rgba(181, 138, 69, 0.28) !important;
     }
     .pbvc-v2-nav .sidebar-nav-btn.active i,
-    .pbvc-v2-nav .sidebar-nav-btn.active span,
+    .pbvc-v2-nav .sidebar-nav-btn.active svg,
+    .pbvc-v2-nav .sidebar-nav-btn.active span:not(.pbvc-v2-badge-pro):not(.pbvc-v2-badge-free),
     .pbvc-v2-nav .v2-panel-btn.active-v2 i,
-    .pbvc-v2-nav .v2-panel-btn.active-v2 span { color: #0C192A !important; }
+    .pbvc-v2-nav .v2-panel-btn.active-v2 svg,
+    .pbvc-v2-nav .v2-panel-btn.active-v2 span:not(.pbvc-v2-badge-pro):not(.pbvc-v2-badge-free) {
+      color: #0E1F38 !important;
+    }
     .pbvc-v2-nav .sidebar-nav-btn:not(.active):hover,
-    .pbvc-v2-nav .v2-panel-btn:not(.active-v2):hover { background: rgba(200, 155, 79, 0.12) !important; }
-    /* Evita botón duplicado de Ceiba IA: queda únicamente el globo flotante nuevo ceiba-logo.png */
+    .pbvc-v2-nav .v2-panel-btn:not(.active-v2):hover {
+      background: var(--gold-soft) !important;
+    }
+    .pbvc-v2-badge-pro {
+      font-size: 8.5px; font-weight: 800; padding: 1px 5.5px; border-radius: 999px;
+      background: rgba(200, 155, 79, 0.18); color: #E3BD75; border: 1px solid rgba(200, 155, 79, 0.45);
+    }
+    body.theme-light .pbvc-v2-badge-pro, body.light-mode .pbvc-v2-badge-pro {
+      color: #8A621F; background: rgba(181, 138, 69, 0.16);
+    }
+    .pbvc-v2-badge-free {
+      font-size: 8.5px; font-weight: 800; padding: 1px 5.5px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    body.theme-light .pbvc-v2-badge-free, body.light-mode .pbvc-v2-badge-free {
+      color: #065F46; background: rgba(16, 185, 129, 0.14);
+    }
+
+    /* Pie ultra-ligero del sidebar */
+    #pbvc-v2-sidebar-footer {
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+    }
+
+    /* 4 botones cuadrados de la esquina superior derecha + Magnification */
+    .pbvc-v2-icon-btn {
+      width: 36px; height: 36px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+      cursor: pointer; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, background 160ms ease;
+    }
+    .pbvc-v2-icon-btn:hover {
+      border-color: var(--gold);
+      background: var(--bg-card-2);
+      transform: translateY(-2px) scale(1.08);
+    }
+    .pbvc-v2-acct-menu {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+    .pbvc-v2-acct-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .pbvc-v2-acct-item:hover {
+      border-color: var(--gold);
+    }
+
+    /* Barra ATAJOS personalizable estilo dock v2.0 */
+    #pbvc-v2-shortcuts-wrap {
+      display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;
+    }
+    #pbvc-v2-shortcuts {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .pbvc-shortcut-slot {
+      position: relative;
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 34px; padding: 0 11px; border-radius: 11px;
+      font-size: 11px; font-weight: 700;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+      cursor: pointer; white-space: nowrap;
+      transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background 150ms ease;
+    }
+    .pbvc-shortcut-slot:hover {
+      border-color: var(--gold);
+      background: var(--bg-card-2);
+      transform: translateY(-2px) scale(1.04);
+    }
+    .pbvc-shortcut-empty {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      width: 34px; height: 34px; border-radius: 11px;
+      font-size: 14px; font-weight: 800;
+      border: 1.5px dashed var(--border); color: var(--text-muted);
+      background: transparent; cursor: pointer;
+      transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, color 150ms ease;
+    }
+    .pbvc-shortcut-empty:hover {
+      border-color: var(--gold); color: var(--gold);
+      transform: translateY(-2px) scale(1.06);
+    }
+    .pbvc-shortcut-rm {
+      margin-left: 2px; font-size: 10px; opacity: 0.55; padding: 0 2px;
+    }
+    .pbvc-shortcut-rm:hover { opacity: 1; color: #FB7185; }
+
+    /* Tooltips premium [data-tip] */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute; top: calc(100% + 7px); right: 0;
+      width: max-content; max-width: 230px; white-space: normal; text-align: left;
+      background: #091527; color: #F8FAFC; border: 1px solid rgba(200, 155, 79, 0.55);
+      padding: 6px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 600; line-height: 1.35;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42); z-index: 95; pointer-events: none;
+    }
+    body.theme-light [data-tip]:hover::after, body.light-mode [data-tip]:hover::after {
+      background: #10233F; color: #FFFFFF;
+    }
+
+    /* Blindaje Ceiba IA: nunca duplicado, siempre inicia recogido y se cierra al instante */
     body.pbvc-ceiba-globe-active #btn-ceiba-fab,
     body.pbvc-ceiba-globe-active .ceiba-fab-old,
     body.pbvc-ceiba-globe-active #ceiba-toggle-btn { display: none !important; }
-    /* Barra ATAJOS limpia */
-    #pbvc-v2-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    #pbvc-v2-shortcuts button {
-      border-radius: 10px; padding: 5px 10px; font-size: 11px; font-weight: 700;
-      border: 1px solid rgba(200, 155, 79, 0.28); background: rgba(17, 36, 64, 0.85); color: #E2E8F0;
-      transition: all .15s ease;
-    }
-    #pbvc-v2-shortcuts button:hover { border-color: #C89B4F; color: #FDE68A; }
-    body.theme-light #pbvc-v2-shortcuts button, body.light-mode #pbvc-v2-shortcuts button {
-      background: #FFFFFF; color: #0E1F38; border-color: rgba(14, 31, 56, 0.18);
-    }
-    .pbvc-v2-badge-pro {
-      font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px;
-      background: rgba(200, 155, 79, 0.20); color: #F5C975; border: 1px solid rgba(200, 155, 79, 0.45);
-    }
-    .pbvc-v2-badge-free {
-      font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 5px;
-      background: rgba(16, 185, 129, 0.18); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.42);
-    }
-    /* Blindaje Ceiba IA: siempre inicia recogido y se cierra al instante */
     #pbvc-ceiba-drawer:not(.is-open) { display: none !important; visibility: hidden !important; pointer-events: none !important; }
     #pbvc-ceiba-drawer.is-open { display: flex !important; visibility: visible !important; pointer-events: auto !important; }
-    /* Evita cortes con "..." en etiquetas del menú lateral */
-    .pbvc-v2-nav .sidebar-nav-btn { padding-left: 10px !important; padding-right: 8px !important; gap: 8px !important; font-size: 11.5px !important; }
-    /* Barra flotante superior derecha de 4 iconos v2.0 (Lupa, Tema, Privacidad, Cuenta) */
-    #pbvc-v2-top-icons { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
-    #pbvc-v2-top-icons button {
-      width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(200, 155, 79, 0.28); background: rgba(17, 36, 64, 0.88); color: #E2E8F0;
-      cursor: pointer; transition: all .15s ease; font-size: 13px;
+
+    /* Animación suave al cambiar de vista */
+    @keyframes pbvcCrossfadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    #pbvc-v2-top-icons button:hover { border-color: #C89B4F; color: #FDE68A; transform: translateY(-1px); }
-    body.theme-light #pbvc-v2-top-icons button, body.light-mode #pbvc-v2-top-icons button {
-      background: #FFFFFF; color: #0E1F38; border-color: rgba(14, 31, 56, 0.2);
-    }
+    .pbvc-fade-in { animation: pbvcCrossfadeIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   </style>
 <style id="theme-light-fixes">
 body.theme-light {
@@ -676,7 +860,15 @@ body.theme-light .text-rose-400 { color: #E11D48 !important; }
           <span class="pbvc-status-warn">Bajo salida -3,7%</span>
         </div>
       </div>
-    </aside>
+    <!-- Pie ultra-ligero v2.0 -->
+<div id="pbvc-v2-sidebar-footer" class="sidebar-label px-3 py-2.5 flex items-center justify-between gap-2 text-[11px]">
+  <button type="button" onclick="document.getElementById('btn-auth-open')?.click()" class="flex items-center gap-1.5 font-bold text-emerald-400 truncate hover:underline" title="Ver cuenta en la nube">
+    <i data-lucide="cloud" class="h-3.5 w-3.5 shrink-0"></i>
+    <span id="pbvc-v2-foot-user" class="truncate">Iniciar Sesión</span>
+  </button>
+  <button type="button" onclick="document.getElementById('btn-pro-open')?.click()" id="pbvc-v2-foot-tier" class="pbvc-v2-badge-pro shrink-0 cursor-pointer" title="Ver estado del plan">PRO</button>
+</div>
+</aside>
   </div>
 </section>
 
@@ -1661,8 +1853,8 @@ Enviar Ticket
 <div class="sidebar-brand-wrap flex items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
 <div class="sidebar-brand-text min-w-0 flex-1">
 <div class="flex items-center gap-1.5">
-<h1 class="truncate text-sm font-extrabold uppercase tracking-wider text-slate-100">PORTAFOLIO<span class="text-sky-400">.BVC</span></h1>
-<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400 ring-1 ring-rose-500/40 hover:bg-rose-500/30 cursor-pointer">v1.9.9</button>
+<h1 class="truncate text-sm font-black uppercase tracking-wider text-slate-100">PORTAFOLIO<span style="color:#C89B4F;">.BVC</span></h1>
+<button id="btn-version-changelog" type="button" title="Ver qué trae esta versión" class="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-[#E3BD75] ring-1 ring-[#C89B4F]/50 hover:bg-amber-500/30 cursor-pointer">v2.0.0</button>
 </div>
 <div class="mt-0.5 flex items-center gap-1.5">
 <span class="text-[10px] text-slate-400 truncate">by CORPINV · Análisis BVC</span>
@@ -1693,76 +1885,100 @@ Enviar Ticket
 </form>
 </div>
 
-<!-- Navigation Menu v2.0 (3 grupos oficiales + 5 secciones nuevas conectadas al motor real) -->
-<nav class="flex flex-col gap-1 pbvc-v2-nav">
-  <div class="sidebar-label px-2.5 pt-1 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">1 · Portafolio</div>
-  <button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Resumen</span>
-  </button>
-  <button data-tab="inversion" title="Inversión (Añadir / Vender / Eliminar)" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Inversión y Órdenes</span>
-    <span class="sidebar-label pbvc-v2-badge-free">XLS</span>
-  </button>
-  <button data-tab="perfil" title="Mi Perfil y Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Mi Perfil y Referidos</span>
-  </button>
+<!-- Navigation Menu v2.0 (3 grupos desplegables y recogibles + 5 vistas nuevas en motor real) -->
+<nav class="flex flex-col gap-2 pbvc-v2-nav">
+  <!-- Grupo 1 -->
+  <div>
+    <button type="button" class="pbvc-group-toggle sidebar-label" aria-expanded="true" data-grp-target="pbvc-grp-portafolio">
+      <span>1 · Portafolio</span>
+      <i data-lucide="chevron-down" class="pbvc-grp-chev h-3.5 w-3.5"></i>
+    </button>
+    <div id="pbvc-grp-portafolio" class="mt-0.5 flex flex-col gap-0.5">
+      <button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="layout-grid" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Resumen</span>
+      </button>
+      <button data-tab="inversion" title="Inversión y Órdenes" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Inversión y Órdenes</span>
+        <span class="sidebar-label pbvc-v2-badge-free">XLS</span>
+      </button>
+      <button data-tab="perfil" title="Mi Perfil y Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Mi Perfil y Referidos</span>
+      </button>
+    </div>
+  </div>
 
-  <div class="sidebar-label px-2.5 pt-2.5 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">2 · Mercado BVC</div>
-  <button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Mercado Vivo y Cierre</span>
-  </button>
-  <button type="button" data-v2-panel="analisis" onclick="window.pbvcOpenV2Panel('analisis')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="scan-search" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Análisis de Acción</span>
-    <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
-  </button>
-  <button type="button" data-v2-panel="heatmap" onclick="window.pbvcOpenV2Panel('heatmap')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="layout-grid" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Mapa de Calor</span>
-    <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
-  </button>
-  <button type="button" data-v2-panel="duelos" onclick="window.pbvcOpenV2Panel('duelos')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="swords" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Duelos VS</span>
-    <span class="sidebar-label pbvc-v2-badge-free">FREE</span>
-  </button>
-  <button type="button" data-v2-panel="finanzas" onclick="window.pbvcOpenV2Panel('finanzas')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="file-spreadsheet" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Finanzas y Dividendos</span>
-    <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
-  </button>
-  <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Noticias y Alertas</span>
-  </button>
+  <!-- Grupo 2 -->
+  <div>
+    <button type="button" class="pbvc-group-toggle sidebar-label" aria-expanded="true" data-grp-target="pbvc-grp-mercado">
+      <span>2 · Mercado BVC</span>
+      <i data-lucide="chevron-down" class="pbvc-grp-chev h-3.5 w-3.5"></i>
+    </button>
+    <div id="pbvc-grp-mercado" class="mt-0.5 flex flex-col gap-0.5">
+      <button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Mercado Vivo y Cierre</span>
+      </button>
+      <button type="button" data-v2-panel="analisis" onclick="window.pbvcOpenV2Panel('analisis')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="scan-line" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Análisis de Acción</span>
+        <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
+      </button>
+      <button type="button" data-v2-panel="heatmap" onclick="window.pbvcOpenV2Panel('heatmap')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="grid-2x2" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Mapa de Calor</span>
+        <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
+      </button>
+      <button type="button" data-v2-panel="duelos" onclick="window.pbvcOpenV2Panel('duelos')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="swords" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Duelos VS</span>
+        <span class="sidebar-label pbvc-v2-badge-free">FREE</span>
+      </button>
+      <button type="button" data-v2-panel="finanzas" onclick="window.pbvcOpenV2Panel('finanzas')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="landmark" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Finanzas y Dividendos</span>
+        <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
+      </button>
+      <button data-tab="noticias" title="Noticias y Alertas" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Noticias y Alertas</span>
+      </button>
+    </div>
+  </div>
 
-  <div class="sidebar-label px-2.5 pt-2.5 pb-0.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-[#C89B4F]">3 · Herramientas e IA</div>
-  <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Simular Mercado</span>
-    <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
-  </button>
-  <button type="button" data-v2-panel="calculadoras" onclick="window.pbvcOpenV2Panel('calculadoras')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-    <i data-lucide="calculator" class="h-4 w-4 shrink-0"></i>
-    <span class="sidebar-label truncate flex-1">Calculadoras y BCV</span>
-    <span class="sidebar-label pbvc-v2-badge-free">FREE</span>
-  </button>
+  <!-- Grupo 3 -->
+  <div>
+    <button type="button" class="pbvc-group-toggle sidebar-label" aria-expanded="true" data-grp-target="pbvc-grp-tools">
+      <span>3 · Herramientas e IA</span>
+      <i data-lucide="chevron-down" class="pbvc-grp-chev h-3.5 w-3.5"></i>
+    </button>
+    <div id="pbvc-grp-tools" class="mt-0.5 flex flex-col gap-0.5">
+      <button data-tab="proyeccion" title="Simular Mercado" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Simular Mercado</span>
+        <span class="sidebar-label pbvc-v2-badge-pro">PRO</span>
+      </button>
+      <button type="button" data-v2-panel="calculadoras" onclick="window.pbvcOpenV2Panel('calculadoras')" class="v2-panel-btn sidebar-nav-btn flex items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition">
+        <i data-lucide="calculator" class="h-4 w-4 shrink-0"></i>
+        <span class="sidebar-label truncate flex-1">Calculadoras y BCV</span>
+        <span class="sidebar-label pbvc-v2-badge-free">FREE</span>
+      </button>
+    </div>
+  </div>
 </nav>
 
 <!-- Sidebar Interactive Event Calendar -->
-<div class="sidebar-calendar-box mt-4 rounded-xl border border-slate-800/90 bg-slate-900/55 p-2.5 space-y-2">
+<div class="sidebar-calendar-box mt-2 rounded-xl border p-2 space-y-2" style="background:var(--bg-card-2);border-color:var(--border);">
 <div class="flex items-center justify-between gap-1.5">
-<button id="btn-cal-collapse" type="button" aria-expanded="true" title="Ocultar o desplegar calendario" class="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-white hover:text-[#60A5FA]"><span>📅 Calendario</span><span id="cal-collapse-arrow" class="text-[10px] text-slate-400">▾</span></button>
+<button id="btn-cal-collapse" type="button" aria-expanded="false" title="Ocultar o desplegar calendario" class="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-white hover:text-[#60A5FA]"><span>📅 Calendario</span><span id="cal-collapse-arrow" class="text-[10px] text-slate-400">▸</span></button>
 <div class="flex items-center gap-1 shrink-0">
 <button id="btn-cal-sync" type="button" title="Sincronizar notas con la nube" class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300 hover:bg-slate-700">🔄</button>
 <button id="btn-cal-notify" type="button" title="Alarmas desactivadas — toca para activar" class="inline-flex items-center gap-1 whitespace-nowrap rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-400 ring-1 ring-slate-700 hover:bg-slate-700">🔕 Off</button>
 </div>
 </div>
-<div id="cal-collapsible-body" class="space-y-2">
+<div id="cal-collapsible-body" class="hidden space-y-2">
 <div class="flex items-center justify-between gap-1">
 <button id="cal-prev-month" type="button" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-300 hover:bg-slate-700">‹</button>
 <div id="cal-month-label" class="text-center text-[10px] font-bold uppercase tracking-wider text-[#60A5FA] truncate"></div>
@@ -1800,8 +2016,8 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 </div>
 </div>
 
-<!-- Bottom Utility Controls -->
-<div class="border-t border-slate-800/80 p-3.5 space-y-2">
+<!-- Bottom Utility Controls (reubicados al menú Cuenta/Ajustes superior derecho; se conservan ocultos para preservar todos los eventos reales) -->
+<div id="pbvc-legacy-sidebar-footer" class="hidden">
 <div class="sidebar-nav-btn flex w-full items-center justify-between px-1 py-1">
 <span id="lbl-theme-toggle" class="sidebar-label text-[11px] font-semibold text-slate-400">Tema</span>
 <button id="btn-theme-toggle" type="button" role="switch" aria-checked="false" title="Cambiar entre modo oscuro y claro" class="relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border border-slate-600 bg-slate-800 transition-colors">
@@ -1866,9 +2082,58 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <p id="header-section-desc" class="hidden text-[11px] text-slate-400 sm:block">KPIs reales en $, asesor de balanceo, tu cartera vs. IBC y top 5 del mercado.</p>
 </div>
 </div>
-<button id="btn-auth-mobile" type="button" title="Iniciar sesión o registrarse" class="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-bold text-[#10B981] hover:bg-emerald-500/25 flex items-center gap-1 lg:hidden">
+<button id="btn-auth-mobile" type="button" title="Iniciar sesión o registrarse" class="hidden">
 <i data-lucide="cloud" class="h-3.5 w-3.5"></i> <span id="lbl-auth-btn-mobile">Entrar</span>
 </button>
+<!-- 4 iconos v2.0 esquina superior derecha (Lupa, Tema, Privacidad, Cuenta/Ajustes) -->
+<div id="pbvc-v2-topbar-icons" class="flex items-center gap-1.5 shrink-0 lg:order-3">
+  <button id="pbvc-v2-search-btn" type="button" data-tip="Buscador Universal (Ctrl+K): busca acciones BVC o salta a cualquier apartado" class="pbvc-v2-icon-btn" aria-label="Buscador Universal">
+    <i data-lucide="search" class="h-4 w-4 text-sky-400"></i>
+  </button>
+  <button id="pbvc-v2-theme-btn" type="button" data-tip="Cambiar tema (Oscuro / Claro)" class="pbvc-v2-icon-btn" aria-label="Cambiar tema">
+    <span id="pbvc-v2-theme-icon" class="text-sm leading-none">🌙</span>
+  </button>
+  <button id="pbvc-v2-privacy-btn" type="button" data-tip="Ocultar saldos (Modo privacidad)" class="pbvc-v2-icon-btn" aria-label="Modo privacidad">
+    <i data-lucide="eye" class="h-4 w-4 text-emerald-400"></i>
+  </button>
+  <div class="relative">
+    <button id="pbvc-v2-acct-btn" type="button" data-tip="Cuenta, Ajustes, Manual PDF y Respaldos" class="pbvc-v2-icon-btn" aria-label="Cuenta y Ajustes" aria-expanded="false">
+      <i data-lucide="sliders-horizontal" class="h-4 w-4" style="color:var(--gold);"></i>
+    </button>
+    <div id="pbvc-v2-acct-menu" class="hidden pbvc-v2-acct-menu absolute right-0 mt-2 w-64 rounded-2xl p-2.5 z-50 space-y-1.5 text-xs">
+      <div class="px-2 py-1.5 flex items-center justify-between border-b" style="border-color:var(--border);">
+        <span class="font-extrabold text-emerald-400 flex items-center gap-1.5 truncate"><i data-lucide="cloud" class="h-3.5 w-3.5 shrink-0"></i> <span id="pbvc-v2-acct-user" class="truncate">Iniciar Sesión</span></span>
+        <span id="pbvc-v2-acct-tier" class="pbvc-v2-badge-pro shrink-0">PRO</span>
+      </div>
+      <button type="button" data-delegate-click="btn-mode-badge" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-left">
+        <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5 text-sky-400 shrink-0"></i>
+        <span id="pbvc-v2-acct-mode" class="truncate">Modo: Inversión</span>
+      </button>
+      <a href="manual-portafolio-bvc.pdf" target="_blank" rel="noopener" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-emerald-400">
+        <i data-lucide="book-open" class="h-3.5 w-3.5 shrink-0"></i>
+        <span>Manual con Fotos (PDF)</span>
+      </a>
+      <button type="button" data-delegate-click="btn-pro-open" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-left" style="color:var(--gold);">
+        <i data-lucide="crown" class="h-3.5 w-3.5 shrink-0"></i>
+        <span id="pbvc-v2-acct-pro" class="truncate">Plan PRO / Referidos</span>
+      </button>
+      <button type="button" data-delegate-click="btn-ticket-open" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-left">
+        <i data-lucide="life-buoy" class="h-3.5 w-3.5 text-sky-400 shrink-0"></i>
+        <span>Soporte / Sugerencias</span>
+      </button>
+      <button type="button" data-delegate-click="btn-auth-open" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-emerald-400 text-left">
+        <i data-lucide="log-in" class="h-3.5 w-3.5 shrink-0"></i>
+        <span id="pbvc-v2-acct-auth-lbl">Cuenta en la Nube</span>
+      </button>
+      <div class="grid grid-cols-2 gap-1.5 pt-1">
+        <button type="button" data-delegate-click="btn-sync-open" class="pbvc-v2-acct-item rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="share-2" class="h-3 w-3 text-sky-400"></i> Otra PC</button>
+        <button type="button" data-delegate-click="btn-export-summary-pdf" class="pbvc-v2-acct-item rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="file-down" class="h-3 w-3 text-sky-400"></i> PDF</button>
+        <button type="button" data-delegate-click="input-import" class="pbvc-v2-acct-item rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1 text-emerald-400"><i data-lucide="upload" class="h-3 w-3"></i> Subir</button>
+        <button type="button" data-delegate-click="btn-reset" class="pbvc-v2-acct-item rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1 text-rose-400"><i data-lucide="trash-2" class="h-3 w-3"></i> Borrar</button>
+      </div>
+    </div>
+  </div>
+</div>
 </div>
 
 <div class="grid grid-cols-2 gap-1.5 w-full lg:w-auto lg:flex lg:flex-wrap lg:items-center lg:gap-2">
@@ -6477,26 +6742,6 @@ if (!sbUser && !window._sbRecoveryToken) {
     if (btn) hideV2Panel();
   });
 
-  // Barra ATAJOS v2.0 en la parte superior del contenido principal
-  function injectShortcutsBar() {
-    if (document.getElementById('pbvc-v2-shortcuts-wrap')) return;
-    var target = document.getElementById('tab-resumen');
-    if (!target || !target.parentElement) return;
-    var wrap = document.createElement('div');
-    wrap.id = 'pbvc-v2-shortcuts-wrap';
-    wrap.className = 'mb-3 flex flex-wrap items-center gap-2';
-    wrap.innerHTML =
-      '<span class="text-[10px] font-black uppercase tracking-wider text-[#C89B4F]">ATAJOS</span>' +
-      '<div id="pbvc-v2-shortcuts">' +
-        '<button type="button" onclick="document.querySelector(\'[data-tab=inversion]\')?.click()">+ Nueva Orden</button>' +
-        '<button type="button" onclick="window.pbvcOpenV2Panel(\'heatmap\')">Mapa de Calor</button>' +
-        '<button type="button" onclick="window.pbvcOpenV2Panel(\'duelos\')">Duelos VS</button>' +
-        '<button type="button" onclick="window.pbvcOpenV2Panel(\'finanzas\')">Finanzas y Dividendos</button>' +
-        '<button type="button" onclick="window.pbvcOpenV2Panel(\'calculadoras\')">Calculadoras BCV</button>' +
-      '</div>';
-    target.parentElement.insertBefore(wrap, target);
-  }
-
   // Evita duplicar el botón viejo de Ceiba IA cuando bvc_ceiba_globe.js está cargado
   function dedupeCeiba() {
     var hasNewGlobe = document.querySelector('#pbvc-ceiba-globe, .pbvc-ceiba-globe, img[src*="ceiba-logo"]');
@@ -6838,22 +7083,229 @@ if (!sbUser && !window._sbRecoveryToken) {
     selM.addEventListener('change', drawArchive);
   }
 
-  function injectTopIcons() {
-    if (document.getElementById('pbvc-v2-top-icons')) return;
-    var bar = document.getElementById('pbvc-v2-shortcuts-wrap');
-    if (!bar) return;
-    var box = document.createElement('div');
-    box.id = 'pbvc-v2-top-icons';
-    box.innerHTML =
-      '<button type="button" title="Búsqueda rápida (Ctrl+K)" onclick="window.dispatchEvent(new KeyboardEvent(\'keydown\',{key:\'k\',ctrlKey:true,bubbles:true}))">🔍</button>' +
-      '<button type="button" title="Cambiar tema claro u oscuro" onclick="document.getElementById(\'btn-theme-toggle\')?.click()">🌙</button>' +
-      '<button type="button" title="Modo Privacidad (ocultar montos)" onclick="document.querySelector(\'#pbvc-privacy-btn,[data-privacy-toggle]\')?.click()">👁️</button>' +
-      '<button type="button" title="Mi Perfil y Cuenta" onclick="document.querySelector(\'[data-tab=perfil]\')?.click()">⚙️</button>';
-    bar.appendChild(box);
+  // ==================== ATAJOS PERSONALIZABLES v2.0 (con "+" y localStorage) ====================
+  var SHORTCUT_KEY = 'pbvc_v2_shortcuts_v1';
+  var SHORTCUT_CATALOG = [
+    { id: 'nueva_orden', label: 'Nueva Orden', icon: 'plus-circle', run: function () { document.querySelector('[data-tab="inversion"]')?.click(); } },
+    { id: 'cierre', label: 'Mercado Vivo', icon: 'bar-chart-3', run: function () { document.querySelector('[data-tab="cierre"]')?.click(); } },
+    { id: 'heatmap', label: 'Mapa de Calor', icon: 'grid-2x2', run: function () { window.pbvcOpenV2Panel('heatmap'); } },
+    { id: 'duelos', label: 'Duelos VS', icon: 'swords', run: function () { window.pbvcOpenV2Panel('duelos'); } },
+    { id: 'analisis', label: 'Análisis Acción', icon: 'scan-line', run: function () { window.pbvcOpenV2Panel('analisis'); } },
+    { id: 'finanzas', label: 'Finanzas y Div.', icon: 'landmark', run: function () { window.pbvcOpenV2Panel('finanzas'); } },
+    { id: 'calculadoras', label: 'Calculadoras BCV', icon: 'calculator', run: function () { window.pbvcOpenV2Panel('calculadoras'); } },
+    { id: 'noticias', label: 'Noticias', icon: 'newspaper', run: function () { document.querySelector('[data-tab="noticias"]')?.click(); } },
+    { id: 'proyeccion', label: 'Simular Mercado', icon: 'trending-up', run: function () { document.querySelector('[data-tab="proyeccion"]')?.click(); } }
+  ];
+
+  function loadShortcuts() {
+    try {
+      var raw = localStorage.getItem(SHORTCUT_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) return parsed.slice(0, 6);
+    } catch (_) {}
+    return ['nueva_orden', 'heatmap', 'duelos', null, null, null];
+  }
+  function saveShortcuts(arr) {
+    try { localStorage.setItem(SHORTCUT_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+
+  function openShortcutPicker(slotIdx, anchorEl) {
+    var old = document.getElementById('pbvc-shortcut-picker');
+    if (old) old.remove();
+    var pop = document.createElement('div');
+    pop.id = 'pbvc-shortcut-picker';
+    pop.className = 'pbvc-v2-acct-menu fixed z-[90] w-56 rounded-2xl p-2 space-y-1 text-xs';
+    var rect = anchorEl.getBoundingClientRect();
+    pop.style.top = Math.min(window.innerHeight - 280, rect.bottom + 6) + 'px';
+    pop.style.left = Math.min(window.innerWidth - 235, Math.max(10, rect.left)) + 'px';
+    pop.innerHTML =
+      '<div class="px-2 py-1 text-[10px] font-black uppercase tracking-wider" style="color:var(--gold);">Añadir atajo rápido</div>' +
+      SHORTCUT_CATALOG.map(function (item) {
+        return '<button type="button" data-pick-sc="' + item.id + '" class="pbvc-v2-acct-item w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg font-bold text-left"><i data-lucide="' + item.icon + '" class="h-3.5 w-3.5 shrink-0" style="color:var(--gold);"></i><span>' + item.label + '</span></button>';
+      }).join('');
+    document.body.appendChild(pop);
+    if (window.lucide && window.lucide.createIcons) try { window.lucide.createIcons(); } catch (_) {}
+    pop.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pick-sc]');
+      if (!btn) return;
+      var slots = loadShortcuts();
+      slots[slotIdx] = btn.getAttribute('data-pick-sc');
+      saveShortcuts(slots);
+      pop.remove();
+      renderShortcutsBar();
+    });
+    setTimeout(function () {
+      function closePop(e) {
+        if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', closePop); }
+      }
+      document.addEventListener('click', closePop);
+    }, 10);
+  }
+
+  function renderShortcutsBar() {
+    var box = document.getElementById('pbvc-v2-shortcuts');
+    if (!box) return;
+    var slots = loadShortcuts();
+    box.innerHTML = '';
+    slots.forEach(function (id, idx) {
+      if (!id) {
+        var empty = document.createElement('button');
+        empty.type = 'button';
+        empty.className = 'pbvc-shortcut-empty';
+        empty.title = 'Añadir atajo personalizado';
+        empty.textContent = '+';
+        empty.addEventListener('click', function (ev) { ev.stopPropagation(); openShortcutPicker(idx, empty); });
+        box.appendChild(empty);
+        return;
+      }
+      var item = SHORTCUT_CATALOG.find(function (x) { return x.id === id; });
+      if (!item) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pbvc-shortcut-slot';
+      btn.innerHTML = '<i data-lucide="' + item.icon + '" class="h-3.5 w-3.5 shrink-0" style="color:var(--gold);"></i><span>' + item.label + '</span><span class="pbvc-shortcut-rm" title="Quitar atajo">×</span>';
+      btn.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.classList.contains('pbvc-shortcut-rm')) {
+          ev.stopPropagation();
+          var cur = loadShortcuts();
+          cur[idx] = null;
+          saveShortcuts(cur);
+          renderShortcutsBar();
+          return;
+        }
+        item.run();
+      });
+      box.appendChild(btn);
+    });
+    if (window.lucide && window.lucide.createIcons) try { window.lucide.createIcons(); } catch (_) {}
+  }
+
+  function injectShortcutsBar() {
+    if (document.getElementById('pbvc-v2-shortcuts-wrap')) { renderShortcutsBar(); return; }
+    var target = document.getElementById('tab-resumen');
+    if (!target || !target.parentElement) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'pbvc-v2-shortcuts-wrap';
+    wrap.innerHTML =
+      '<div class="text-[9px] font-extrabold uppercase tracking-widest" style="color:var(--text-muted);">Atajos</div>' +
+      '<div id="pbvc-v2-shortcuts"></div>';
+    target.parentElement.insertBefore(wrap, target);
+    renderShortcutsBar();
+  }
+
+  // ==================== GRUPOS COLAPSABLES + 4 ICONOS TOPBAR + SINCRONIZACIÓN FOOTER ====================
+  function bindCollapsibleGroups() {
+    document.querySelectorAll('.pbvc-group-toggle').forEach(function (btn) {
+      if (btn.dataset.pbvcBound) return;
+      btn.dataset.pbvcBound = '1';
+      btn.addEventListener('click', function () {
+        var targetId = btn.getAttribute('data-grp-target');
+        var list = targetId ? document.getElementById(targetId) : null;
+        if (!list) return;
+        var expanded = btn.getAttribute('aria-expanded') !== 'false';
+        btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        list.classList.toggle('hidden', expanded);
+      });
+    });
+  }
+
+  function syncAccountStatusUI() {
+    var authTxt = (document.getElementById('lbl-auth-btn')?.textContent || 'Iniciar Sesión').trim();
+    var proTxt = (document.getElementById('lbl-pro-badge')?.textContent || 'PRO').trim();
+    var modeTxt = (document.getElementById('btn-mode-badge')?.textContent || 'Modo: Inversión').trim();
+    var isLight = document.body.classList.contains('theme-light') || document.body.classList.contains('light-mode');
+
+    var fu = document.getElementById('pbvc-v2-foot-user');
+    var ft = document.getElementById('pbvc-v2-foot-tier');
+    var au = document.getElementById('pbvc-v2-acct-user');
+    var at = document.getElementById('pbvc-v2-acct-tier');
+    var am = document.getElementById('pbvc-v2-acct-mode');
+    var ap = document.getElementById('pbvc-v2-acct-pro');
+    var aa = document.getElementById('pbvc-v2-acct-auth-lbl');
+    var ti = document.getElementById('pbvc-v2-theme-icon');
+
+    if (fu) fu.textContent = authTxt;
+    if (au) au.textContent = authTxt;
+    if (ft) ft.textContent = proTxt.length > 14 ? proTxt.slice(0, 14) : proTxt;
+    if (at) at.textContent = proTxt.length > 14 ? proTxt.slice(0, 14) : proTxt;
+    if (am) am.textContent = modeTxt;
+    if (ap) ap.textContent = proTxt + ' / Referidos';
+    if (aa) aa.textContent = /iniciar/i.test(authTxt) ? 'Iniciar Sesión / Crear Cuenta' : 'Mi Cuenta (' + authTxt + ')';
+    if (ti) ti.textContent = isLight ? '☀️' : '🌙';
+  }
+
+  function bindTopbarControls() {
+    var searchBtn = document.getElementById('pbvc-v2-search-btn');
+    var themeBtn = document.getElementById('pbvc-v2-theme-btn');
+    var privBtn = document.getElementById('pbvc-v2-privacy-btn');
+    var acctBtn = document.getElementById('pbvc-v2-acct-btn');
+    var acctMenu = document.getElementById('pbvc-v2-acct-menu');
+
+    if (searchBtn && !searchBtn.dataset.pbvcBound) {
+      searchBtn.dataset.pbvcBound = '1';
+      searchBtn.addEventListener('click', function () {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+      });
+    }
+    if (themeBtn && !themeBtn.dataset.pbvcBound) {
+      themeBtn.dataset.pbvcBound = '1';
+      themeBtn.addEventListener('click', function () {
+        document.getElementById('btn-theme-toggle')?.click();
+        setTimeout(syncAccountStatusUI, 60);
+      });
+    }
+    if (privBtn && !privBtn.dataset.pbvcBound) {
+      privBtn.dataset.pbvcBound = '1';
+      privBtn.addEventListener('click', function () {
+        var realPriv = document.querySelector('#pbvc-privacy-btn, [data-privacy-toggle]');
+        if (realPriv && realPriv !== privBtn) {
+          realPriv.click();
+        } else {
+          document.body.classList.toggle('privacy-on');
+        }
+      });
+    }
+    if (acctBtn && acctMenu && !acctBtn.dataset.pbvcBound) {
+      acctBtn.dataset.pbvcBound = '1';
+      acctBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        syncAccountStatusUI();
+        var open = acctMenu.classList.toggle('hidden');
+        acctBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      });
+      acctMenu.querySelectorAll('[data-delegate-click]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var targetId = el.getAttribute('data-delegate-click');
+          acctMenu.classList.add('hidden');
+          acctBtn.setAttribute('aria-expanded', 'false');
+          var target = targetId ? document.getElementById(targetId) : null;
+          if (target) target.click();
+        });
+      });
+      document.addEventListener('click', function (ev) {
+        if (!acctMenu.classList.contains('hidden') && !acctMenu.contains(ev.target) && !acctBtn.contains(ev.target)) {
+          acctMenu.classList.add('hidden');
+          acctBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    // Sincroniza usuario/plan/tema en tiempo real cuando carga Supabase
+    syncAccountStatusUI();
+    ['lbl-auth-btn', 'lbl-pro-badge', 'btn-mode-badge'].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node && window.MutationObserver) {
+        new MutationObserver(syncAccountStatusUI).observe(node, { childList: true, characterData: true, subtree: true });
+      }
+    });
+    if (window.MutationObserver) {
+      new MutationObserver(syncAccountStatusUI).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+    setTimeout(syncAccountStatusUI, 1200);
+    setTimeout(syncAccountStatusUI, 3500);
   }
 
   function bindCeibaCloseGuard() {
-    // Asegura que el cajón de Ceiba arranque cerrado
     function forceClose() {
       var d = document.getElementById('pbvc-ceiba-drawer');
       if (d) d.classList.remove('is-open');
@@ -6875,8 +7327,9 @@ if (!sbUser && !window._sbRecoveryToken) {
   }
 
   function boot() {
+    bindCollapsibleGroups();
+    bindTopbarControls();
     injectShortcutsBar();
-    injectTopIcons();
     injectNewsArchiveBar();
     bindCeibaCloseGuard();
     dedupeCeiba();
