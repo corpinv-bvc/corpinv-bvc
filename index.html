@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.7')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.7</button>
+            <button onclick="showToast('Novedades v2.9.8')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.8</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.7')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.8')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -5836,6 +5836,7 @@ window.runMonteCarlo = window.runStatSimulation;
         try { charts.contrast.destroy(); } catch (_) {}
         charts.contrast = null;
       }
+      try { var prevC = window.Chart && Chart.getChart ? Chart.getChart(cCanvas) : null; if (prevC) prevC.destroy(); } catch (_) {}
       var totInvUsd = Number((w.invUsdHist || 0).toFixed(2));
       if (!totInvUsd && w.costBs > 0 && fx > 0) totInvUsd = Number((w.costBs / fx).toFixed(2));
       var totValUsd = Number((w.usd || 0).toFixed(2));
@@ -5873,7 +5874,7 @@ window.runMonteCarlo = window.runStatSimulation;
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } },
+              legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } },
               tooltip: {
                 callbacks: {
                   label: function (ctx) {
@@ -5885,8 +5886,8 @@ window.runMonteCarlo = window.runStatSimulation;
               }
             },
             scales: {
-              x: { stacked: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-              y: { stacked: true, ticks: { color: tickColor, font: { size: 10 }, callback: function (v) { return '$' + v; } }, grid: { color: gridColor } }
+              x: { stacked: true, ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } },
+              y: { stacked: true, ticks: { color: tc, font: { size: 10 }, callback: function (v) { return '$' + v; } }, grid: { color: gc } }
             }
           }
         });
