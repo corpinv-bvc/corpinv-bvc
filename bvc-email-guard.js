@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-email-guard.js
-- Version: 2026-12-31 (v1.1.2)
+- Version: 2026-12-31 (v1.1.3)
 - Descripcion:
   1) Validacion previa de correos reales en el registro de PORTAFOLIO.BVC (typos, desechables, DNS MX).
   2) Reenvio de correo de confirmacion (window.resendSignupConfirmation).
@@ -384,6 +384,14 @@
         if (refMatch && refMatch[1]) {
           localStorage.setItem('sb-' + refMatch[1] + '-auth-token', JSON.stringify(data));
         }
+        // Sincroniza tambien la clave exacta que lee bvc-cloud-sync.js para cargar la cartera real de inmediato
+        try {
+          localStorage.setItem('corpinv_bvc_sb_session', JSON.stringify({
+            user: data.user || { email: em },
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || ''
+          }));
+        } catch (_) {}
         overlay.remove();
         document.documentElement.style.overflow = '';
         window.location.reload();
@@ -400,6 +408,24 @@
     if (!isMaintenanceWindowActive()) return;
     var activeEmail = await resolveActiveUserEmail();
     if (isAdminEmail(activeEmail)) {
+      try {
+        if (!localStorage.getItem('corpinv_bvc_sb_session')) {
+          for (var si = 0; si < localStorage.length; si++) {
+            var sk = localStorage.key(si);
+            if (sk && /^sb-[a-z0-9-]+-auth-token$/i.test(sk)) {
+              var parsedTok = JSON.parse(localStorage.getItem(sk) || 'null');
+              if (parsedTok && parsedTok.access_token && parsedTok.user) {
+                localStorage.setItem('corpinv_bvc_sb_session', JSON.stringify({
+                  user: parsedTok.user,
+                  access_token: parsedTok.access_token,
+                  refresh_token: parsedTok.refresh_token || ''
+                }));
+                break;
+              }
+            }
+          }
+        }
+      } catch (_) {}
       var existingGate = document.getElementById('pbvc-maintenance-gate');
       if (existingGate) existingGate.remove();
       document.documentElement.style.overflow = '';
