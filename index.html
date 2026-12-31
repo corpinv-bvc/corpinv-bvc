@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.0</button>
+            <button onclick="showToast('Novedades v2.9.1')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.1</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.1')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2784,114 +2784,22 @@
     }
 
     function toggleStockFav(tk) {
-      const s = BVC_MARKET_FULL.find(x => x.tk === tk);
-      if (s) s.fav = !s.fav;
+      var favs = [];
+      try { favs = JSON.parse(localStorage.getItem('pbvc_fav_tickers_v2') || '["MVZ.B","BNC"]'); } catch (_) { favs = ['MVZ.B','BNC']; }
+      if (!Array.isArray(favs)) favs = [];
+      var idx = favs.indexOf(tk);
+      if (idx !== -1) favs.splice(idx, 1);
+      else favs.push(tk);
+      try { localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(favs)); } catch (_) {}
       const cnt = document.getElementById('mkt-fav-count');
-      if (cnt) cnt.textContent = BVC_MARKET_FULL.filter(x => x.fav).length;
+      if (cnt) cnt.textContent = favs.length;
       renderMarketTable();
     }
 
     function renderMarketTable() {
-      if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
-      const q = (document.getElementById('market-search')?.value || '').trim().toUpperCase();
-      let items = BVC_MARKET_FULL.filter(s => !q || s.tk.includes(q) || s.name.toUpperCase().includes(q));
-      if (mktOnlyFavs) items = items.filter(s => s.fav);
-      if (mktFilter === 'traded') items = items.filter(s => s.titles > 0);
-      else if (mktFilter === 'sano') items = items.filter(s => s.spreadLbl === 'Sano');
-      else if (mktFilter === 'below_sma') items = items.filter(s => s.px < s.sma20);
-      else if (mktFilter === 'drops') items = items.filter(s => s.chg < 0);
-      else if (mktFilter === 'vol') items = [...items].sort((a,b) => b.volNum - a.volNum);
-
-      const cntLbl = document.getElementById('mkt-count-lbl');
-      if (cntLbl) cntLbl.textContent = items.length + ' títulos';
-
-      const grid = document.getElementById('market-cards-grid');
-      if (grid) {
-        grid.innerHTML = items.map(s => {
-          const smaPct = (((s.px - s.sma20) / s.sma20) * 100).toFixed(1);
-          const chgCls = s.chg > 0 ? 'text-emerald-400' : s.chg < 0 ? 'text-rose-400' : 'muted';
-          return `
-          <div class="card-2 rounded-xl p-3 space-y-2 hover:border-amber-500/50 transition">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex items-start gap-1.5">
-                <button onclick="toggleStockFav('${s.tk}')" class="text-sm leading-none ${s.fav ? 'text-amber-400' : 'muted hover:text-amber-400'}" title="Favorito">${s.fav ? '★' : '☆'}</button>
-                <div class="min-w-0"><div class="font-black text-sm leading-tight">${s.tk}</div><div class="text-[10px] muted truncate">${s.name}</div></div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-[9px] muted uppercase">Precio</div>
-                <div class="font-black">Bs. ${s.px.toLocaleString('es-VE',{minimumFractionDigits:2})}</div>
-                <div class="text-[10px] font-bold ${chgCls}">${s.chg>0?'+':''}${s.chg.toFixed(2)}% · $${s.usd.toFixed(2)} Par.</div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-[10px] border-t pt-1.5" style="border-color: var(--border);">
-              <div>
-                <div class="muted">Bid (Compra) / Ask (Venta)</div>
-                <div class="font-bold"><span class="text-emerald-400">Bs. ${s.bid.toLocaleString('es-VE',{minimumFractionDigits:2})}</span> / <span class="text-rose-400">Bs. ${s.ask.toLocaleString('es-VE',{minimumFractionDigits:2})}</span></div>
-                <div class="muted text-[9.5px]">Vol. Bid: ${s.bidVol} · Ask: ${s.askVol}</div>
-              </div>
-              <div class="text-right">
-                <div class="muted">SMA20 · Spread</div>
-                <div class="font-bold text-sky-400">Bs. ${s.sma20.toLocaleString('es-VE',{minimumFractionDigits:2})} <span class="text-[9.5px]">(${smaPct>0?'+':''}${smaPct}%)</span></div>
-                <div class="mt-0.5">${spreadBadgeHtml(s.spreadLbl, s.spreadPct)}</div>
-              </div>
-            </div>
-            <div class="flex items-center justify-between border-t pt-1.5 text-[10px]" style="border-color: var(--border);">
-              <span class="muted">Títulos: <strong class="text-slate-200">${s.titles.toLocaleString('es-VE')}</strong></span>
-              <div class="flex items-center gap-2">
-                <span class="muted">Monto: <strong class="text-amber-400">Bs. ${s.vol}</strong></span>
-                <button onclick="sharedOpenStock('${s.tk}', this)" class="rounded px-1.5 py-0.5 font-extrabold text-[9.5px]" style="background: rgba(212,167,67,0.2); color: var(--gold);">PRO →</button>
-              </div>
-            </div>
-          </div>`;
-        }).join('');
+      if (typeof window.renderFullMarketCards === 'function') {
+        window.renderFullMarketCards();
       }
-
-      const tbody = document.getElementById('market-table-body');
-      if (tbody) {
-        tbody.innerHTML = items.map(s => {
-          const chgCls = s.chg > 0 ? 'text-emerald-400' : s.chg < 0 ? 'text-rose-400' : 'muted';
-          return `
-          <tr class="hover:bg-slate-800/30 transition">
-            <td class="px-2.5 py-2">
-              <div class="flex items-center gap-1.5">
-                <button onclick="toggleStockFav('${s.tk}')" class="${s.fav ? 'text-amber-400' : 'muted hover:text-amber-400'}">${s.fav ? '★' : '☆'}</button>
-                <div><div class="font-black">${s.tk}</div><div class="text-[9.5px] muted">${s.name}</div></div>
-              </div>
-            </td>
-            <td class="px-2.5 py-2 text-right font-bold">Bs. ${s.px.toLocaleString('es-VE',{minimumFractionDigits:2})}</td>
-            <td class="px-2.5 py-2 text-right font-bold text-emerald-400">Bs. ${s.bid.toLocaleString('es-VE',{minimumFractionDigits:2})}</td>
-            <td class="px-2.5 py-2 text-right font-bold text-rose-400">Bs. ${s.ask.toLocaleString('es-VE',{minimumFractionDigits:2})}</td>
-            <td class="px-2.5 py-2 text-center">${spreadBadgeHtml(s.spreadLbl, '')}</td>
-            <td class="px-2.5 py-2 text-right font-bold ${chgCls}">${s.chg>0?'+':''}${s.chg.toFixed(2)}%</td>
-            <td class="px-2.5 py-2 text-right font-bold text-sky-400">Bs. ${s.sma20.toLocaleString('es-VE',{minimumFractionDigits:2})}</td>
-            <td class="px-2.5 py-2 text-right font-bold">${s.titles.toLocaleString('es-VE')}</td>
-            <td class="px-2.5 py-2 text-right font-bold text-amber-400">Bs. ${s.vol}</td>
-            <td class="px-2.5 py-2 text-right"><button onclick="sharedOpenStock('${s.tk}', this)" class="rounded px-2 py-0.5 font-extrabold text-[10px]" style="background: rgba(212,167,67,0.2); color: var(--gold);">Ver</button></td>
-          </tr>`;
-        }).join('');
-      }
-    }
-
-    // ==================== MODO APP VS ANTES DE INICIAR SESIÓN ====================
-    function setAppMode(mode) {
-      const pub = document.getElementById('public-landing-shell');
-      const app = document.getElementById('app-logged-shell');
-      const bApp = document.getElementById('btn-mode-app');
-      const bPub = document.getElementById('btn-mode-public');
-      if (mode === 'public') {
-        pub.classList.remove('hidden');
-        app.classList.add('hidden');
-        bPub.style.background = 'var(--gold)'; bPub.style.color = '#0E1F38'; bPub.style.borderColor = 'transparent';
-        bApp.style.background = 'transparent'; bApp.style.color = '#E2E8F0'; bApp.style.border = '1px solid #475569';
-        renderPublicMarket();
-      } else {
-        pub.classList.add('hidden');
-        app.classList.remove('hidden');
-        bApp.style.background = 'var(--gold)'; bApp.style.color = '#0E1F38'; bApp.style.border = 'none';
-        bPub.style.background = 'transparent'; bPub.style.color = '#E2E8F0'; bPub.style.borderColor = '#475569';
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (window.lucide) lucide.createIcons();
     }
 
     function openAuthPreviewModal(mode) {
@@ -3860,57 +3768,73 @@
   var CAL_STORE_KEY = 'pbvc_beta_cal_events_v2';
   var BE_ALERTS_KEY = 'pbvc_beta_be_alerts_v2';
 
+  var PBVC_SECTOR_FALLBACK = {
+    'BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVC':'Banca y Finanzas','BVL':'Banca y Finanzas',
+    'MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas','ABC.A':'Banca y Finanzas',
+    'BVCC':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores',
+    'IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores','ICP.B':'Mercado de Valores',
+    'PIV.A':'Mercado de Valores','PIV.B':'Mercado de Valores','MTC.B':'Mercado de Valores',
+    'PCP.B':'Mercado de Valores','GMC.B':'Mercado de Valores',
+    'RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas',
+    'PTN':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','ALZ.B':'Alimentos y Bebidas',
+    'RFM':'Alimentos y Bebidas','ARC.A':'Alimentos y Bebidas','ARC.B':'Alimentos y Bebidas',
+    'MPA':'Industria y Manufactura','DOM':'Industria y Manufactura','ENV':'Industria y Manufactura',
+    'FNC':'Industria y Manufactura','GZL':'Industria y Manufactura','SVS':'Industria y Manufactura',
+    'CRM.A':'Industria y Manufactura','CGQ':'Industria y Manufactura','CCR':'Industria y Manufactura',
+    'TPG':'Industria y Manufactura','CCP.B':'Industria y Manufactura','CIE':'Industria y Manufactura',
+    'PER':'Industria y Manufactura','VNA.B':'Industria y Manufactura','VMV.B':'Industria y Manufactura',
+    'IVC.A':'Inmobiliario','IVC.B':'Inmobiliario','FNV':'Inmobiliario',
+    'TDV.D':'Telecomunicaciones y Servicios'
+  };
+
+  function pbvcResolveSector(tk, hint) {
+    if (typeof TICKER_SECTORS !== 'undefined' && TICKER_SECTORS && TICKER_SECTORS[tk]) {
+      return TICKER_SECTORS[tk];
+    }
+    if (PBVC_SECTOR_FALLBACK[tk]) return PBVC_SECTOR_FALLBACK[tk];
+    var h = String(hint || '').trim();
+    if (h && h.toUpperCase() !== 'BVC' && h.toUpperCase() !== 'OTROS') return h;
+    return 'Otros / Servicios';
+  }
+
   function loadCatalog45() {
     var map = {};
-    var raw = [];
-    if (Array.isArray(window.BVC_CATALOG)) raw = raw.concat(window.BVC_CATALOG);
-    if (Array.isArray(window.BVC_CATALOG_EXT)) raw = raw.concat(window.BVC_CATALOG_EXT);
-    if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
-      Object.keys(KNOWN_NAMES).forEach(function (k) {
-        var sec = (typeof KNOWN_SECTORS !== 'undefined' && KNOWN_SECTORS && KNOWN_SECTORS[k]) ? KNOWN_SECTORS[k] : 'BVC';
-        raw.push({ ticker: k, name: KNOWN_NAMES[k] || k, sector: sec, logo: '' });
-      });
+    var addItem = function (tkRaw, nameRaw, sectorHint, logoRaw) {
+      var tk = String(tkRaw || '').toUpperCase().trim();
+      if (!tk) return;
+      var prev = map[tk] || {};
+      var bestName = (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && KNOWN_NAMES[tk]) || nameRaw || prev.name || tk;
+      var bestSec = pbvcResolveSector(tk, sectorHint || prev.sector);
+      var bestLogo = logoRaw || prev.logo || '';
+      map[tk] = { tk: tk, name: bestName, sector: bestSec, logo: bestLogo };
+    };
+
+    if (Array.isArray(window.BVC_CATALOG)) {
+      window.BVC_CATALOG.forEach(function (it) { if (it) addItem(it.ticker || it.tk || it.symbol, it.name || it.nombre, it.sector, it.logo || it.logoUrl || it.img); });
     }
-    if (window.PBVC_LIVE_BY_TK && typeof window.PBVC_LIVE_BY_TK === 'object') {
-      Object.keys(window.PBVC_LIVE_BY_TK).forEach(function (k) {
-        var r = window.PBVC_LIVE_BY_TK[k] || {};
-        raw.push({ ticker: k, name: r.name || (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[k]) || k, sector: r.sector || 'BVC', logo: '' });
-      });
+    if (Array.isArray(window.BVC_CATALOG_EXT)) {
+      window.BVC_CATALOG_EXT.forEach(function (it) { if (it) addItem(it.ticker || it.tk || it.symbol, it.name || it.nombre, it.sector, it.logo || it.logoUrl || it.img); });
     }
     if (window.BVC_COMPANIES && typeof window.BVC_COMPANIES === 'object') {
       Object.keys(window.BVC_COMPANIES).forEach(function (k) {
         var o = window.BVC_COMPANIES[k] || {};
-        raw.push({ ticker: k, name: o.name || k, sector: o.sector || 'BVC', logo: o.logo || '' });
+        addItem(k, o.name, o.sector, o.logo);
       });
     }
-    raw.forEach(function (it) {
-      if (!it) return;
-      var tk = String(it.ticker || it.tk || it.symbol || '').toUpperCase().trim();
-      if (!tk) return;
-      map[tk] = {
-        tk: tk,
-        name: it.name || it.nombre || tk,
-        sector: it.sector || 'Otros / Servicios',
-        logo: it.logo || it.logoUrl || it.img || ''
-      };
+    if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
+      Object.keys(KNOWN_NAMES).forEach(function (k) { addItem(k, KNOWN_NAMES[k], '', ''); });
+    }
+    if (window.PBVC_LIVE_BY_TK && typeof window.PBVC_LIVE_BY_TK === 'object') {
+      Object.keys(window.PBVC_LIVE_BY_TK).forEach(function (k) {
+        var r = window.PBVC_LIVE_BY_TK[k] || {};
+        addItem(k, r.name || '', r.sector || '', '');
+      });
+    }
+    // Garantiza al menos las emisoras base si algún script externo aún no cargó
+    Object.keys(PBVC_SECTOR_FALLBACK).forEach(function (tk) {
+      if (!map[tk]) addItem(tk, tk, PBVC_SECTOR_FALLBACK[tk], '');
     });
-    // Garantiza al menos las emisoras base si BVC_CATALOG no cargó en modo local sin servidor
-    var fallback = [
-      ['BPV','Banco Provincial','Banca'],['BNC','Banco Nacional de Crédito','Banca'],['BVCC','Bolsa de Valores de Caracas','Mercado y Finanzas'],
-      ['MVZ.A','Mercantil Servicios Fin. A','Banca'],['MVZ.B','Mercantil Servicios Fin. B','Banca'],['BVC','Banco de Venezuela','Banca'],
-      ['RST','Ron Santa Teresa','Consumo'],['RST.B','Ron Santa Teresa Clase B','Consumo'],['MPA','Manpa','Industria'],
-      ['TDV.D','CANTV Clase D','Telecomunicaciones'],['DOM','Domínguez y Cía','Industria'],['GZL','Grupo Zuliano','Industria'],
-      ['IVC.A','Invaca Clase A','Inmobiliario'],['IVC.B','Invaca Clase B','Inmobiliario'],['SVS','Sivensa','Industria'],
-      ['ENV','Envases Venezolanos','Industria'],['ABC.A','Banco del Caribe A','Banca'],['CGQ','Corporación Grupo Químico','Industria'],
-      ['CRM.A','Corimon','Industria'],['FNC','Fábrica Nacional de Cementos','Industria'],['ICP.B','Inmuebles Valores y Capitales','Inmobiliario'],
-      ['PGR','Proagro','Consumo'],['PTN','Protinal','Consumo'],['TPG','Telares de Palo Grande','Industria'],['EFE','Productos EFE','Consumo'],
-      ['CCR','Cerámica Carabobo','Industria'],['MTC.B','Montesco Clase B','Inmobiliario'],['FNV','Fondo de Valores Inmobiliarios','Inmobiliario'],
-      ['IMP.B','Impulsa Clase B','Mercado y Finanzas'],['ALZ.B','Alimentos Zulia B','Consumo'],['PIV.B','PIVCA Clase B','Industria']
-    ];
-    fallback.forEach(function (f) {
-      if (!map[f[0]]) map[f[0]] = { tk: f[0], name: f[1], sector: f[2], logo: '' };
-    });
-    ALL_ISSUERS = Object.values(map).sort(function (a, b) { return a.tk.localeCompare(b.tk); });
+    ALL_ISSUERS = window.PBVC_ALL_ISSUERS = Object.values(map).sort(function (a, b) { return a.tk.localeCompare(b.tk); });
   }
 
   function issuerBadgeHtml(tk, logo) {
@@ -4461,36 +4385,58 @@
     }
 
     var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
-    box.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
-    box.innerHTML = Object.keys(groups).sort().map(function (sec) {
+    box.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3';
+    box.innerHTML = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; }).map(function (sec) {
       var sortedSec = groups[sec].sort(function (a, b) {
         if ((b.px > 0) !== (a.px > 0)) return (b.px > 0) ? 1 : -1;
-        return b.chg - a.chg;
+        return Math.abs(b.chg) - Math.abs(a.chg);
       });
+      // Escala proporcional visual basada en la magnitud porcentual (|chg|) + volumen operado
       var cells = sortedSec.map(function (c) {
-        var bg = c.px <= 0 ? 'bg-slate-800/80 text-slate-300' : (c.chg > 0.05 ? (c.chg > 5 ? 'bg-emerald-600 text-white' : 'bg-emerald-500/85 text-white') : (c.chg < -0.05 ? (c.chg < -5 ? 'bg-rose-600 text-white' : 'bg-rose-500/85 text-white') : 'bg-slate-700/80 text-slate-100'));
+        var liveRow = liveMap[c.tk] || LIVE_BY_TK[c.tk] || {};
+        var volBs = Number(liveRow.volume_bs || 0);
+        var absChg = Math.abs(c.chg || 0);
+        // Peso suavizado (logarítmico para que un extremo de +2000% no aplaste el resto)
+        var pctScore = Math.min(3.5, Math.log1p(absChg) / Math.log(10));
+        var volScore = volBs > 0 ? Math.min(1.5, Math.log10(1 + volBs) / 6) : 0;
+        var weight = c.px > 0 ? Math.max(1, Number((1 + pctScore * 1.4 + volScore).toFixed(2))) : 0.85;
+        var basisPx = Math.round(72 + Math.min(130, (weight - 1) * 34));
+        var minH = Math.round(54 + Math.min(54, (weight - 1) * 14));
+        var tkSize = weight >= 3.2 ? 'text-sm' : weight >= 2.1 ? 'text-xs' : 'text-[11px]';
+
+        var bg = c.px <= 0 ? 'bg-slate-800/80 text-slate-300' : (c.chg > 0.05 ? (c.chg > 10 ? 'bg-emerald-600 text-white' : 'bg-emerald-500/85 text-white') : (c.chg < -0.05 ? (c.chg < -10 ? 'bg-rose-600 text-white' : 'bg-rose-500/85 text-white') : 'bg-slate-700/80 text-slate-100'));
         var chgStr = c.px > 0 ? ((c.chg >= 0 ? '+' : '') + c.chg.toFixed(2) + '%') : 'Sin cierre';
         var pxTxt = c.px > 0
           ? (ccy === 'USD' && usdPar > 1 ? ('$' + (c.px / usdPar).toFixed(2)) : ('Bs. ' + c.px.toLocaleString('es-VE', { maximumFractionDigits: 2 })))
           : '—';
-        return '<button type="button" onclick="openStockAnalysis(\'' + c.tk + '\')" title="' + c.name + '" class="rounded-lg p-2 text-left transition hover:scale-[1.02] ' + bg + '">' +
-          '<div class="font-black text-xs truncate">' + c.tk + '</div>' +
-          '<div class="text-[10px] font-bold opacity-95">' + chgStr + '</div>' +
-          '<div class="text-[9.5px] opacity-85 truncate">' + pxTxt + '</div>' +
+        return '<button type="button" onclick="openStockAnalysis(\'' + c.tk + '\')" title="' + c.name + ' · ' + chgStr + '" style="flex:' + weight + ' 1 ' + basisPx + 'px; min-height:' + minH + 'px;" class="rounded-lg p-2 text-left flex flex-col justify-between transition hover:scale-[1.02] ' + bg + '">' +
+          '<div class="font-black ' + tkSize + ' truncate">' + c.tk + '</div>' +
+          '<div><div class="text-[10.5px] font-extrabold opacity-95">' + chgStr + '</div>' +
+          '<div class="text-[9.5px] opacity-85 truncate">' + pxTxt + '</div></div>' +
         '</button>';
       }).join('');
-      return '<div class="card-2 rounded-xl p-3 space-y-2"><div class="flex items-center justify-between"><div class="text-[10px] font-extrabold uppercase tracking-wider muted">' + sec + '</div><span class="text-[9.5px] muted font-bold">' + sortedSec.length + '</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">' + cells + '</div></div>';
+      return '<div class="card-2 rounded-xl p-3 space-y-2"><div class="flex items-center justify-between"><div class="text-[10px] font-extrabold uppercase tracking-wider muted">' + sec + '</div><span class="text-[9.5px] muted font-bold">' + sortedSec.length + ' emisoras</span></div><div class="flex flex-wrap gap-1.5 items-stretch">' + cells + '</div></div>';
     }).join('');
   };
 
   window.renderFullMarketCards = function renderFullMarketCards() {
     var grid = document.getElementById('market-cards-grid');
-    if (!grid) return;
+    var tbody = document.getElementById('market-tbody');
+    if (!grid && !tbody) return;
     loadCatalog45();
     var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
     var q = (document.getElementById('market-search')?.value || '').trim().toUpperCase();
     var filterMode = (typeof mktFilter !== 'undefined') ? mktFilter : 'all';
     var onlyFavs = (typeof mktOnlyFavs !== 'undefined') ? mktOnlyFavs : false;
+    var favList = [];
+    try { favList = JSON.parse(localStorage.getItem('pbvc_fav_tickers_v2') || '["MVZ.B","BNC"]'); } catch (_) { favList = ['MVZ.B','BNC']; }
+    if (!Array.isArray(favList)) favList = [];
+    var favSet = {};
+    favList.forEach(function (tk) { favSet[tk] = true; });
+    var favCntEl = document.getElementById('mkt-fav-count');
+    if (favCntEl) favCntEl.textContent = favList.length;
+
+    var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
 
     var items = ALL_ISSUERS.map(function (it) {
       var live = liveMap[it.tk] || LIVE_BY_TK[it.tk] || {};
@@ -4500,27 +4446,29 @@
       var ask = Number(live.ask_price || 0);
       var sma = Number(live.sma20 || 0);
       var vol = Number(live.volume_bs || 0);
+      var shares = Number(live.volume_shares || 0);
       var spreadPct = (bid > 0 && ask > 0 && ask >= bid) ? (((ask - bid) / bid) * 100) : null;
-      return { tk: it.tk, name: it.name, sector: it.sector, logo: it.logo, px: px, chg: chg, bid: bid, ask: ask, sma: sma, vol: vol, spreadPct: spreadPct };
+      var spreadLbl = spreadPct === null ? '—' : (spreadPct <= 3.5 ? 'Sano' : spreadPct <= 7 ? 'Moderado' : 'Caro');
+      return {
+        tk: it.tk, name: it.name, sector: it.sector, logo: it.logo,
+        px: px, usd: (px > 0 && usdPar > 1) ? (px / usdPar) : 0,
+        chg: chg, bid: bid, ask: ask, sma: sma, vol: vol, shares: shares,
+        spreadPct: spreadPct, spreadLbl: spreadLbl, fav: !!favSet[it.tk]
+      };
     });
 
     if (q) {
       items = items.filter(function (x) {
-        return x.tk.indexOf(q) !== -1 || String(x.name || '').toUpperCase().indexOf(q) !== -1;
+        return x.tk.indexOf(q) !== -1 || String(x.name || '').toUpperCase().indexOf(q) !== -1 || String(x.sector || '').toUpperCase().indexOf(q) !== -1;
       });
     }
-    if (onlyFavs && typeof BVC_MARKET_FULL !== 'undefined') {
-      var favSet = {};
-      BVC_MARKET_FULL.forEach(function (x) { if (x.fav) favSet[x.tk] = true; });
-      items = items.filter(function (x) { return !!favSet[x.tk]; });
-    }
-    if (filterMode === 'traded') items = items.filter(function (x) { return x.vol > 0 || x.px > 0; });
-    else if (filterMode === 'sano') items = items.filter(function (x) { return x.spreadPct !== null && x.spreadPct <= 3.5; });
+    if (onlyFavs) items = items.filter(function (x) { return x.fav; });
+    if (filterMode === 'traded') items = items.filter(function (x) { return x.vol > 0 || x.shares > 0; });
+    else if (filterMode === 'sano') items = items.filter(function (x) { return x.spreadLbl === 'Sano'; });
     else if (filterMode === 'below_sma') items = items.filter(function (x) { return x.px > 0 && x.sma > 0 && x.px < x.sma; });
     else if (filterMode === 'drops') items = items.filter(function (x) { return x.chg < 0; });
     else if (filterMode === 'vol') items.sort(function (a, b) { return b.vol - a.vol; });
     else {
-      // Orden por defecto: primero las que tienen precio de cierre (mayor volumen arriba), luego alfabético
       items.sort(function (a, b) {
         if ((b.px > 0) !== (a.px > 0)) return (b.px > 0) ? 1 : -1;
         if (b.vol !== a.vol) return b.vol - a.vol;
@@ -4531,26 +4479,52 @@
     var cntLbl = document.getElementById('mkt-count-lbl');
     if (cntLbl) cntLbl.textContent = items.length + (items.length === 1 ? ' título' : ' títulos');
 
-    grid.innerHTML = items.map(function (it) {
-      var chgCls = it.chg > 0 ? 'text-emerald-400' : it.chg < 0 ? 'text-rose-400' : 'muted';
-      return '<div class="card-2 rounded-xl p-3 space-y-2 border border-slate-700/60 hover:border-amber-400/60 transition">' +
-        '<div class="flex items-start justify-between gap-2">' +
-          '<div class="flex items-center gap-2 min-w-0">' +
-            issuerBadgeHtml(it.tk, it.logo) +
-            '<div class="min-w-0"><div class="font-black text-xs truncate">' + it.tk + '</div><div class="text-[10px] muted truncate">' + it.name + '</div></div>' +
+    if (grid) {
+      grid.innerHTML = items.map(function (it) {
+        var chgCls = it.chg > 0 ? 'text-emerald-400' : it.chg < 0 ? 'text-rose-400' : 'muted';
+        return '<div class="card-2 rounded-xl p-3 space-y-2 border border-slate-700/60 hover:border-amber-400/60 transition">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<button type="button" onclick="toggleStockFav(\'' + it.tk + '\')" class="text-sm leading-none ' + (it.fav ? 'text-amber-400' : 'muted hover:text-amber-400') + '" title="Favorito">' + (it.fav ? '★' : '☆') + '</button>' +
+              issuerBadgeHtml(it.tk, it.logo) +
+              '<div class="min-w-0"><div class="font-black text-xs truncate">' + it.tk + '</div><div class="text-[10px] muted truncate">' + it.name + '</div></div>' +
+            '</div>' +
+            '<div class="text-right shrink-0"><div class="font-black text-xs">' + (it.px > 0 ? 'Bs. ' + it.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</div><div class="text-[10px] font-bold ' + chgCls + '">' + (it.chg >= 0 ? '+' : '') + it.chg.toFixed(2) + '%' + (it.usd > 0 ? ' · $' + it.usd.toFixed(2) : '') + '</div></div>' +
           '</div>' +
-          '<div class="text-right shrink-0"><div class="font-black text-xs">' + (it.px > 0 ? 'Bs. ' + it.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</div><div class="text-[10px] font-bold ' + chgCls + '">' + (it.chg >= 0 ? '+' : '') + it.chg.toFixed(2) + '%</div></div>' +
-        '</div>' +
-        '<div class="flex items-center justify-between text-[10px] muted pt-1 border-t" style="border-color: var(--border);">' +
-          '<span>Bid/Ask: ' + (it.bid > 0 ? it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + ' / ' + (it.ask > 0 ? it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
-          '<span>SMA20: ' + (it.sma > 0 ? it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
-        '</div>' +
-        '<div class="flex items-center justify-between text-[10px]">' +
-          '<span class="muted">Monto: Bs. ' + Math.round(it.vol).toLocaleString('es-VE') + '</span>' +
-          '<button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">PRO →</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
+          '<div class="flex items-center justify-between text-[10px] muted pt-1 border-t" style="border-color: var(--border);">' +
+            '<span>Bid/Ask: ' + (it.bid > 0 ? it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + ' / ' + (it.ask > 0 ? it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
+            '<span>SMA20: ' + (it.sma > 0 ? it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
+          '</div>' +
+          '<div class="flex items-center justify-between text-[10px]">' +
+            '<span class="muted">Monto: Bs. ' + Math.round(it.vol).toLocaleString('es-VE') + '</span>' +
+            '<button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">PRO →</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    if (tbody) {
+      tbody.innerHTML = items.map(function (it) {
+        var chgCls = it.chg > 0 ? 'text-emerald-400' : it.chg < 0 ? 'text-rose-400' : 'muted';
+        var spCls = it.spreadLbl === 'Sano' ? 'bg-emerald-500/20 text-emerald-400' : it.spreadLbl === 'Moderado' ? 'bg-amber-500/20 text-amber-400' : it.spreadLbl === 'Caro' ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-700/50 muted';
+        return '<tr class="border-t hover:bg-slate-800/30 transition" style="border-color: var(--border);">' +
+          '<td class="px-2.5 py-2"><div class="flex items-center gap-2">' +
+            '<button type="button" onclick="toggleStockFav(\'' + it.tk + '\')" class="text-sm leading-none ' + (it.fav ? 'text-amber-400' : 'muted hover:text-amber-400') + '">' + (it.fav ? '★' : '☆') + '</button>' +
+            issuerBadgeHtml(it.tk, it.logo) +
+            '<div><div class="font-black">' + it.tk + '</div><div class="text-[10px] muted">' + it.name + '</div></div>' +
+          '</div></td>' +
+          '<td class="px-2.5 py-2 text-right font-black">' + (it.px > 0 ? 'Bs. ' + it.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</td>' +
+          '<td class="px-2.5 py-2 text-right text-emerald-400 font-bold">' + (it.bid > 0 ? 'Bs. ' + it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</td>' +
+          '<td class="px-2.5 py-2 text-right text-rose-400 font-bold">' + (it.ask > 0 ? 'Bs. ' + it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</td>' +
+          '<td class="px-2.5 py-2 text-center"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ' + spCls + '">' + it.spreadLbl + '</span></td>' +
+          '<td class="px-2.5 py-2 text-right font-bold ' + chgCls + '">' + (it.chg >= 0 ? '+' : '') + it.chg.toFixed(2) + '%</td>' +
+          '<td class="px-2.5 py-2 text-right text-sky-400 font-bold">' + (it.sma > 0 ? 'Bs. ' + it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</td>' +
+          '<td class="px-2.5 py-2 text-right font-bold">' + (it.shares > 0 ? Math.round(it.shares).toLocaleString('es-VE') : '—') + '</td>' +
+          '<td class="px-2.5 py-2 text-right font-black text-amber-400">' + (it.vol > 0 ? 'Bs. ' + it.vol.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Bs. 0,00') + '</td>' +
+          '<td class="px-2.5 py-2 text-center"><button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 text-[10px] font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">Ver</button></td>' +
+        '</tr>';
+      }).join('');
+    }
   };
   var renderFullMarketCards = window.renderFullMarketCards;
 
