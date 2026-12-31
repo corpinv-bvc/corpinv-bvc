@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.14')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.14</button>
+            <button onclick="showToast('Novedades v2.9.15')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.15</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.14')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.15')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -732,17 +732,17 @@
           <div class="card rounded-xl p-3">
             <div class="text-[10px] font-bold muted uppercase">Capital Invertido ($ Par.)</div>
             <div id="kpi-inv" class="sensitive text-xl font-black mt-0.5">$0.00</div>
-            <div class="sensitive text-[10.5px] muted">A BCV: $867,63 · Bs. 696.947,61</div>
+            <div id="kpi-inv-sub" class="sensitive text-[10.5px] muted">A BCV: $0.00 · Bs. 0,00</div>
           </div>
           <div class="card rounded-xl p-3">
             <div class="text-[10px] font-bold muted uppercase">Valor Actual ($ Par.)</div>
-            <div id="kpi-usd" class="sensitive text-xl font-black mt-0.5">$875,79</div>
-            <div id="kpi-bs" class="sensitive text-[10.5px] muted">A BCV: $1.015,00 · Bs. 964.250,00</div>
+            <div id="kpi-usd" class="sensitive text-xl font-black mt-0.5">$0.00</div>
+            <div id="kpi-bs" class="sensitive text-[10.5px] muted">A BCV: $0.00 · Bs. 0,00</div>
           </div>
           <div class="card rounded-xl p-3">
             <div class="text-[10px] font-bold muted uppercase">Ganancia / Pérdida ($ Par.)</div>
-            <div id="kpi-var" class="sensitive text-xl font-black mt-0.5 text-emerald-400">+$146,85</div>
-            <div class="sensitive text-[10.5px] font-bold text-emerald-400">+20,15% Par. · A BCV: +$147,37 (+16,99%)</div>
+            <div id="kpi-var" class="sensitive text-xl font-black mt-0.5 text-emerald-400">$0.00</div>
+            <div id="kpi-var-sub" class="sensitive text-[10.5px] font-bold text-emerald-400">0,00% Par. · A BCV: $0.00 (0,00%)</div>
           </div>
           <div class="card rounded-xl p-3">
             <div class="text-[10px] font-bold muted uppercase">Activos y Estrategia</div>
@@ -751,12 +751,10 @@
           </div>
         </div>
 
-        <!-- Lectura de Puntas / Liquidez en tu Cartera (de tu web actual) -->
-        <div class="card rounded-xl p-3 flex flex-wrap items-center gap-2 text-[11px]">
+        <!-- Lectura de Puntas / Liquidez en tu Cartera -->
+        <div id="pbvc-spread-bar" class="card rounded-xl p-3 flex flex-wrap items-center gap-2 text-[11px]">
           <span class="font-extrabold flex items-center gap-1.5 text-amber-400"><i data-lucide="droplets" class="w-3.5 h-3.5"></i> Lectura de Puntas / Liquidez en tu Cartera:</span>
-          <span class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-bold text-amber-300">RST.B: Spread 2,9% (Moderado) · Liquidez aceptable</span>
-          <span class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 font-bold text-rose-300">BPV: Spread 8,2% (Caro) · Lee antes de salir</span>
-          <span class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-300">BVCC: Spread 2,1% (Sano)</span>
+          <span id="pbvc-spread-pills" class="flex flex-wrap items-center gap-2"><span class="muted">Sin posiciones activas en esta cartera.</span></span>
         </div>
 
         <!-- Asesor Automático de Cartera + Capital Disponible + Termómetro de Rebalanceo -->
@@ -766,9 +764,9 @@
               <div class="text-xs font-extrabold flex flex-wrap items-center gap-1.5">
                 <i data-lucide="bot" class="w-4 h-4 text-emerald-400"></i>
                 Asesor Automático de Cartera · <span id="advisor-wallet" style="color: var(--gold);">PRINCIPAL</span>
-                <span class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-400">Cartera Desbalanceada</span>
+                <span id="pbvc-advisor-badge" class="rounded-full bg-slate-500/20 px-2 py-0.5 text-[10px] font-bold muted">Sin posiciones</span>
               </div>
-              <p class="text-[11.5px] muted">Tu cartera está desbalanceada (pesos personalizados). <strong>BVCC</strong> pesa <strong>27,5%</strong> (obj. 20,0%) y <strong>RST.B</strong> está rezagada en <strong>27,9%</strong> (obj. 40,0%). Te faltan <strong class="sensitive">283 títulos de RST.B</strong> para equilibrarla (<span class="sensitive">~Bs. 203.903,03 ≈ $185,32 Par.</span>, incl. 4,74% comisión).</p>
+              <p id="pbvc-advisor-body" class="text-[11.5px] muted">Añade tu primera operación en Inversión y Órdenes o desde Ceiba para activar el análisis automático de esta cartera.</p>
             </div>
             <div class="flex items-center gap-1.5 text-xs shrink-0">
               <span class="muted text-[11px] font-bold">Capital disponible ($):</span>
@@ -787,7 +785,7 @@
           <div class="card rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <div><h2 class="text-xs font-extrabold">Distribución por Acción</h2><p class="text-[10.5px] muted">Peso de cada empresa, títulos, SMA20 y rendimiento</p></div>
-              <div class="flex gap-1 text-[10px] font-bold"><button onclick="showToast('Editar pesos objetivo')" class="card-2 rounded-lg px-2 py-1">Pesos Obj.</button><span class="card-2 rounded-lg px-2 py-1">4 Activos</span></div>
+              <div class="flex gap-1 text-[10px] font-bold"><button onclick="showToast('Editar pesos objetivo')" class="card-2 rounded-lg px-2 py-1">Pesos Obj.</button><span id="dist-assets-badge" class="card-2 rounded-lg px-2 py-1">0 Activos</span></div>
             </div>
             <div id="dist-bars-list" class="space-y-2 text-xs">
               <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>BVCC <span class="muted font-normal">· <span class="sensitive">276 títulos · $240,84</span></span></span><span>27,5% <span class="text-rose-400">(-3,59%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 929,20 (+3,3% sobre SMA) · Sop. (-5%): Bs. 882,74</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-amber-400" style="width:27.5%"></div></div></div>
@@ -2026,6 +2024,29 @@
     </div>
   </div>
 
+  <!-- Modal de Entrada de Texto PORTAFOLIO.BVC -->
+  <div id="pbvc-prompt-modal" class="fixed inset-0 z-[9998] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="pbvc-prompt-title">
+    <div class="card w-full max-w-md rounded-2xl p-5 shadow-2xl border border-amber-500/30 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-500/15 border border-amber-500/35 text-amber-400">
+          <i data-lucide="folder-edit" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">PORTAFOLIO.BVC · Cartera</div>
+          <h3 id="pbvc-prompt-title" class="text-sm font-black mt-0.5">Nombre de la cartera</h3>
+          <p id="pbvc-prompt-msg" class="text-xs muted mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div>
+        <input id="pbvc-prompt-input" type="text" maxlength="32" class="input-field w-full rounded-xl px-3.5 py-2.5 text-sm font-bold uppercase tracking-wide" placeholder="Ej. LARGO PLAZO" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="pbvc-prompt-cancel" type="button" class="card-2 rounded-xl px-4 py-2 text-xs font-bold hover:border-amber-400/50 transition">Cancelar</button>
+        <button id="pbvc-prompt-ok" type="button" class="rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-extrabold text-slate-950 transition shadow-lg shadow-amber-400/20">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="toast-text"></span><button id="toast-undo" class="hidden underline ml-2 font-black" onclick="undoLast()">Deshacer</button></div>
 
   <script>
@@ -2175,8 +2196,54 @@
       const fxBcvNow = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('bcv') : fxLiveNow) || fxLiveNow;
       const kpiInvSub = document.getElementById('kpi-inv-sub');
       if (kpiInvSub) {
-        const invBcv = fxBcvNow > 0 ? (w.costBs / fxBcvNow) : 0;
+        const invBcv = fxBcvNow > 0 ? ((w.costBs || 0) / fxBcvNow) : 0;
         kpiInvSub.textContent = `A BCV: $${invBcv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Bs. ${(w.costBs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+      const distBadge = document.getElementById('dist-assets-badge');
+      if (distBadge) {
+        const pCnt = (w.positions || []).length;
+        distBadge.textContent = pCnt + (pCnt === 1 ? ' Activo' : ' Activos');
+      }
+      const spreadPills = document.getElementById('pbvc-spread-pills');
+      if (spreadPills) {
+        const posList = Array.isArray(w.positions) ? w.positions : [];
+        if (!posList.length) {
+          spreadPills.innerHTML = '<span class="muted">Sin posiciones activas en esta cartera para analizar liquidez.</span>';
+        } else {
+          spreadPills.innerHTML = posList.slice(0, 4).map(p => {
+            const live = (window.PBVC_LIVE_BY_TK && window.PBVC_LIVE_BY_TK[p.ticker]) || {};
+            const bid = Number(live.bid_price || 0), ask = Number(live.ask_price || 0);
+            const sp = (bid > 0 && ask > 0 && ask >= bid) ? (((ask - bid) / ask) * 100) : null;
+            if (sp === null) return `<span class="rounded-lg border border-slate-500/30 bg-slate-500/10 px-2.5 py-1 font-bold muted">${p.ticker}: Sin puntas vivas</span>`;
+            const cls = sp <= 3 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : (sp <= 6 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300');
+            const lbl = sp <= 3 ? 'Sano' : (sp <= 6 ? 'Moderado' : 'Caro · Lee antes de salir');
+            return `<span class="rounded-lg border ${cls} px-2.5 py-1 font-bold">${p.ticker}: Spread ${sp.toFixed(1).replace('.', ',')}% (${lbl})</span>`;
+          }).join('');
+        }
+      }
+      const advBadge = document.getElementById('pbvc-advisor-badge');
+      const advBody = document.getElementById('pbvc-advisor-body');
+      if (advBadge && advBody) {
+        const posList = Array.isArray(w.positions) ? w.positions : [];
+        if (!posList.length) {
+          advBadge.textContent = 'Cartera vacía';
+          advBadge.className = 'rounded-full bg-slate-500/20 px-2 py-0.5 text-[10px] font-bold muted';
+          advBody.textContent = 'Añade tu primera operación en Inversión y Órdenes o desde Ceiba para activar el análisis de rebalanceo de esta cartera.';
+        } else {
+          const totalU = posList.reduce((s, p) => s + Number(p.usd || 0), 0) || 1;
+          const sortedP = posList.slice().sort((a, b) => (b.usd || 0) - (a.usd || 0));
+          const top = sortedP[0];
+          const topW = ((top.usd || 0) / totalU) * 100;
+          const targetEq = 100 / posList.length;
+          const isUnbal = posList.length > 1 && Math.abs(topW - targetEq) > 8;
+          advBadge.textContent = isUnbal ? 'Cartera Desbalanceada' : 'Balance Saludable';
+          advBadge.className = isUnbal
+            ? 'rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-400'
+            : 'rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-400';
+          advBody.innerHTML = posList.length === 1
+            ? `Tienes <strong>1 activo (${top.ticker})</strong> representando el <strong>100%</strong> de esta cartera. Considera diversificar en otro sector BVC cuando añadas capital.`
+            : `Tu mayor posición es <strong>${top.ticker}</strong> con <strong>${topW.toFixed(1).replace('.', ',')}%</strong> (referencia equitativa: ${targetEq.toFixed(1).replace('.', ',')}%). Usa el simulador de capital disponible para equilibrar tus aportes.`;
+        }
       }
       const kpiAssets = document.getElementById('kpi-assets-count');
       if (kpiAssets) {
@@ -2802,34 +2869,60 @@
     function toggleWalletMenu() { document.getElementById('wallet-menu').classList.toggle('hidden'); }
     function toggleAccountMenu() { document.getElementById('acct-menu').classList.toggle('hidden'); }
     function selectWallet(n) { activeWallet = n; document.getElementById('wallet-menu').classList.add('hidden'); renderWallets(); showToast('Cartera activa: ' + n); }
-    function renameActiveWallet() {
+    function pbvcEnsurePortfoliosArray(st) {
+      if (!st || typeof st !== 'object') return [];
+      if (!Array.isArray(st.portfolios) || !st.portfolios.length) {
+        var baseName = String(st.activePortfolioName || Object.keys(WALLETS)[0] || 'PRINCIPAL').toUpperCase().trim();
+        var baseTrades = Array.isArray(st.trades) ? st.trades.slice() : ((WALLETS[baseName] && Array.isArray(WALLETS[baseName].trades)) ? WALLETS[baseName].trades.slice() : []);
+        st.portfolios = [{ id: 'default', name: baseName, trades: baseTrades, holdings: st.holdings || null }];
+      }
+      return st.portfolios;
+    }
+    async function renameActiveWallet() {
       const prev = activeWallet;
-      const next = (prompt('Nuevo nombre:', activeWallet)||'').trim().toUpperCase();
-      if (!next || next === prev || WALLETS[next]) return;
+      const raw = await window.pbvcPromptModal({
+        title: 'Renombrar cartera',
+        message: 'Escribe el nuevo nombre para tu cartera "' + prev + '". Se guardará en la nube.',
+        defaultValue: prev,
+        placeholder: 'Ej. CARTERA PRINCIPAL',
+        confirmText: 'Guardar nombre'
+      });
+      const next = String(raw || '').trim().toUpperCase();
+      if (!next || next === prev) return;
+      if (WALLETS[next]) { showToast('Ya existe una cartera llamada ' + next); return; }
       WALLETS[next] = WALLETS[prev];
       delete WALLETS[prev];
       activeWallet = next;
       if (typeof window.pbvcSaveAllNow === 'function') {
         window.pbvcSaveAllNow(function (st) {
-          if (Array.isArray(st.portfolios)) {
-            var p = st.portfolios.find(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === prev; });
-            if (p) p.name = next;
-          }
+          var arr = pbvcEnsurePortfoliosArray(st);
+          var p = arr.find(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === prev; });
+          if (!p && arr[0]) p = arr[0];
+          if (p) p.name = next;
+          if (arr[0] === p) st.activePortfolioName = next;
         });
       }
       renderWallets();
-      showToast('Renombrada a ' + next);
+      showToast('Cartera renombrada a ' + next);
     }
-    function createNewWallet() {
-      const name = (prompt('Nombre de 2da cartera (EXCLUSIVO PRO):', 'LARGO PLAZO')||'').trim().toUpperCase();
+    async function createNewWallet() {
+      document.getElementById('wallet-menu')?.classList.add('hidden');
+      const raw = await window.pbvcPromptModal({
+        title: 'Crear nueva cartera (PRO)',
+        message: 'Indica el nombre de tu nueva cartera independiente. Iniciará vacía lista para tus operaciones.',
+        defaultValue: 'LARGO PLAZO',
+        placeholder: 'Ej. LARGO PLAZO',
+        confirmText: 'Crear cartera'
+      });
+      const name = String(raw || '').trim().toUpperCase();
       if (!name) return;
       if (!WALLETS[name]) {
-        WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, costBs:0, varPct:'0.00%', varUsd:'$0.00', positions:[], trades:[] };
+        WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, costBs:0, invUsdHist:0, varPct:'0.00%', varUsd:'$0.00', positions:[], trades:[] };
         if (typeof window.pbvcSaveAllNow === 'function') {
           window.pbvcSaveAllNow(function (st) {
-            if (!Array.isArray(st.portfolios)) st.portfolios = [];
-            var exists = st.portfolios.some(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === name; });
-            if (!exists) st.portfolios.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now(), name: name, trades: [], holdings: null });
+            var arr = pbvcEnsurePortfoliosArray(st);
+            var exists = arr.some(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === name; });
+            if (!exists) arr.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now(), name: name, trades: [], holdings: null });
           });
         }
       }
@@ -2936,6 +3029,57 @@
         modal.classList.add('flex');
         if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
         if (cancelBtn) setTimeout(function () { try { cancelBtn.focus(); } catch (_) {} }, 30);
+      });
+    };
+    window.pbvcPromptModal = function (opts) {
+      return new Promise(function (resolve) {
+        var o = (typeof opts === 'string') ? { message: opts } : (opts || {});
+        var modal = document.getElementById('pbvc-prompt-modal');
+        if (!modal) { resolve(null); return; }
+        var titleEl = document.getElementById('pbvc-prompt-title');
+        var msgEl = document.getElementById('pbvc-prompt-msg');
+        var inputEl = document.getElementById('pbvc-prompt-input');
+        var okBtn = document.getElementById('pbvc-prompt-ok');
+        var cancelBtn = document.getElementById('pbvc-prompt-cancel');
+        if (titleEl) titleEl.textContent = o.title || 'Nombre de la cartera';
+        if (msgEl) msgEl.textContent = o.message || '';
+        if (inputEl) {
+          inputEl.value = o.defaultValue || '';
+          inputEl.placeholder = o.placeholder || 'Ej. LARGO PLAZO';
+        }
+        if (okBtn) okBtn.textContent = o.confirmText || 'Guardar';
+        if (cancelBtn) cancelBtn.textContent = o.cancelText || 'Cancelar';
+        var done = false;
+        function finish(val) {
+          if (done) return;
+          done = true;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.removeEventListener('keydown', onKey);
+          modal.removeEventListener('click', onBackdrop);
+          if (okBtn) okBtn.onclick = null;
+          if (cancelBtn) cancelBtn.onclick = null;
+          resolve(val);
+        }
+        function submitVal() {
+          var v = inputEl ? String(inputEl.value || '').trim() : '';
+          finish(v || null);
+        }
+        function onKey(e) {
+          if (e.key === 'Escape') finish(null);
+          else if (e.key === 'Enter') { e.preventDefault(); submitVal(); }
+        }
+        function onBackdrop(e) {
+          if (e.target === modal) finish(null);
+        }
+        if (okBtn) okBtn.onclick = submitVal;
+        if (cancelBtn) cancelBtn.onclick = function () { finish(null); };
+        modal.addEventListener('click', onBackdrop);
+        document.addEventListener('keydown', onKey);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
+        if (inputEl) setTimeout(function () { try { inputEl.focus(); inputEl.select(); } catch (_) {} }, 30);
       });
     };
     document.addEventListener('click', (e) => {
@@ -4445,10 +4589,10 @@
     trades.sort(function (a, b) { return String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || '')); });
 
     if (!trades.length || !w || !w.positions || !w.positions.length) {
-      charts.lines3.data.labels = ['Inicio', 'Hoy'];
-      charts.lines3.data.datasets[0].data = [0, 0];
-      charts.lines3.data.datasets[1].data = [0, 0];
-      charts.lines3.data.datasets[2].data = [0, 0];
+      charts.lines3.data.labels = [];
+      charts.lines3.data.datasets[0].data = [];
+      charts.lines3.data.datasets[1].data = [];
+      charts.lines3.data.datasets[2].data = [];
       charts.lines3.update();
       return;
     }
@@ -6055,7 +6199,21 @@ window.runMonteCarlo = window.runStatSimulation;
       if (!totInvUsd && w.costBs > 0 && fx > 0) totInvUsd = Number((w.costBs / fx).toFixed(2));
       var totValUsd = Number((w.usd || 0).toFixed(2));
       var totGainUsd = Number((totValUsd - totInvUsd).toFixed(2));
-      if ((pList.length > 0 || totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
+      if (pList.length === 0 && typeof charts !== 'undefined') {
+        charts.contrast = new Chart(cCanvas, {
+          type: 'bar',
+          data: { labels: [], datasets: [] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tc }, grid: { color: gc } },
+              y: { beginAtZero: true, ticks: { color: tc, callback: function (v) { return '$' + v; } }, grid: { color: gc } }
+            }
+          }
+        });
+      } else if ((pList.length > 0 || totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
         // Calcular capital invertido histórico en USD reales por cada acción (misma base que Distribución por Acción)
         var invUsdByTk = {};
         var sharesByTk = {};
@@ -6848,9 +7006,10 @@ window.runMonteCarlo = window.runStatSimulation;
     window.selectWallet = function (n) {
       _origSelectWallet(n);
       var w = (typeof WALLETS !== 'undefined') ? WALLETS[n] : null;
-      if (w && Array.isArray(w.trades)) {
-        renderHistoryOrders(w.trades, window.pbvcGetLiveFxRate('parallel'));
-      }
+      renderHistoryOrders((w && Array.isArray(w.trades)) ? w.trades : [], window.pbvcGetLiveFxRate('parallel'));
+      if (typeof window.pbvcRebuildResumenCharts === 'function') { try { window.pbvcRebuildResumenCharts(); } catch (_) {} }
+      if (typeof window.renderBreakevenCard === 'function') { try { window.renderBreakevenCard(); } catch (_) {} }
+      if (typeof window.updateGoalSim === 'function') { try { window.updateGoalSim(); } catch (_) {} }
     };
   }
 
