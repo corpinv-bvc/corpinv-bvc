@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.8.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.8.0</button>
+            <button onclick="showToast('Novedades v2.9.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.0</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.8.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1433,7 +1433,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-black flex items-center gap-1.5">Mapa de Calor Avanzado (Treemap por Sector) <span class="badge-pro">PRO</span></h2>
-              <p class="text-[11px] muted">Pulso: <strong>71% sobre MM50</strong> · <strong>64% sobre MM200</strong></p>
+              <p id="tm-pulse-lbl" class="text-[11px] muted">Pulso BVC: calculando emisoras en vivo...</p>
             </div>
             <div class="flex gap-1.5 text-[11px] font-bold">
               <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D</option><option value="1S">1S</option><option value="1M" selected>1M</option><option value="YTD">YTD</option><option value="1A">1A</option></select>
@@ -2289,9 +2289,34 @@
       renderDuelChart();
       showToast(tk + ' añadido al VS');
     }
+    function getOrBuildDuelSeries(tk) {
+      if (DUEL_SERIES[tk] && Array.isArray(DUEL_SERIES[tk].data) && DUEL_SERIES[tk].data.length) {
+        return DUEL_SERIES[tk];
+      }
+      var palette = ['#10B981','#38BDF8','#F59E0B','#F43F5E','#A855F7','#EC4899','#14B8A6','#FB923C','#84CC16','#6366F1'];
+      var hash = 0;
+      for (var i = 0; i < tk.length; i++) hash = ((hash << 5) - hash) + tk.charCodeAt(i);
+      var color = palette[Math.abs(hash) % palette.length];
+      var live = (window.PBVC_LIVE_BY_TK && window.PBVC_LIVE_BY_TK[tk]) || {};
+      var h20 = Array.isArray(live.history_20) ? live.history_20.map(function (v) {
+        return typeof v === 'number' ? v : Number((v && (v.price_bs || v.price || v.close || v.value)) || 0);
+      }).filter(function (v) { return v > 0; }) : [];
+      var dataArr = [];
+      if (h20.length >= 2) {
+        var base = h20[0];
+        dataArr = h20.slice(-20).map(function (v) { return Number((((v - base) / base) * 100).toFixed(2)); });
+        while (dataArr.length < 20) dataArr.unshift(0);
+      } else {
+        var chg = Number(live.change_pct || 0);
+        dataArr = Array.from({ length: 20 }, function (_, idx) { return idx === 19 ? Number(chg.toFixed(2)) : 0; });
+      }
+      DUEL_SERIES[tk] = { color: color, data: dataArr };
+      return DUEL_SERIES[tk];
+    }
+
     function removeDuelTicker(tk) {
-      if (activeDuelTickers.length <= 2) { showToast('Mínimo 2 acciones para comparar'); return; }
       activeDuelTickers = activeDuelTickers.filter(x => x !== tk);
+      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify(activeDuelTickers)); } catch (_) {}
       renderDuelChart();
     }
     function renderDuelChart() {
@@ -2299,8 +2324,15 @@
       const cards = document.getElementById('duel-cards');
       const conc = document.getElementById('duel-conclusion');
       if (!chips) return;
+      if (!activeDuelTickers.length) {
+        chips.innerHTML = '<span class="text-xs muted">Sin acciones seleccionadas · Elige acciones arriba y pulsa <strong>+ Añadir al VS</strong> para armar tu duelo desde cero.</span>';
+        if (cards) cards.innerHTML = '';
+        if (conc) conc.innerHTML = '<strong>Duelo vacío:</strong> añade al menos 2 acciones para comparar su desempeño diario.';
+        if (charts.duelo) { charts.duelo.destroy(); charts.duelo = null; }
+        return;
+      }
       chips.innerHTML = activeDuelTickers.map(tk => {
-        const s = DUEL_SERIES[tk] || { color:'#10B981', data:[0] };
+        const s = getOrBuildDuelSeries(tk);
         return `<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold card" style="border-color:${s.color}">
           <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>${tk}
           <button onclick="removeDuelTicker('${tk}')" class="muted hover:text-rose-400">✕</button>
@@ -2308,10 +2340,11 @@
       }).join('');
 
       const stats = activeDuelTickers.map(tk => {
-        const arr = (DUEL_SERIES[tk]?.data) || [0];
+        const s = getOrBuildDuelSeries(tk);
+        const arr = s.data || [0];
         const last = arr[arr.length - 1];
         const minV = Math.min(...arr), maxV = Math.max(...arr);
-        return { tk, color: DUEL_SERIES[tk]?.color || '#10B981', last, range: +(maxV - minV).toFixed(2), minV };
+        return { tk, color: s.color || '#10B981', last, range: +(maxV - minV).toFixed(2), minV };
       }).sort((a, b) => b.last - a.last);
 
       cards.innerHTML = stats.map(st => `
@@ -2339,13 +2372,16 @@
         type: 'line',
         data: {
           labels: dLabels,
-          datasets: activeDuelTickers.map(tk => ({
-            label: tk + ' (%)',
-            data: DUEL_SERIES[tk].data,
-            borderColor: DUEL_SERIES[tk].color,
-            tension: 0,
-            pointRadius: 2.5
-          }))
+          datasets: activeDuelTickers.map(tk => {
+            const s = getOrBuildDuelSeries(tk);
+            return {
+              label: tk + ' (%)',
+              data: s.data,
+              borderColor: s.color,
+              tension: 0,
+              pointRadius: 2.5
+            };
+          })
         },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } } } }
       });
@@ -2531,23 +2567,10 @@
     }
 
     function renderTreemap() {
-      const p = document.getElementById('tm-period')?.value || '1M';
-      const mult = { '1D': 1, '1S': 2.2, '1M': 4.5, 'YTD': 9, '1A': 12 }[p] || 1;
-      const sectors = [
-        { name: 'Banca Privada', items: [['BNC', +(4.1*mult/4).toFixed(1), 'col-span-2'], ['BPV', +(1.9*mult/4).toFixed(1), ''], ['MVZ.A', +(0.9*mult/4).toFixed(1), '']] },
-        { name: 'Mercado y Telecom', items: [['BVCC', +(1.8*mult/4).toFixed(1), 'col-span-2'], ['TDV.D', +(2.4*mult/4).toFixed(1), 'col-span-2']] },
-        { name: 'Industria y Consumo', items: [['MPA', +(11.0*mult/4).toFixed(1), 'col-span-2'], ['RST', +(-0.6*mult/4).toFixed(1), ''], ['DOM', +(-1.4*mult/4).toFixed(1), '']] }
-      ];
-      document.getElementById('treemap-grid').innerHTML = sectors.map(s => `
-        <div class="card-2 rounded-xl p-2.5 space-y-2">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider muted">${s.name}</div>
-          <div class="grid grid-cols-2 gap-1.5">
-            ${s.items.map(([tk, v, span]) => `<div class="treemap-tile ${span}" style="background:${v>=0 ? (v>3?'#059669':'#10B981') : '#E11D48'}; min-height:66px;" onclick="openStockAnalysis('${tk}')"><span>${tk}</span><span class="text-xs">${v>=0?'+':''}${v}%</span></div>`).join('')}
-          </div>
-        </div>
-      `).join('');
+      if (typeof window.renderFullSectorTreemap === 'function') {
+        window.renderFullSectorTreemap();
+      }
     }
-
     function renderNews() {
       const only = document.getElementById('news-only-mine')?.checked;
       const myTickers = new Set(WALLETS[activeWallet].positions.map(p => p.ticker));
@@ -3439,7 +3462,8 @@
         st.textContent = '● En curso desde 2026-12-29 (Día 1 · Entrada fija registrada)';
         st.className = 'rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-400';
       }
-      if (typeof renderDuelMulti === 'function') renderDuelMulti();
+      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify([])); } catch (_) {}
+      if (typeof renderDuelChart === 'function') renderDuelChart();
       showToast('Duelo VS iniciado con entrada fija de hoy');
     }
 
@@ -3451,7 +3475,8 @@
         st.textContent = '⏸ Duelo reiniciado · Configura acciones y pulsa Iniciar VS';
         st.className = 'rounded-full bg-amber-500/15 border border-amber-500/40 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300';
       }
-      if (typeof renderDuelMulti === 'function') renderDuelMulti();
+      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify([])); } catch (_) {}
+      if (typeof renderDuelChart === 'function') renderDuelChart();
       showToast('Duelo reiniciado · Elige tus acciones y pulsa Iniciar VS');
     }
 
@@ -3830,7 +3855,7 @@
 
   var ALL_ISSUERS = window.PBVC_ALL_ISSUERS = window.PBVC_ALL_ISSUERS || [];
   var LIVE_BY_TK = window.PBVC_LIVE_BY_TK = window.PBVC_LIVE_BY_TK || {};
-  var REAL_NEWS_ITEMS = [];
+  var REAL_NEWS_ITEMS = window.PBVC_REAL_NEWS = window.PBVC_REAL_NEWS || [];
   var CAL_YEAR = 2026, CAL_MONTH = 11, CAL_SEL_DAY = 29; // Dec 2026 (0-indexed)
   var CAL_STORE_KEY = 'pbvc_beta_cal_events_v2';
   var BE_ALERTS_KEY = 'pbvc_beta_be_alerts_v2';
@@ -4280,35 +4305,184 @@
   };
 
   // 3. Treemap de TODAS las 45 empresas divididas por sector
+  var PBVC_TM_HIST_CACHE = {};
+  var PBVC_TM_HIST_LOADING = false;
+  var PBVC_TM_FX_HIST = null;
+
+  async function pbvcEnsureTreemapFxHist() {
+    if (PBVC_TM_FX_HIST) return PBVC_TM_FX_HIST;
+    try {
+      var res = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+      if (res && res.ok) {
+        var arr = await res.json();
+        if (Array.isArray(arr) && arr.length) {
+          PBVC_TM_FX_HIST = arr
+            .filter(function (x) { return x && x.fecha && Number(x.promedio) > 0; })
+            .map(function (x) { return { date: String(x.fecha).slice(0, 10), rate: Number(x.promedio) }; })
+            .sort(function (a, b) { return a.date.localeCompare(b.date); });
+          return PBVC_TM_FX_HIST;
+        }
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function pbvcFxRatioForDays(days) {
+    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2) return 1;
+    var latest = PBVC_TM_FX_HIST[PBVC_TM_FX_HIST.length - 1];
+    var targetMs = new Date(latest.date + 'T12:00:00Z').getTime() - (days * 86400000);
+    var base = PBVC_TM_FX_HIST[0];
+    for (var i = 0; i < PBVC_TM_FX_HIST.length; i++) {
+      var t = new Date(PBVC_TM_FX_HIST[i].date + 'T12:00:00Z').getTime();
+      if (t <= targetMs) base = PBVC_TM_FX_HIST[i];
+      else break;
+    }
+    if (!base || !(base.rate > 0) || !(latest.rate > 0)) return 1;
+    return latest.rate / base.rate; // >1 cuando el dólar subió (bolívar se devaluó)
+  }
+
+  async function pbvcEnsureTreemapHistory(period) {
+    if (PBVC_TM_HIST_CACHE[period] || PBVC_TM_HIST_LOADING) return;
+    if (period === '1D' || period === '1S') return;
+    var url = SB_URL || window.DEFAULT_SUPABASE_URL || '';
+    var key = SB_KEY || window.DEFAULT_SUPABASE_ANON_KEY || '';
+    if (!url || !key) return;
+    PBVC_TM_HIST_LOADING = true;
+    try {
+      var now = new Date();
+      var fromDate = new Date(now.getTime());
+      if (period === '1M') fromDate.setDate(now.getDate() - 35);
+      else if (period === 'YTD') fromDate = new Date(now.getFullYear(), 0, 1);
+      else fromDate.setDate(now.getDate() - 365);
+      var fromIso = fromDate.toISOString().slice(0, 10);
+      var res = await fetch(
+        url + '/rest/v1/price_history?select=ticker,price_bs,date&date=gte.' + fromIso + '&order=date.asc&limit=5000',
+        { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } }
+      );
+      if (res && res.ok) {
+        var rows = await res.json();
+        var byTk = {};
+        if (Array.isArray(rows)) {
+          rows.forEach(function (r) {
+            var tk = String(r.ticker || '').toUpperCase();
+            var px = Number(r.price_bs || 0);
+            if (!tk || !(px > 0)) return;
+            if (!byTk[tk]) byTk[tk] = { first: px, last: px, firstDate: String(r.date || '').slice(0, 10) };
+            byTk[tk].last = px;
+          });
+        }
+        PBVC_TM_HIST_CACHE[period] = byTk;
+      }
+    } catch (_) {}
+    PBVC_TM_HIST_LOADING = false;
+  }
+
   window.renderFullSectorTreemap = function renderFullSectorTreemap() {
     var box = document.getElementById('treemap-grid');
-    if (!box || !ALL_ISSUERS.length) return;
+    if (!box) return;
+    loadCatalog45();
+    if (!ALL_ISSUERS.length) return;
+
+    var period = document.getElementById('tm-period')?.value || '1M';
+    var ccy = document.getElementById('tm-ccy')?.value || 'USD';
+    var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
+    var periodDays = period === '1D' ? 1 : period === '1S' ? 7 : period === '1M' ? 30 : period === 'YTD' ? Math.max(1, Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 1).getTime()) / 86400000)) : 365;
+
+    // Cargar histórico de FX y precios de Supabase si aún no están en caché, y re-renderizar al llegar
+    if (ccy === 'USD' && !PBVC_TM_FX_HIST) {
+      pbvcEnsureTreemapFxHist().then(function () { window.renderFullSectorTreemap(); });
+    }
+    if ((period === '1M' || period === 'YTD' || period === '1A') && !PBVC_TM_HIST_CACHE[period] && !PBVC_TM_HIST_LOADING) {
+      pbvcEnsureTreemapHistory(period).then(function () { window.renderFullSectorTreemap(); });
+    }
+
+    var fxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(periodDays) : 1;
+    var histByTk = PBVC_TM_HIST_CACHE[period] || {};
+
     var groups = {};
+    var aboveSma = 0, withSma = 0, upCnt = 0, activeCnt = 0;
+
     ALL_ISSUERS.forEach(function (it) {
       var sec = it.sector || 'Otros / Servicios';
       if (!groups[sec]) groups[sec] = [];
-      var live = LIVE_BY_TK[it.tk] || {};
-      var chg = Number(live.change_pct || 0);
+      var live = liveMap[it.tk] || LIVE_BY_TK[it.tk] || {};
       var px = Number(live.price_bs || 0);
-      groups[sec].push({ tk: it.tk, name: it.name, chg: chg, px: px });
+      var sma = Number(live.sma20 || 0);
+      if (px > 0 && sma > 0) {
+        withSma++;
+        if (px >= sma) aboveSma++;
+      }
+
+      // Calcular variación nominal en Bs. según el período seleccionado
+      var chgBs = Number(live.change_pct || 0);
+      var h20 = Array.isArray(live.history_20) ? live.history_20.map(function (v) {
+        return typeof v === 'number' ? v : Number((v && (v.price_bs || v.price || v.close || v.value)) || 0);
+      }).filter(function (v) { return v > 0; }) : [];
+
+      if (period === '1D') {
+        chgBs = Number(live.change_pct || 0);
+      } else if (period === '1S') {
+        if (h20.length >= 2) {
+          var base5 = h20[Math.max(0, h20.length - 5)];
+          var cur5 = px > 0 ? px : h20[h20.length - 1];
+          if (base5 > 0 && cur5 > 0) chgBs = ((cur5 - base5) / base5) * 100;
+        }
+      } else {
+        var hp = histByTk[it.tk];
+        if (hp && hp.first > 0) {
+          var curP = px > 0 ? px : hp.last;
+          chgBs = ((curP - hp.first) / hp.first) * 100;
+        } else if (h20.length >= 2) {
+          var baseH = h20[0];
+          var curH = px > 0 ? px : h20[h20.length - 1];
+          if (baseH > 0 && curH > 0) chgBs = ((curH - baseH) / baseH) * 100;
+        }
+      }
+
+      // Si la moneda es USD real, deflactar por la variación real del dólar paralelo en ese tramo
+      var chgFinal = chgBs;
+      if (ccy === 'USD' && fxRatio > 0 && fxRatio !== 1) {
+        chgFinal = (((1 + (chgBs / 100)) / fxRatio) - 1) * 100;
+      }
+
+      if (px > 0) {
+        activeCnt++;
+        if (chgFinal > 0) upCnt++;
+      }
+      groups[sec].push({ tk: it.tk, name: it.name, chg: chgFinal, px: px });
     });
+
+    var pulseEl = document.getElementById('tm-pulse-lbl');
+    if (pulseEl) {
+      var smaPct = withSma > 0 ? Math.round((aboveSma / withSma) * 100) : 0;
+      var upPct = activeCnt > 0 ? Math.round((upCnt / activeCnt) * 100) : 0;
+      var fxNote = (ccy === 'USD' && fxRatio !== 1) ? (' · Paralelo ' + period + ': ' + ((fxRatio - 1) * 100 >= 0 ? '+' : '') + ((fxRatio - 1) * 100).toFixed(1) + '%') : '';
+      pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + fxNote;
+    }
+
+    var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
     box.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
     box.innerHTML = Object.keys(groups).sort().map(function (sec) {
-      var cells = groups[sec].map(function (c) {
-        var bg = c.chg > 0.05 ? 'bg-emerald-500/80 text-white' : c.chg < -0.05 ? 'bg-rose-500/80 text-white' : 'bg-slate-700/80 text-slate-100';
-        var chgStr = (c.chg >= 0 ? '+' : '') + c.chg.toFixed(2) + '%';
-        var pxTxt = c.px > 0 ? ('Bs. ' + c.px.toLocaleString('es-VE', { maximumFractionDigits: 2 })) : '—';
-        return '<button type="button" onclick="openStockAnalysis(\'' + c.tk + '\')" class="rounded-lg p-2 text-left transition hover:scale-[1.02] ' + bg + '">' +
+      var sortedSec = groups[sec].sort(function (a, b) {
+        if ((b.px > 0) !== (a.px > 0)) return (b.px > 0) ? 1 : -1;
+        return b.chg - a.chg;
+      });
+      var cells = sortedSec.map(function (c) {
+        var bg = c.px <= 0 ? 'bg-slate-800/80 text-slate-300' : (c.chg > 0.05 ? (c.chg > 5 ? 'bg-emerald-600 text-white' : 'bg-emerald-500/85 text-white') : (c.chg < -0.05 ? (c.chg < -5 ? 'bg-rose-600 text-white' : 'bg-rose-500/85 text-white') : 'bg-slate-700/80 text-slate-100'));
+        var chgStr = c.px > 0 ? ((c.chg >= 0 ? '+' : '') + c.chg.toFixed(2) + '%') : 'Sin cierre';
+        var pxTxt = c.px > 0
+          ? (ccy === 'USD' && usdPar > 1 ? ('$' + (c.px / usdPar).toFixed(2)) : ('Bs. ' + c.px.toLocaleString('es-VE', { maximumFractionDigits: 2 })))
+          : '—';
+        return '<button type="button" onclick="openStockAnalysis(\'' + c.tk + '\')" title="' + c.name + '" class="rounded-lg p-2 text-left transition hover:scale-[1.02] ' + bg + '">' +
           '<div class="font-black text-xs truncate">' + c.tk + '</div>' +
           '<div class="text-[10px] font-bold opacity-95">' + chgStr + '</div>' +
           '<div class="text-[9.5px] opacity-85 truncate">' + pxTxt + '</div>' +
         '</button>';
       }).join('');
-      return '<div class="card-2 rounded-xl p-3 space-y-2"><div class="text-[10px] font-extrabold uppercase tracking-wider muted">' + sec + ' (' + groups[sec].length + ')</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">' + cells + '</div></div>';
+      return '<div class="card-2 rounded-xl p-3 space-y-2"><div class="flex items-center justify-between"><div class="text-[10px] font-extrabold uppercase tracking-wider muted">' + sec + '</div><span class="text-[9.5px] muted font-bold">' + sortedSec.length + '</span></div><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">' + cells + '</div></div>';
     }).join('');
-  }
+  };
 
-  // 4. Mercado Vivo con TODAS las 45 emisoras y sus logos
   window.renderFullMarketCards = function renderFullMarketCards() {
     var grid = document.getElementById('market-cards-grid');
     if (!grid) return;
@@ -4400,12 +4574,50 @@
     window.renderNews();
   };
 
+  function pbvcParseNewsDate(n) {
+    var raw = n && (n.published_at || n.created_at || n.date || '');
+    if (!raw) return null;
+    var s = String(raw).trim();
+    var mVe = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (mVe) return new Date(Number(mVe[3]), Number(mVe[2]) - 1, Number(mVe[1]));
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  var PBVC_NEWS_MONTH_FETCHED = {};
+  window.pbvcSyncNewsMonthSelect = function () {
+    var sel = document.getElementById('news-archive-month');
+    if (!sel) return;
+    var src = (window.PBVC_REAL_NEWS && window.PBVC_REAL_NEWS.length) ? window.PBVC_REAL_NEWS : REAL_NEWS_ITEMS;
+    if (!src || !src.length) return;
+    var monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var counts = {};
+    src.forEach(function (n) {
+      var d = pbvcParseNewsDate(n);
+      if (!d) return;
+      var ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      counts[ym] = (counts[ym] || 0) + 1;
+    });
+    var keys = Object.keys(counts).sort().reverse();
+    if (!keys.length) return;
+    var prev = sel.value;
+    var opts = '<option value="ALL">Todos los meses (' + src.length + ')</option>' + keys.map(function (ym) {
+      var parts = ym.split('-');
+      var mIdx = Number(parts[1]) - 1;
+      return '<option value="' + ym + '">' + monthNames[mIdx] + ' ' + parts[0] + ' (' + counts[ym] + ')</option>';
+    }).join('');
+    sel.innerHTML = opts;
+    if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) sel.value = prev;
+    else sel.value = keys[0];
+  };
+
   window.renderNews = function () {
     var box = document.getElementById('news-list');
     if (!box) return;
     var onlyMine = document.getElementById('news-only-mine')?.checked;
     var myTks = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet].positions.map(function (p) { return p.ticker; }) : [];
-    var allItems = REAL_NEWS_ITEMS.length ? REAL_NEWS_ITEMS.slice() : (typeof NEWS !== 'undefined' ? NEWS.slice() : []);
+    var srcNews = (window.PBVC_REAL_NEWS && window.PBVC_REAL_NEWS.length) ? window.PBVC_REAL_NEWS : REAL_NEWS_ITEMS;
+    var allItems = srcNews.length ? srcNews.slice() : (typeof NEWS !== 'undefined' ? NEWS.slice() : []);
     if (onlyMine && myTks.length) {
       allItems = allItems.filter(function (n) {
         var hay = (String(n.title || '') + ' ' + String(n.ticker || '')).toUpperCase();
@@ -4417,14 +4629,29 @@
     if (NEWS_TAB_MODE === 'recent') {
       items = allItems.slice(0, 15);
     } else {
-      var selMonth = Number(document.getElementById('news-archive-month')?.value ?? new Date().getMonth());
-      items = allItems.filter(function (n) {
-        if (!n.published_at) return selMonth === new Date().getMonth();
-        var d = new Date(n.published_at);
-        return !isNaN(d.getTime()) && d.getMonth() === selMonth;
-      });
+      var selEl = document.getElementById('news-archive-month');
+      var selVal = selEl ? String(selEl.value) : 'ALL';
+      var lbl = 'archivo completo';
+      if (selVal === 'ALL') {
+        items = allItems;
+      } else if (/^\d{4}-\d{2}$/.test(selVal)) {
+        var parts = selVal.split('-');
+        var yr = Number(parts[0]), mo = Number(parts[1]) - 1;
+        lbl = monthNames[mo] + ' ' + yr;
+        items = allItems.filter(function (n) {
+          var d = pbvcParseNewsDate(n);
+          return d && d.getFullYear() === yr && d.getMonth() === mo;
+        });
+      } else {
+        var selMonth = Number(selVal);
+        lbl = monthNames[selMonth] || 'mes seleccionado';
+        items = allItems.filter(function (n) {
+          var d = pbvcParseNewsDate(n);
+          return d && d.getMonth() === selMonth;
+        });
+      }
       var cntEl = document.getElementById('news-archive-count');
-      if (cntEl) cntEl.textContent = items.length + ' comunicado(s) en ' + monthNames[selMonth];
+      if (cntEl) cntEl.textContent = items.length + ' comunicado(s) en ' + lbl;
     }
     if (!items.length) {
       box.innerHTML = '<div class="card-2 rounded-xl p-4 text-xs muted text-center">' +
@@ -4643,7 +4870,8 @@
       if (resAll[1] && resAll[1].ok) {
         var nw = await resAll[1].json();
         if (Array.isArray(nw) && nw.length) {
-          REAL_NEWS_ITEMS = nw;
+          REAL_NEWS_ITEMS = window.PBVC_REAL_NEWS = nw;
+          if (typeof window.pbvcSyncNewsMonthSelect === "function") window.pbvcSyncNewsMonthSelect();
           window.renderNews();
         }
       }
