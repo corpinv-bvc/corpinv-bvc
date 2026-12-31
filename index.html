@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.19')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.19</button>
+            <button onclick="showToast('Novedades v2.9.20')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.20</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.19')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.20')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1976,12 +1976,16 @@
       </div>
       <div class="card-2 rounded-xl p-3 text-xs space-y-2">
         <div class="font-extrabold">Paso 1: Descarga la plantilla oficial (.xlsx)</div>
-        <div class="muted text-[11px]">Columnas: <code>Fecha, Ticker, Tipo, Cantidad, Precio_Bs, Comision_Bs, Notas</code></div>
-        <button onclick="downloadTemplateXlsx()" data-tip="Descarga el archivo modelo oficial .xlsx con las columnas listas para llenar tus compras/ventas." class="w-full rounded-xl py-2 text-xs font-extrabold flex items-center justify-center gap-2" style="background: var(--gold); color: #0E1F38;"><i data-lucide="download" class="w-4 h-4"></i> Descargar Plantilla (.xlsx)</button>
+        <div class="muted text-[11px] leading-relaxed">Mismo formato exacto que <strong>Exportar (.xlsx)</strong> para cargar tu historial completo (fechas, comisiones, tasa paralelo, compras, ventas, dividendos y splits):<br/><code class="text-[10px]">Fecha_Pacto, Fecha_Liquidacion, Tipo, Ticker, Titulos, Precio_Bs, Comision_Pct, Comision_Bs, Total_Bs, Tasa_Paralelo, Total_USD, Casa_de_Bolsa, Notas</code></div>
+        <button onclick="downloadTemplateXlsx()" data-tip="Descarga el archivo modelo oficial .xlsx con las columnas listas para llenar tus compras/ventas." class="w-full rounded-xl py-2 text-xs font-extrabold flex items-center justify-center gap-2" style="background: var(--gold); color: #0E1F38;"><i data-lucide="download" class="w-4 h-4"></i> Descargar Plantilla Oficial (.xlsx)</button>
       </div>
       <div class="card-2 rounded-xl p-3 text-xs space-y-2">
         <div class="font-extrabold">Paso 2: Sube tu archivo (.xlsx, .xls o .csv)</div>
         <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="block w-full text-xs muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-500 file:text-emerald-950" />
+        <div class="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+          <label class="flex items-center gap-1.5 cursor-pointer font-bold"><input type="radio" name="excel-import-mode" value="append" checked class="accent-emerald-500" /> Añadir al historial actual</label>
+          <label class="flex items-center gap-1.5 cursor-pointer font-bold text-amber-400"><input type="radio" name="excel-import-mode" value="replace" class="accent-amber-400" /> Reemplazar cartera activa</label>
+        </div>
         <div id="excel-preview" class="hidden text-[11px] rounded-lg p-2 bg-emerald-500/10 border border-emerald-500/30"></div>
       </div>
       <div class="flex justify-end gap-2">
@@ -2854,14 +2858,65 @@
     }
 
     function exportPortfolioXlsx() {
-      const w = WALLETS[activeWallet];
-      const rows = [['Fecha','Cartera','Ticker','Tipo','Cantidad','Precio_Prom_Bs','Valor_USD'], ...w.positions.map(p => ['2026-12-29', activeWallet, p.ticker, 'COMPRA', p.qty, p.avgBs, +p.usd.toFixed(2)])];
+      const w = WALLETS[activeWallet] || { trades: [], positions: [] };
+      const fxLive = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+      const trades = Array.isArray(w.trades) ? w.trades.slice().sort((a, b) => String(a.settleDate || a.date || a.Fecha || '').localeCompare(String(b.settleDate || b.date || b.Fecha || ''))) : [];
+      const typeToEs = (t) => {
+        const u = String(t || 'BUY').toUpperCase();
+        if (u === 'SELL' || u === 'VENTA') return 'VENTA';
+        if (u === 'STOCK_DIV' || u === 'DIV_ACCIONES') return 'DIV_ACCIONES';
+        if (u === 'SPLIT') return 'SPLIT';
+        if (u === 'DIV' || u === 'DIVIDEND') return 'DIVIDENDO';
+        return 'COMPRA';
+      };
+      let dataRows = [];
+      if (trades.length) {
+        dataRows = trades.map(t => {
+          const dtPacto = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
+          const dtLiq = String(t.settleDate || t.date || t.Fecha || dtPacto).slice(0, 10);
+          const tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+          const qty = Number(t.shares || t.qty || t.Titulos || 0);
+          const px = Number(t.price || t.priceBs || t.Precio || 0);
+          const feeBs = Number(t.fee || t.feeBs || 0);
+          const gross = qty * px;
+          const feePct = Number(t.feePct || (gross > 0 && feeBs > 0 ? ((feeBs / gross) * 100) : 0));
+          const totBs = Number(t.totalBs || (typeToEs(t.type) === 'VENTA' ? Math.max(0, gross - feeBs) : (gross + feeBs)));
+          const fxT = Number(t.fxParallel || t.rateParallel || t.rate || fxLive) || fxLive;
+          const totUsd = Number(t.totalUsd || (fxT > 0 ? (totBs / fxT) : 0));
+          return [
+            dtPacto,
+            dtLiq,
+            typeToEs(t.type || t.Tipo),
+            tk,
+            qty,
+            Number(px.toFixed(2)),
+            Number(feePct.toFixed(2)),
+            Number(feeBs.toFixed(2)),
+            Number(totBs.toFixed(2)),
+            Number(fxT.toFixed(2)),
+            Number(totUsd.toFixed(2)),
+            String(t.broker || ''),
+            String(t.notes || '')
+          ];
+        });
+      } else if (Array.isArray(w.positions) && w.positions.length) {
+        const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+        dataRows = w.positions.map(p => {
+          const totBs = Number((p.costBs || (p.qty * p.avgBs) || 0).toFixed(2));
+          const totUsd = Number((p.invUsdHist || (fxLive > 0 ? totBs / fxLive : 0)).toFixed(2));
+          return [todayCcs, todayCcs, 'COMPRA', p.ticker, p.qty, Number((p.avgBs || 0).toFixed(2)), 0, 0, totBs, Number(fxLive.toFixed(2)), totUsd, '', 'Exportado desde posiciones'];
+        });
+      }
+      const rows = [PBVC_XLSX_HEADERS, ...dataRows];
       if (window.XLSX) {
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), activeWallet);
-        XLSX.writeFile(wb, `Registro_${activeWallet}_PORTAFOLIO_BVC.xlsx`);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{wch:13},{wch:17},{wch:12},{wch:10},{wch:10},{wch:12},{wch:13},{wch:13},{wch:14},{wch:14},{wch:12},{wch:24},{wch:30}];
+        XLSX.utils.book_append_sheet(wb, ws, 'Operaciones_BVC');
+        const safeName = String(activeWallet || 'PRINCIPAL').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        XLSX.writeFile(wb, `Registro_${safeName}_PORTAFOLIO_BVC.xlsx`);
       }
-      showToast(`Registro de ${activeWallet} exportado (.xlsx)`);
+      showToast(`Registro completo de ${activeWallet} exportado (${dataRows.length} operaciones)`);
     }
 
     function renderTreemap() {
@@ -3117,9 +3172,207 @@
     }
     function openExcelModal() { const m = document.getElementById('excel-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
     function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function downloadTemplateXlsx() { const rows = [['Fecha','Ticker','Tipo','Cantidad','Precio_Bs','Comision_Bs','Notas'],['2026-12-15','BNC','COMPRA',500,84.50,126.75,'Ejemplo']]; if (window.XLSX) { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Operaciones_BVC'); XLSX.writeFile(wb, 'Plantilla_PORTAFOLIO_BVC.xlsx'); } showToast('Plantilla descargada'); }
-    function handleExcelUpload(e) { const file = e.target.files?.[0]; if (!file) return; const r = new FileReader(); r.onload = (ev) => { if (window.XLSX) { const wb = XLSX.read(ev.target.result, { type: 'array' }); pendingRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]); } const p = document.getElementById('excel-preview'); p.classList.remove('hidden'); p.innerHTML = `<strong>${file.name}</strong> · ${pendingRows.length} filas listas.`; document.getElementById('btn-confirm-import').disabled = pendingRows.length === 0; }; r.readAsArrayBuffer(file); }
-    function confirmExcelImport() { pendingRows.forEach(r => { const tk = String(r.Ticker||'').toUpperCase().trim(), qty = Number(r.Cantidad||0), px = Number(r.Precio_Bs||0); if (tk && qty > 0) WALLETS[activeWallet].positions.push({ ticker: tk, qty, avgBs: px, usd: (qty*px)/51.5, chg: '+0.0%' }); }); renderWallets(); closeModal('excel-modal'); showToast(`Importadas ${pendingRows.length} filas`); }
+    const PBVC_XLSX_HEADERS = [
+      'Fecha_Pacto','Fecha_Liquidacion','Tipo','Ticker','Titulos','Precio_Bs',
+      'Comision_Pct','Comision_Bs','Total_Bs','Tasa_Paralelo','Total_USD','Casa_de_Bolsa','Notas'
+    ];
+    function pbvcParseExcelDate(raw) {
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return raw.getFullYear() + '-' + String(raw.getMonth() + 1).padStart(2, '0') + '-' + String(raw.getDate()).padStart(2, '0');
+      }
+      if (typeof raw === 'number' && isFinite(raw) && raw > 25000 && raw < 90000) {
+        const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
+        if (!isNaN(d.getTime())) {
+          return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+        }
+      }
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      if (iso) return iso[1] + '-' + iso[2].padStart(2, '0') + '-' + iso[3].padStart(2, '0');
+      const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+      if (dmy) return dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
+      return '';
+    }
+    function pbvcParseExcelNum(val) {
+      if (typeof val === 'number') return isFinite(val) ? val : 0;
+      const s = String(val == null ? '' : val).replace(/[Bs.$%\s]/gi, '').trim();
+      if (!s) return 0;
+      if (s.includes(',') && s.includes('.')) {
+        return s.lastIndexOf(',') > s.lastIndexOf('.') ? Number(s.replace(/\./g, '').replace(',', '.')) || 0 : Number(s.replace(/,/g, '')) || 0;
+      }
+      if (s.includes(',')) {
+        const parts = s.split(',');
+        if (parts.length === 2 && parts[1].length <= 4) return Number(s.replace(',', '.')) || 0;
+        return Number(s.replace(/,/g, '')) || 0;
+      }
+      return Number(s) || 0;
+    }
+    function pbvcNormalizeTradeType(raw) {
+      const s = String(raw || 'BUY').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+      if (s.includes('VENTA') || s === 'SELL') return 'SELL';
+      if (s.includes('STOCK_DIV') || s.includes('DIV_ACC') || s.includes('ACCION')) return 'STOCK_DIV';
+      if (s.includes('SPLIT')) return 'SPLIT';
+      if (s.includes('DIV')) return 'DIV';
+      return 'BUY';
+    }
+    function pbvcRowToRealTrade(row) {
+      const norm = {};
+      Object.keys(row || {}).forEach(k => {
+        const nk = String(k || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        norm[nk] = row[k];
+      });
+      const pick = (...keys) => {
+        for (const k of keys) { if (norm[k] !== undefined && norm[k] !== null && String(norm[k]).trim() !== '') return norm[k]; }
+        return '';
+      };
+      const tk = String(pick('ticker', 'emisora', 'accion', 'simbolo')).toUpperCase().trim();
+      if (!tk || tk === 'EJEMPLO') return null;
+      const type = pbvcNormalizeTradeType(pick('tipo', 'operacion', 'type'));
+      const qty = pbvcParseExcelNum(pick('titulos', 'cantidad', 'shares', 'qty', 'ejecutado'));
+      const px = pbvcParseExcelNum(pick('precio_bs', 'precio', 'precio_pactado', 'precio_prom_bs', 'price', 'pricebs'));
+      if (!(qty > 0) && type !== 'DIV') return null;
+
+      const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+      const tradeDate = pbvcParseExcelDate(pick('fecha_pacto', 'fecha', 'date', 'tradedate')) || todayCcs;
+      const settleDate = pbvcParseExcelDate(pick('fecha_liquidacion', 'liquidacion', 'settledate')) || tradeDate;
+      const effDate = settleDate || tradeDate;
+
+      let feePct = pbvcParseExcelNum(pick('comision_pct', 'comision_', 'feepct'));
+      let feeBs = pbvcParseExcelNum(pick('comision_bs', 'comision_imp_bs', 'comision', 'fee', 'feebs'));
+      const grossBs = qty * px;
+      if (!feeBs && feePct > 0 && grossBs > 0) feeBs = Number((grossBs * feePct / 100).toFixed(2));
+      if (!feePct && feeBs > 0 && grossBs > 0) feePct = Number(((feeBs / grossBs) * 100).toFixed(2));
+
+      let totalBs = pbvcParseExcelNum(pick('total_bs', 'monto_bs', 'totalbs'));
+      if (!(totalBs > 0) && grossBs > 0) {
+        totalBs = type === 'SELL' ? Math.max(0, grossBs - feeBs) : (grossBs + feeBs);
+      }
+      totalBs = Number(totalBs.toFixed(2));
+
+      const fxLive = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+      let fxPar = pbvcParseExcelNum(pick('tasa_paralelo', 'tasa_par', 'tasa', 'fxparallel', 'rateparallel'));
+      if (!(fxPar > 0)) fxPar = fxLive;
+
+      let totalUsd = pbvcParseExcelNum(pick('total_usd', 'valor_usd', 'monto_usd', 'totalusd', 'usd'));
+      if (!(totalUsd > 0) && totalBs > 0 && fxPar > 0) totalUsd = Number((totalBs / fxPar).toFixed(2));
+      if (!(fxPar > 0) && totalBs > 0 && totalUsd > 0) fxPar = Number((totalBs / totalUsd).toFixed(2));
+
+      const broker = String(pick('casa_de_bolsa', 'broker', 'casa_bolsa') || '').trim();
+      const notes = String(pick('notas', 'nota', 'notes', 'observaciones') || '').trim();
+
+      return {
+        id: 'tr_xlsx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        date: effDate,
+        tradeDate: tradeDate,
+        settleDate: settleDate,
+        type: type,
+        ticker: tk,
+        shares: qty,
+        qty: qty,
+        price: px,
+        priceBs: px,
+        fee: feeBs,
+        feeBs: feeBs,
+        feePct: feePct,
+        totalBs: totalBs,
+        totalUsd: Number(totalUsd.toFixed(2)),
+        fxParallel: Number(fxPar.toFixed(2)),
+        rateParallel: Number(fxPar.toFixed(2)),
+        broker: broker,
+        notes: notes
+      };
+    }
+    function downloadTemplateXlsx() {
+      const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+      const fxLive = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 500) || 500;
+      const sample1Gross = 100 * 940;
+      const sample1Fee = Number((sample1Gross * 0.0474).toFixed(2));
+      const sample1Tot = Number((sample1Gross + sample1Fee).toFixed(2));
+      const rows = [
+        PBVC_XLSX_HEADERS,
+        [todayCcs, todayCcs, 'COMPRA', 'BVCC', 100, 940.00, 4.74, sample1Fee, sample1Tot, Number(fxLive.toFixed(2)), Number((sample1Tot / fxLive).toFixed(2)), 'Mercosur Casa de Bolsa', 'Ejemplo (borra o reemplaza esta fila)']
+      ];
+      const guide = [
+        ['Columna', 'Obligatoria', 'Descripción / Formato'],
+        ['Fecha_Pacto', 'Sí', 'Fecha de la operación en formato AAAA-MM-DD (ej. 2026-12-15)'],
+        ['Fecha_Liquidacion', 'Opcional', 'Fecha efectiva de liquidación AAAA-MM-DD (si se deja vacía usa Fecha_Pacto)'],
+        ['Tipo', 'Sí', 'COMPRA, VENTA, DIVIDENDO, SPLIT o DIV_ACCIONES'],
+        ['Ticker', 'Sí', 'Código BVC en mayúsculas (ej. BVCC, BPV, RST.B, MVZ.B, BNC)'],
+        ['Titulos', 'Sí', 'Cantidad de acciones negociadas (en SPLIT indicar el factor multiplicador)'],
+        ['Precio_Bs', 'Sí', 'Precio unitario pactado en bolívares'],
+        ['Comision_Pct', 'Opcional', 'Porcentaje total de comisión + IVA + registro (ej. 4.74 compra, 5.74 venta)'],
+        ['Comision_Bs', 'Opcional', 'Se calcula automáticamente si se deja vacío'],
+        ['Total_Bs', 'Opcional', 'Monto total en Bs. (se calcula automáticamente si se deja vacío)'],
+        ['Tasa_Paralelo', 'Opcional', 'Tasa Bs./$ del día de la operación (si se deja vacía usa tasa de referencia)'],
+        ['Total_USD', 'Opcional', 'Equivalente en USD reales (se calcula automáticamente con Total_Bs / Tasa_Paralelo)'],
+        ['Casa_de_Bolsa', 'Opcional', 'Nombre de la Casa de Bolsa (ej. Mercosur Casa de Bolsa)'],
+        ['Notas', 'Opcional', 'Comentarios personales de la operación']
+      ];
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{wch:13},{wch:17},{wch:12},{wch:10},{wch:10},{wch:12},{wch:13},{wch:13},{wch:14},{wch:14},{wch:12},{wch:24},{wch:30}];
+        const wsGuide = XLSX.utils.aoa_to_sheet(guide);
+        wsGuide['!cols'] = [{wch:18},{wch:12},{wch:72}];
+        XLSX.utils.book_append_sheet(wb, ws, 'Operaciones_BVC');
+        XLSX.utils.book_append_sheet(wb, wsGuide, 'Instrucciones');
+        XLSX.writeFile(wb, 'Plantilla_PORTAFOLIO_BVC.xlsx');
+      }
+      showToast('Plantilla oficial descargada (.xlsx)');
+    }
+    function handleExcelUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        pendingRows = [];
+        try {
+          if (window.XLSX) {
+            const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true });
+            const sheetName = wb.SheetNames.find(n => /operacion|historial|trades|cartera/i.test(n)) || wb.SheetNames[0];
+            const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+            pendingRows = rawRows.map(pbvcRowToRealTrade).filter(Boolean);
+          }
+        } catch (err) {
+          console.error('[PBVC] Error leyendo Excel/CSV:', err);
+        }
+        const p = document.getElementById('excel-preview');
+        p.classList.remove('hidden');
+        if (pendingRows.length) {
+          const uniqTks = [...new Set(pendingRows.map(x => x.ticker))];
+          p.innerHTML = `<strong>${file.name}</strong> · <strong>${pendingRows.length}</strong> operación(es) válidas (${uniqTks.slice(0, 6).join(', ')}${uniqTks.length > 6 ? '…' : ''}). Listo para importar y guardar en la nube.`;
+        } else {
+          p.innerHTML = `<span class="text-rose-400 font-bold">No se encontraron operaciones válidas en ${file.name}.</span> Verifica que incluya al menos Ticker, Títulos y Precio_Bs.`;
+        }
+        document.getElementById('btn-confirm-import').disabled = pendingRows.length === 0;
+      };
+      r.readAsArrayBuffer(file);
+    }
+    async function confirmExcelImport() {
+      if (!pendingRows.length) return;
+      const modeEl = document.querySelector('input[name="excel-import-mode"]:checked');
+      const replaceAll = modeEl && modeEl.value === 'replace';
+      if (replaceAll) {
+        const ok = await window.pbvcConfirmModal({
+          title: 'Reemplazar historial de ' + activeWallet,
+          message: 'Se reemplazará todo el historial actual de "' + activeWallet + '" por las ' + pendingRows.length + ' operaciones del archivo Excel y se guardará en la nube.',
+          confirmText: 'Reemplazar e importar',
+          danger: true
+        });
+        if (!ok) return;
+      }
+      if (typeof window.pbvcImportRealTradesBatch === 'function') {
+        await window.pbvcImportRealTradesBatch(pendingRows, replaceAll);
+      }
+      const nImported = pendingRows.length;
+      pendingRows = [];
+      const inp = document.getElementById('excel-file-input'); if (inp) inp.value = '';
+      const prev = document.getElementById('excel-preview'); if (prev) prev.classList.add('hidden');
+      const btn = document.getElementById('btn-confirm-import'); if (btn) btn.disabled = true;
+      closeModal('excel-modal');
+      showToast(`✅ ${nImported} operación(es) importadas en ${activeWallet} y guardadas en la nube`);
+    }
     let tt; function showToast(m, allowUndo) { const t = document.getElementById('toast'); document.getElementById('toast-text').textContent = m; document.getElementById('toast-undo').classList.toggle('hidden', !allowUndo); t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), allowUndo ? 6000 : 2500); }
     window.pbvcConfirmModal = function (opts) {
       return new Promise(function (resolve) {
@@ -3648,7 +3901,21 @@
     }
 
     let ceibaTier = 'PRO';
-    let ceibaUsed = 0;
+    function pbvcLoadCeibaUsedToday() {
+      try {
+        const todayKey = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+        const saved = JSON.parse(localStorage.getItem('pbvc_ceiba_usage_v2') || 'null');
+        if (saved && saved.date === todayKey && isFinite(Number(saved.used))) return Number(saved.used);
+      } catch (_) {}
+      return 0;
+    }
+    function pbvcSaveCeibaUsedToday(n) {
+      try {
+        const todayKey = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+        localStorage.setItem('pbvc_ceiba_usage_v2', JSON.stringify({ date: todayKey, used: Number(n) || 0 }));
+      } catch (_) {}
+    }
+    let ceibaUsed = pbvcLoadCeibaUsedToday();
 
     function updateCeibaQuotaBadge() {
       const b = document.getElementById('ceiba-quota-badge');
@@ -3663,7 +3930,7 @@
 
     function toggleCeibaTierDemo() {
       ceibaTier = ceibaTier === 'PRO' ? 'FREE' : 'PRO';
-      ceibaUsed = 0;
+      ceibaUsed = pbvcLoadCeibaUsedToday();
       updateCeibaQuotaBadge();
       const btn = document.getElementById('ceiba-tier-sim');
       if (btn) btn.textContent = ceibaTier === 'PRO' ? 'Ver como FREE' : 'Ver como PRO';
@@ -3677,6 +3944,7 @@
         return false;
       }
       ceibaUsed++;
+      pbvcSaveCeibaUsedToday(ceibaUsed);
       updateCeibaQuotaBadge();
       return true;
     }
@@ -3776,11 +4044,13 @@
         syncCeibaOrderLivePrice(cid);
       } else if (type === 'cal') {
         const cid = 'c-cal-' + Date.now();
+        const defTime = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().hhmm : '09:00';
         appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-sky-500/40">' +
-          '<div class="font-extrabold text-sky-400">Agendar en Calendario · Indica fecha y evento</div>' +
+          '<div class="font-extrabold text-sky-400">Agendar en Calendario · Fecha, hora y nota</div>' +
           '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
             '<input id="' + cid + '-dt" type="date" value="' + todayIso + '" class="input-field py-1" />' +
-            '<input id="' + cid + '-tx" type="text" placeholder="Ej: Dividendo BPV / Revisar MPA" class="input-field py-1" />' +
+            '<input id="' + cid + '-tm" type="time" value="' + defTime + '" class="input-field py-1" title="Hora de la notificación (Caracas)" />' +
+            '<input id="' + cid + '-tx" type="text" placeholder="Ej: Dividendo BPV / Revisar MPA" class="input-field py-1 col-span-2" />' +
           '</div>' +
           '<div class="flex gap-1.5">' +
             '<button onclick="confirmCeibaCalCustom(\'' + cid + '\')" class="rounded-lg bg-sky-500 px-2.5 py-1 text-[11px] font-black text-slate-950">Agendar Fecha</button>' +
@@ -3865,9 +4135,11 @@
     }
 
     function confirmCeibaCalCustom(cid) {
-      const dt = document.getElementById(cid + '-dt')?.value || new Date().toISOString().slice(0, 10);
+      const defDt = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+      const dt = document.getElementById(cid + '-dt')?.value || defDt;
+      const tm = (document.getElementById(cid + '-tm')?.value || '09:00').trim();
       const tx = (document.getElementById(cid + '-tx')?.value || '').trim() || 'Recordatorio BVC';
-      confirmCeibaCalEvent(cid, dt, tx);
+      confirmCeibaCalEvent(cid, dt, tx, tm);
     }
 
     function confirmCeibaAlertCustom(cid) {
@@ -3904,9 +4176,10 @@
       showToast(msg);
     }
 
-    function confirmCeibaCalEvent(cardId, dateStr, title) {
+    function confirmCeibaCalEvent(cardId, dateStr, title, timeStr) {
+      var cleanTm = (timeStr && /^\d{1,2}:\d{2}$/.test(String(timeStr).trim())) ? String(timeStr).trim() : '09:00';
       if (typeof window.pbvcAddCalendarEvent === 'function') {
-        window.pbvcAddCalendarEvent(dateStr, title);
+        window.pbvcAddCalendarEvent(dateStr, title, cleanTm);
       } else {
         if (typeof CAL_EVENTS !== 'undefined') CAL_EVENTS.push({ date: dateStr, text: title });
         if (typeof renderCalendarEvents === 'function') renderCalendarEvents();
@@ -5450,7 +5723,7 @@
       window.pbvcSaveAllNow(function (st) { st.calendarEventsV2 = list; });
     }
   }
-  window.pbvcAddCalendarEvent = function (dateStr, text) {
+  window.pbvcAddCalendarEvent = function (dateStr, text, timeStr) {
     var d = String(dateStr || '').trim();
     var m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     var shortM = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -5466,7 +5739,8 @@
       lbl = String(day).padStart(2, '0') + ' ' + shortM[mo];
     }
     var list = getCalEvents();
-    list.push({ id: 'ceiba_' + Date.now(), wallet: pbvcGetActiveCalWallet(), key: key, label: lbl, time: '09:00', text: String(text || 'Evento BVC').trim(), fired: false });
+    var tmClean = (timeStr && /^\d{1,2}:\d{2}$/.test(String(timeStr).trim())) ? String(timeStr).trim() : '09:00';
+    list.push({ id: 'ceiba_' + Date.now(), wallet: pbvcGetActiveCalWallet(), key: key, label: lbl, time: tmClean, text: String(text || 'Evento BVC').trim(), fired: false });
     saveCalEvents(list);
     CAL_YEAR = yr; CAL_MONTH = mo; CAL_SEL_DAY = day;
     renderInteractiveCalendar();
@@ -6721,6 +6995,41 @@ window.runMonteCarlo = window.runStatSimulation;
     pbvcSyncLegacyRootFromPrimary(currentState, target);
     pbvcTriggerCloudSave(currentState);
     try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after addTrade:', e); }
+  };
+
+  window.pbvcImportRealTradesBatch = async function (tradesList, replaceAll) {
+    if (!Array.isArray(tradesList) || !tradesList.length) return;
+    if (!currentState) {
+      currentState = { portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }], macro: {} };
+    }
+    var target = pbvcGetActivePortfolioRef(currentState);
+    if (!target) return;
+    if (!replaceAll && (!Array.isArray(target.trades) || !target.trades.length) && pbvcIsPrimaryPortfolioRef(currentState, target) && target !== currentState && Array.isArray(currentState.trades) && currentState.trades.length) {
+      target.trades = currentState.trades.slice();
+    }
+    if (replaceAll || !Array.isArray(target.trades)) {
+      target.trades = [];
+    }
+    tradesList.forEach(function (tr) {
+      if (!tr || !tr.ticker) return;
+      var dup = !replaceAll && target.trades.some(function (ex) {
+        return String(ex.date || '') === String(tr.date || '')
+          && String(ex.ticker || '').toUpperCase() === String(tr.ticker || '').toUpperCase()
+          && String(ex.type || '').toUpperCase() === String(tr.type || '').toUpperCase()
+          && Number(ex.shares || ex.qty || 0) === Number(tr.shares || tr.qty || 0)
+          && Math.abs(Number(ex.price || ex.priceBs || 0) - Number(tr.price || tr.priceBs || 0)) < 0.01;
+      });
+      if (!dup) target.trades.push(tr);
+    });
+    target.trades.sort(function (a, b) {
+      var da = String(a.settleDate || a.date || a.Fecha || '');
+      var db = String(b.settleDate || b.date || b.Fecha || '');
+      return da.localeCompare(db);
+    });
+    target.holdings = null;
+    pbvcSyncLegacyRootFromPrimary(currentState, target);
+    await pbvcTriggerCloudSave(currentState);
+    try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after excel import:', e); }
   };
 
   window.pbvcDeletePositionByIdx = async function (idx) {
