@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.0.7" />
-<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.0.7" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.0.8" />
+<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.0.8" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -3678,11 +3678,15 @@ function syncAuthLandingVisibility() {
   const shell = document.getElementById('app-shell');
   const isLoggedIn = Boolean(sbUser);
   const wasHidden = shell ? shell.classList.contains('hidden') : false;
-  if (landing) landing.classList.toggle('hidden', isLoggedIn);
+  if (landing) {
+    landing.classList.toggle('hidden', isLoggedIn);
+    landing.style.display = isLoggedIn ? 'none' : '';
+  }
   if (!isLoggedIn) document.getElementById('sidebar-backdrop')?.classList.add('hidden');
   if (shell) {
     shell.classList.toggle('hidden', !isLoggedIn);
     shell.classList.toggle('flex', isLoggedIn);
+    shell.style.display = isLoggedIn ? 'flex' : 'none';
   }
   if (isLoggedIn && wasHidden) {
     requestAnimationFrame(() => {
@@ -4109,15 +4113,43 @@ document.addEventListener('click', async (e) => {
       state.portfolioName = '';
       if (typeof saveState === 'function') saveState();
     }
-    try { localStorage.removeItem(SB_SESSION_KEY); } catch (err) {}
+    try {
+      localStorage.removeItem(SB_SESSION_KEY);
+      Object.keys(localStorage).forEach((k) => {
+        if (k && (/^sb-[a-z0-9-]+-auth-token$/i.test(k) || k === 'corpinv_bvc_sb_session')) {
+          localStorage.removeItem(k);
+        }
+      });
+      Object.keys(sessionStorage).forEach((k) => {
+        if (k && (/^sb-[a-z0-9-]+-auth-token$/i.test(k) || k === 'corpinv_bvc_sb_session')) {
+          sessionStorage.removeItem(k);
+        }
+      });
+    } catch (err) {}
     if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
     document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    document.getElementById('pbvc-v2-acct-menu')?.classList.remove('is-open');
+    document.getElementById('pbvc-ceiba-drawer')?.classList.remove('is-open');
+    document.querySelectorAll('.pbvc-v2-ext-panel').forEach((el) => el.classList.add('hidden'));
     ['auth-modal', 'confirm-modal', 'mode-modal', 'sync-modal', 'changelog-modal', 'stock-detail-modal', 'ticket-modal', 'pro-modal'].forEach((mid) => {
       const mel = document.getElementById(mid);
       if (mel) { mel.classList.add('hidden'); mel.classList.remove('flex'); }
     });
     updateAuthUI();
+    // v2.0.8: Garantiza retorno inmediato a la portada (#public-landing)
+    const _landingEl = document.getElementById('public-landing');
+    const _shellEl = document.getElementById('app-shell');
+    if (_shellEl) {
+      _shellEl.classList.add('hidden');
+      _shellEl.classList.remove('flex');
+      _shellEl.style.display = 'none';
+    }
+    if (_landingEl) {
+      _landingEl.classList.remove('hidden');
+      _landingEl.style.display = '';
+    }
     if (typeof showToast === 'function') showToast('Sesión cerrada.');
+    try { window.scrollTo(0, 0); } catch (err) {}
     return;
   }
 
