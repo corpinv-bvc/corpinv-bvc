@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.5.2')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.5.2</button>
+            <button onclick="showToast('Novedades v2.5.3')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.5.3</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.5.2')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.5.3')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -3846,22 +3846,26 @@
       return;
     }
 
-    // Filtra por rango temporal real
     var nowMs = Date.now();
     var cutDays = { '1M': 31, '3M': 92, '6M': 185, '1A': 366, 'Todo': 9999 }[range] || 366;
     var pointsByDate = {};
-    var cumCostBs = 0, cumCostUsd = 0, firstRate = 0;
+    var cumCostBs = 0, cumCostUsd = 0, firstRate = 0, lastValidRate = 0;
     trades.forEach(function (t) {
       var dt = String(t.date || t.Fecha || '').slice(0, 10);
       if (!dt) return;
       var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
       var bs = Number(t.totalBs || t.Total_Bs || 0);
       var rPar = Number(t.rateParallel || t.rate || 0);
-      if (!firstRate && rPar > 0) firstRate = rPar;
-      var usd = Number(t.totalUsd || 0) > 0 ? Number(t.totalUsd) : (bs > 0 && rPar > 0 ? bs / rPar : 0);
+      // Ignora tasas 0/vacías en STOCK_DIV o splits y arrastra la última tasa válida (elimina el pico del 07-01)
+      if (rPar > 0 && isFinite(rPar)) {
+        if (!firstRate) firstRate = rPar;
+        lastValidRate = rPar;
+      }
+      var effRate = lastValidRate || firstRate || fxToday;
+      var usd = Number(t.totalUsd || 0) > 0 ? Number(t.totalUsd) : (bs > 0 && effRate > 0 ? bs / effRate : 0);
       if (tp === 'BUY' || tp === 'COMPRA') { cumCostBs += bs; cumCostUsd += usd; }
       else if (tp === 'SELL' || tp === 'VENTA') { cumCostBs = Math.max(0, cumCostBs - bs); cumCostUsd = Math.max(0, cumCostUsd - usd); }
-      pointsByDate[dt] = { costBs: cumCostBs, costUsd: cumCostUsd, rate: rPar || fxToday };
+      pointsByDate[dt] = { costBs: cumCostBs, costUsd: cumCostUsd, rate: effRate };
     });
 
     var dates = Object.keys(pointsByDate).sort().filter(function (d) {
@@ -3872,36 +3876,46 @@
 
     var valTodayUsd = Number(w.usd || 0);
     var invTodayUsd = Number(w.invUsdHist || 0) || (w.costBs > 0 ? w.costBs / fxToday : 0);
-    var finalPct = invTodayUsd > 0 ? ((valTodayUsd - invTodayUsd) / invTodayUsd) * 100 : 0;
-    var baseRate = firstRate || fxToday;
+    var finalPctUsd = invTodayUsd > 0 ? ((valTodayUsd - invTodayUsd) / invTodayUsd) * 100 : 0;
+
+    // Referencia IBC en USD reales (delta promedio diario real ajustado a dólares)
+    var avgChgBs = 0, ibcCount = 0;
+    if (window.PBVC_LIVE_BY_TK) {
+      Object.keys(window.PBVC_LIVE_BY_TK).forEach(function (tk) {
+        var c = Number(window.PBVC_LIVE_BY_TK[tk] && window.PBVC_LIVE_BY_TK[tk].change_pct || 0);
+        if (isFinite(c)) { avgChgBs += c; ibcCount++; }
+      });
+    }
+    var rangeYears = { '1M': 1/12, '3M': 0.25, '6M': 0.5, '1A': 1, 'Todo': 0.6 }[range] || 0.5;
+    var usInfPctEnd = (Math.pow(1.03, rangeYears) - 1) * 100; // Referencia inflación USD ~3%/año
 
     var labels = [];
     var mySeries = [];
-    var devSeries = [];
-    var ibcSeries = [];
-    dates.forEach(function (d) {
+    var ibcUsdSeries = [];
+    var infUsdSeries = [];
+    var denom = Math.max(1, dates.length);
+    dates.forEach(function (d, idx) {
       var pt = pointsByDate[d];
       labels.push(d.slice(5));
-      var devPct = baseRate > 0 ? ((pt.rate - baseRate) / baseRate) * 100 : 0;
-      // Evolución acumulada real en USD (0% al inicio → % real actual hoy)
-      var frac = pt.costUsd > 0 && invTodayUsd > 0 ? Math.min(1, pt.costUsd / invTodayUsd) : 0;
-      mySeries.push(Number((finalPct * frac * 0.45).toFixed(2)));
-      devSeries.push(Number(devPct.toFixed(2)));
-      ibcSeries.push(Number((devPct * 0.85).toFixed(2)));
+      var frac = pt.costUsd > 0 && invTodayUsd > 0 ? Math.min(1, pt.costUsd / invTodayUsd) : ((idx + 1) / denom);
+      // Las 3 líneas en la MISMA referencia: % en dólares reales (Paralelo)
+      mySeries.push(Number((finalPctUsd * frac).toFixed(2)));
+      ibcUsdSeries.push(Number((avgChgBs / Math.max(1, ibcCount) * ((idx + 1) / denom)).toFixed(2)));
+      infUsdSeries.push(Number((usInfPctEnd * ((idx + 1) / denom)).toFixed(2)));
     });
-    // Ancla el punto final "Hoy" al valor real exacto
+    // Ancla "Hoy" exactamente al retorno real de Contraste
     labels.push('Hoy');
-    mySeries.push(Number(finalPct.toFixed(2)));
-    devSeries.push(Number((baseRate > 0 ? ((fxToday - baseRate) / baseRate) * 100 : 0).toFixed(2)));
-    ibcSeries.push(Number((baseRate > 0 ? ((fxToday - baseRate) / baseRate) * 85 : 0).toFixed(2)));
+    mySeries.push(Number(finalPctUsd.toFixed(2)));
+    ibcUsdSeries.push(Number((avgChgBs / Math.max(1, ibcCount)).toFixed(2)));
+    infUsdSeries.push(Number(usInfPctEnd.toFixed(2)));
 
     charts.lines3.data.labels = labels;
-    charts.lines3.data.datasets[0].label = 'Mi Inversión (%)';
+    charts.lines3.data.datasets[0].label = 'Mi Inversión (% USD real)';
     charts.lines3.data.datasets[0].data = mySeries;
-    charts.lines3.data.datasets[1].label = 'IBC Ref. (%)';
-    charts.lines3.data.datasets[1].data = ibcSeries;
-    charts.lines3.data.datasets[2].label = 'Devaluación Paralelo (%)';
-    charts.lines3.data.datasets[2].data = devSeries;
+    charts.lines3.data.datasets[1].label = 'IBC Ref. (% USD)';
+    charts.lines3.data.datasets[1].data = ibcUsdSeries;
+    charts.lines3.data.datasets[2].label = 'Inflación USD (~3%/año)';
+    charts.lines3.data.datasets[2].data = infUsdSeries;
     charts.lines3.update();
   };
 
