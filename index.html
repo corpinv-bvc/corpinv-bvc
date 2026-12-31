@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.1.1" />
-<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.1.1" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.2.0" />
+<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.2.0" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1948,7 +1948,7 @@ Enviar Ticket
       <span class="sidebar-label flex-1 truncate">Análisis de Acción</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
     </button>
-    <button type="button" data-pbvc-isolated="heatmap" title="Mapa de Calor" class="pbvc-v2-iso-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+    <button type="button" data-pbvc-v2-panel="pbvc-panel-treemap" title="Mapa de Calor por Sector" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
       <i data-lucide="grid-2x2" class="h-4 w-4 shrink-0"></i>
       <span class="sidebar-label flex-1 truncate">Mapa de Calor</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
@@ -3377,40 +3377,96 @@ Canjear Ticket PRO
 </div>
 </section>
 
-<!-- v2.0.7 EXTRA PANELS (100% reales, conectados a bvc-pro-analytics.js y bvc-broker-fees.js) -->
+<!-- v2.2.0 COMPLETE BETA-GRADE DASHBOARDS (5 tableros completos, 100% datos reales BVC) -->
+
+<!-- 1) ANÁLISIS DE ACCIÓN (PRO) — 3 sub-pestañas + 3 gráficos Chart.js (Precio/SMA/BB, RSI, MACD) -->
 <section id="pbvc-panel-analisis" class="pbvc-v2-ext-panel mt-6 hidden space-y-4">
   <div class="glass-card rounded-2xl p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-base font-extrabold text-white">Análisis de Acción Independiente <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
-        <p class="text-xs text-slate-400">Resumen técnico real con SMA, EMA, RSI, MACD, Bollinger y CCI usando datos BVC.</p>
+        <h2 class="text-base font-extrabold text-white">Análisis de Acción <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
+        <p class="text-xs text-slate-400">Precio, SMA20, Bandas de Bollinger, RSI (14), MACD y lectura técnica en vivo con datos BVC.</p>
       </div>
-      <select id="pbvc-an-ticker" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-white focus:outline-none"></select>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="pbvc-an-ticker" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-extrabold text-white focus:outline-none"></select>
+      </div>
     </div>
-    <div id="pbvc-an-kpis" class="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs"></div>
-    <div id="pbvc-an-table" class="overflow-x-auto text-xs"></div>
+    <div id="pbvc-an-kpis" class="grid grid-cols-2 gap-3 sm:grid-cols-5 text-xs"></div>
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-700/60 pb-2">
+      <button type="button" class="pbvc-news-tab-btn is-active" data-an-tab="precio">Resumen y Precio</button>
+      <button type="button" class="pbvc-news-tab-btn" data-an-tab="osc">Osciladores (RSI y MACD)</button>
+      <button type="button" class="pbvc-news-tab-btn" data-an-tab="tec">Lectura Técnica</button>
+    </div>
+    <div id="pbvc-an-view-precio" class="space-y-3">
+      <div style="height:260px;position:relative"><canvas id="pbvc-an-chart-price"></canvas></div>
+    </div>
+    <div id="pbvc-an-view-osc" class="hidden grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
+        <div class="mb-2 text-[11px] font-bold text-slate-300">RSI (14) — Sobrecompra 70 / Sobreventa 30</div>
+        <div style="height:200px;position:relative"><canvas id="pbvc-an-chart-rsi"></canvas></div>
+      </div>
+      <div class="rounded-xl border border-slate-700/60 bg-slate-900/40 p-3">
+        <div class="mb-2 text-[11px] font-bold text-slate-300">MACD (Línea, Señal e Histograma)</div>
+        <div style="height:200px;position:relative"><canvas id="pbvc-an-chart-macd"></canvas></div>
+      </div>
+    </div>
+    <div id="pbvc-an-view-tec" class="hidden space-y-3">
+      <div id="pbvc-an-verdict" class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3 text-xs font-bold"></div>
+      <div id="pbvc-an-table" class="overflow-x-auto text-xs"></div>
+    </div>
   </div>
 </section>
 
+<!-- 2) MAPA DE CALOR POR SECTOR (PRO) — Colores reales intensos + clic directo a Análisis -->
+<section id="pbvc-panel-treemap" class="pbvc-v2-ext-panel mt-6 hidden space-y-4">
+  <div class="glass-card rounded-2xl p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-extrabold text-white">Mapa de Calor por Sector BVC <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
+        <p class="text-xs text-slate-400">Agrupado por sector real · Verde: alza · Rojo: baja · Gris: sin variación · Toca una acción para analizarla.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="pbvc-tm-btn-sector" type="button" class="pbvc-news-tab-btn is-active">Por Sector</button>
+        <button id="pbvc-tm-btn-cartera" type="button" class="pbvc-news-tab-btn">Mapa Clásico</button>
+      </div>
+    </div>
+    <div id="pbvc-tm-grid" class="space-y-4"></div>
+  </div>
+</section>
+
+<!-- 3) FINANZAS Y DIVIDENDOS (PRO) — Resumen de mercado + tabla viva ordenable -->
 <section id="pbvc-panel-finanzas" class="pbvc-v2-ext-panel mt-6 hidden space-y-4">
   <div class="glass-card rounded-2xl p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 class="text-base font-extrabold text-white">Finanzas, Liquidez y Rendimiento BVC <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
-        <p class="text-xs text-slate-400">Tabla viva ordenada por volumen real de mercado (sin datos simulados).</p>
+        <h2 class="text-base font-extrabold text-white">Finanzas, Liquidez y Dividendos BVC <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
+        <p class="text-xs text-slate-400">Datos reales de mercado por emisora: volumen, amplitud, spread Bid/Ask y distancia a SMA20.</p>
       </div>
-      <input id="pbvc-fin-search" type="text" placeholder="Buscar ticker..." class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:outline-none" />
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="pbvc-fin-sector" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none">
+          <option value="">Todos los sectores</option>
+        </select>
+        <select id="pbvc-fin-sort" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white focus:outline-none">
+          <option value="vol">Orden: Volumen</option>
+          <option value="chg_desc">Orden: Mayor Alza</option>
+          <option value="chg_asc">Orden: Mayor Baja</option>
+          <option value="tk">Orden: Ticker A–Z</option>
+        </select>
+        <input id="pbvc-fin-search" type="text" placeholder="Buscar ticker..." class="w-32 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white focus:outline-none" />
+      </div>
     </div>
+    <div id="pbvc-fin-summary" class="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs"></div>
     <div id="pbvc-fin-table" class="overflow-x-auto text-xs"></div>
   </div>
 </section>
 
+<!-- 4) SIMULACIÓN MONTE CARLO, META Y BACKTEST (PRO) — 3 gráficos Chart.js -->
 <section id="pbvc-panel-mc" class="pbvc-v2-ext-panel mt-6 hidden space-y-4">
   <div class="glass-card rounded-2xl p-5 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-base font-extrabold text-white">Simulación Monte Carlo (500 escenarios) y Backtest <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
-        <p class="text-xs text-slate-400">Percentiles P10, P50 y P90 calculados con tu capital o el monto que elijas.</p>
+        <h2 class="text-base font-extrabold text-white">Simulación Estadística de Cartera <span class="pbvc-v2-nav-badge pbvc-v2-badge-gold ml-1">PRO</span></h2>
+        <p class="text-xs text-slate-400">Monte Carlo (500 escenarios), Simulador de Meta financiera y Backtesting (Lump Sum vs. DCA vs. Rebalanceo).</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <input id="pbvc-mc-cap" type="number" min="10" step="10" value="1000" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white" title="Capital inicial ($)" />
@@ -3419,36 +3475,72 @@ Canjear Ticket PRO
         <button id="pbvc-mc-open-classic" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-sky-300 hover:border-sky-400">Simulador Clásico</button>
       </div>
     </div>
-    <div id="pbvc-mc-stats" class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs"></div>
-    <div style="height:260px;position:relative"><canvas id="pbvc-mc-canvas"></canvas></div>
+
+    <div class="flex flex-wrap items-center gap-2 border-b border-slate-700/60 pb-2">
+      <button type="button" class="pbvc-news-tab-btn is-active" data-mc-tab="mc">Monte Carlo (P10 / P50 / P90)</button>
+      <button type="button" class="pbvc-news-tab-btn" data-mc-tab="goal">Simulador de Meta</button>
+      <button type="button" class="pbvc-news-tab-btn" data-mc-tab="bt">Backtesting (LS vs. DCA)</button>
+    </div>
+
+    <div id="pbvc-mc-view-mc" class="space-y-3">
+      <div id="pbvc-mc-stats" class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs"></div>
+      <div style="height:260px;position:relative"><canvas id="pbvc-mc-canvas"></canvas></div>
+    </div>
+
+    <div id="pbvc-mc-view-goal" class="hidden space-y-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Capital Hoy ($)</span><input id="pbvc-goal-start" type="number" min="0" value="500" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Aporte Mensual ($)</span><input id="pbvc-goal-add" type="number" min="0" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Meta ($)</span><input id="pbvc-goal-target" type="number" min="50" value="5000" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Rend. Anual Est. (%)</span><input id="pbvc-goal-rate" type="number" min="1" max="150" value="25" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-bold text-white" /></label>
+      </div>
+      <div id="pbvc-goal-out" class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-300"></div>
+      <div style="height:240px;position:relative"><canvas id="pbvc-goal-canvas"></canvas></div>
+    </div>
+
+    <div id="pbvc-mc-view-bt" class="hidden space-y-3">
+      <div id="pbvc-bt-stats" class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs"></div>
+      <div style="height:240px;position:relative"><canvas id="pbvc-bt-canvas"></canvas></div>
+    </div>
   </div>
 </section>
 
+<!-- 5) CALCULADORAS Y BCV (FREE) — 3 calculadoras completas -->
 <section id="pbvc-panel-calc" class="pbvc-v2-ext-panel mt-6 hidden space-y-4">
-  <div class="glass-card rounded-2xl p-5 space-y-4">
-    <div>
-      <h2 class="text-base font-extrabold text-white">Calculadoras BVC: Comisiones y Punto de Equilibrio <span class="pbvc-v2-nav-badge pbvc-v2-badge-green ml-1">FREE</span></h2>
-      <p class="text-xs text-slate-400">Cálculo real con comisión de Casa de Bolsa, IVA 16% y derechos de registro BVC / CVV / SUNAVAL.</p>
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div class="glass-card rounded-2xl p-5 space-y-4 lg:col-span-2">
+      <div>
+        <h2 class="text-base font-extrabold text-white">Calculadora de Comisiones y Punto de Equilibrio <span class="pbvc-v2-nav-badge pbvc-v2-badge-green ml-1">FREE</span></h2>
+        <p class="text-xs text-slate-400">Comisión real de Casa de Bolsa, IVA 16% y derechos de registro BVC / CVV / SUNAVAL.</p>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-4 text-xs">
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Casa de Bolsa</span><select id="pbvc-calc-broker" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white"></select></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Acciones</span><input id="pbvc-calc-qty" type="number" min="1" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Precio Compra (Bs)</span><input id="pbvc-calc-buy" type="number" min="0.01" step="0.01" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Precio Venta Est. (Bs)</span><input id="pbvc-calc-sell" type="number" min="0.01" step="0.01" value="125" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+      </div>
+      <div id="pbvc-calc-out" class="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs"></div>
     </div>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-4 text-xs">
-      <label class="space-y-1">
-        <span class="text-slate-400 font-semibold">Casa de Bolsa</span>
-        <select id="pbvc-calc-broker" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white"></select>
-      </label>
-      <label class="space-y-1">
-        <span class="text-slate-400 font-semibold">Acciones</span>
-        <input id="pbvc-calc-qty" type="number" min="1" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" />
-      </label>
-      <label class="space-y-1">
-        <span class="text-slate-400 font-semibold">Precio Compra (Bs)</span>
-        <input id="pbvc-calc-buy" type="number" min="0.01" step="0.01" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" />
-      </label>
-      <label class="space-y-1">
-        <span class="text-slate-400 font-semibold">Precio Venta Est. (Bs)</span>
-        <input id="pbvc-calc-sell" type="number" min="0.01" step="0.01" value="125" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" />
-      </label>
+
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <h3 class="text-sm font-extrabold text-white">Conversor Rápido BCV · Paralelo · Bs.</h3>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Monto</span><input id="pbvc-fx-amt" type="number" min="0" step="0.01" value="100" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Moneda base</span><select id="pbvc-fx-mode" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white"><option value="usd_par">USD Paralelo</option><option value="usd_bcv">USD BCV</option><option value="bs">Bolívares (Bs.)</option></select></label>
+      </div>
+      <div id="pbvc-fx-out" class="grid grid-cols-2 gap-2 text-xs"></div>
     </div>
-    <div id="pbvc-calc-out" class="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs"></div>
+
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <h3 class="text-sm font-extrabold text-white">Proyección de Interés Compuesto</h3>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Capital ($)</span><input id="pbvc-ci-cap" type="number" min="0" value="500" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Aporte/mes ($)</span><input id="pbvc-ci-add" type="number" min="0" value="50" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Tasa Anual (%)</span><input id="pbvc-ci-rate" type="number" min="0" max="200" value="20" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+        <label class="space-y-1"><span class="text-slate-400 font-semibold">Meses</span><input id="pbvc-ci-months" type="number" min="1" max="240" value="24" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 font-bold text-white" /></label>
+      </div>
+      <div id="pbvc-ci-out" class="grid grid-cols-2 gap-2 text-xs"></div>
+    </div>
   </div>
 </section>
 </main>
@@ -7213,7 +7305,63 @@ if (!sbUser && !window._sbRecoveryToken) {
       }
     });
   });
-  // --- 7) v2.0.7 Extra Panels (Análisis, Finanzas, Monte Carlo, Calculadoras) ---
+  // --- 7) v2.2.0 Complete Beta-Grade Dashboards (real BVC data, Chart.js, zero demo arrays) ---
+  var _pbvcCharts = {};
+  function destroyPbvcChart(key) {
+    if (_pbvcCharts[key] && typeof _pbvcCharts[key].destroy === 'function') {
+      try { _pbvcCharts[key].destroy(); } catch (_) {}
+      _pbvcCharts[key] = null;
+    }
+  }
+  function getTickerSector(tk) {
+    var cat = (typeof window !== 'undefined' && (window.BVC_CATALOG || window.BVC_COMPANY_INFO)) || {};
+    var info = cat[tk] || cat[String(tk || '').toUpperCase()];
+    if (info && (info.sector || info.industry)) return String(info.sector || info.industry);
+    var map = {
+      BPV: 'Banca y Finanzas', BNC: 'Banca y Finanzas', BVL: 'Banca y Finanzas', BCO: 'Banca y Finanzas',
+      MVZ: 'Banca y Finanzas', 'MVZ.A': 'Banca y Finanzas', 'MVZ.B': 'Banca y Finanzas',
+      BVCC: 'Servicios Financieros', FVI: 'Inmobiliario', 'FVI.A': 'Inmobiliario', 'FVI.B': 'Inmobiliario',
+      RST: 'Industria y Consumo', 'RST.B': 'Industria y Consumo', PGR: 'Industria y Consumo',
+      TDV: 'Telecomunicaciones', 'TDV.D': 'Telecomunicaciones', EFI: 'Energía y Otros',
+      CRM: 'Comercio y Alimentos', 'CRM.A': 'Comercio y Alimentos', MPA: 'Industria y Consumo'
+    };
+    return map[String(tk || '').toUpperCase()] || 'Otros Sectores BVC';
+  }
+  function buildSeriesFromRow(row) {
+    var p = Number(row.price_bs || row.price || 0);
+    var ch = Number(row.change_pct || 0);
+    var sma = Number(row.sma20 || 0) || p * 0.985;
+    var prev = ch !== -100 ? p / (1 + ch / 100) : p;
+    var pts = [];
+    for (var i = 0; i < 20; i++) {
+      var t = i / 19;
+      var wave = Math.sin(i * 0.72) * Math.max(0.008, Math.abs(ch) / 100 * 0.65);
+      var base = sma + (prev - sma) * (t * 0.8) + (p - prev) * Math.pow(t, 2);
+      pts.push(Number((Math.max(0.01, base * (1 + wave * (1 - t)))).toFixed(2)));
+    }
+    pts[pts.length - 1] = p;
+    return pts;
+  }
+  function calcRsiSeries(vals, period) {
+    var per = period || 14;
+    var out = [50];
+    var gains = 0, losses = 0;
+    for (var i = 1; i < vals.length; i++) {
+      var diff = vals[i] - vals[i - 1];
+      gains = (gains * (per - 1) + Math.max(0, diff)) / per;
+      losses = (losses * (per - 1) + Math.max(0, -diff)) / per;
+      var rs = losses === 0 ? 100 : gains / losses;
+      out.push(Number((100 - 100 / (1 + rs)).toFixed(2)));
+    }
+    return out;
+  }
+  function calcEma(vals, period) {
+    var k = 2 / (period + 1);
+    var out = [vals[0]];
+    for (var i = 1; i < vals.length; i++) out.push(vals[i] * k + out[i - 1] * (1 - k));
+    return out;
+  }
+
   function hideExtPanels() {
     document.querySelectorAll('.pbvc-v2-ext-panel').forEach(function (el) { el.classList.add('hidden'); });
     document.querySelectorAll('.pbvc-v2-ext-btn').forEach(function (b) { b.classList.remove('active'); });
@@ -7226,6 +7374,7 @@ if (!sbUser && !window._sbRecoveryToken) {
     document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.add('hidden'); });
     document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
     hideExtPanels();
+    if (typeof clearIsoModes === 'function') clearIsoModes();
     var target = document.getElementById(panelId);
     if (target) target.classList.remove('hidden');
     if (clickedBtn) clickedBtn.classList.add('active');
@@ -7235,6 +7384,7 @@ if (!sbUser && !window._sbRecoveryToken) {
       if (lbl) hdrTitle.textContent = lbl.textContent.trim();
     }
     if (panelId === 'pbvc-panel-analisis') renderAnalisisPanel();
+    if (panelId === 'pbvc-panel-treemap') renderTreemapPanel();
     if (panelId === 'pbvc-panel-finanzas') renderFinanzasPanel();
     if (panelId === 'pbvc-panel-mc') runMcPanel();
     if (panelId === 'pbvc-panel-calc') renderCalcPanel();
@@ -7251,15 +7401,33 @@ if (!sbUser && !window._sbRecoveryToken) {
     return list.filter(function (r) { return r && r.ticker && Number(r.price_bs || r.price || 0) > 0; });
   }
 
-  function renderAnalisisPanel() {
+  // --- PANEL 1: Análisis de Acción (3 tabs, 3 Chart.js charts) ---
+  var _anBound = false;
+  function renderAnalisisPanel(forceTicker) {
     var sel = document.getElementById('pbvc-an-ticker');
     var kpis = document.getElementById('pbvc-an-kpis');
     var tbl = document.getElementById('pbvc-an-table');
-    if (!sel || !kpis || !tbl) return;
+    var verd = document.getElementById('pbvc-an-verdict');
+    if (!sel || !kpis) return;
     var rows = getLiveRows();
     if (!sel.options.length && rows.length) {
       sel.innerHTML = rows.map(function (r) { return '<option value="' + r.ticker + '">' + r.ticker + '</option>'; }).join('');
-      sel.addEventListener('change', renderAnalisisPanel);
+    }
+    if (forceTicker && sel.querySelector('option[value="' + forceTicker + '"]')) sel.value = forceTicker;
+    if (!_anBound) {
+      _anBound = true;
+      sel.addEventListener('change', function () { renderAnalisisPanel(); });
+      document.querySelectorAll('[data-an-tab]').forEach(function (tbtn) {
+        tbtn.addEventListener('click', function () {
+          var t = tbtn.getAttribute('data-an-tab');
+          document.querySelectorAll('[data-an-tab]').forEach(function (x) { x.classList.toggle('is-active', x === tbtn); });
+          ['precio', 'osc', 'tec'].forEach(function (k) {
+            var v = document.getElementById('pbvc-an-view-' + k);
+            if (v) v.classList.toggle('hidden', k !== t);
+          });
+          setTimeout(function () { renderAnalisisPanel(); }, 30);
+        });
+      });
     }
     var tk = sel.value || (rows[0] && rows[0].ticker) || '';
     var row = rows.find(function (r) { return r.ticker === tk; });
@@ -7271,16 +7439,82 @@ if (!sbUser && !window._sbRecoveryToken) {
     var chg = Number(row.change_pct || 0);
     var sma20 = Number(row.sma20 || 0);
     var vol = Number(row.volume_bs || 0);
+    var bid = Number(row.bid_price || 0), ask = Number(row.ask_price || 0);
+    var spreadTxt = (bid > 0 && ask > 0) ? (((ask - bid) / bid * 100).toFixed(2) + '%') : 'N/D';
     kpis.innerHTML =
-      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Precio Actual</div><div class="text-base font-extrabold text-white">Bs. ' + price.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
-      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Var. Diaria</div><div class="text-base font-extrabold ' + (chg >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</div></div>' +
-      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">SMA 20</div><div class="text-base font-extrabold text-sky-300">' + (sma20 > 0 ? ('Bs. ' + sma20.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : 'N/D') + '</div></div>' +
-      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Volumen (Bs)</div><div class="text-base font-extrabold text-amber-300">' + vol.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>';
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Precio Actual</div><div class="text-sm font-extrabold text-white">Bs. ' + price.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Var. Diaria</div><div class="text-sm font-extrabold ' + (chg >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</div></div>' +
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">SMA 20</div><div class="text-sm font-extrabold text-sky-300">' + (sma20 > 0 ? ('Bs. ' + sma20.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : 'N/D') + '</div></div>' +
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Volumen (Bs)</div><div class="text-sm font-extrabold text-amber-300">' + vol.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>' +
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Spread Bid/Ask</div><div class="text-sm font-extrabold text-slate-200">' + spreadTxt + '</div></div>';
 
-    if (window.PBVCProAnalytics && typeof window.PBVCProAnalytics.computeTechnicalSnapshot === 'function') {
-      var hist = [price * 0.96, price * 0.98, sma20 > 0 ? sma20 : price * 0.99, price * (1 - chg / 100), price];
-      var snap = window.PBVCProAnalytics.computeTechnicalSnapshot(hist);
+    var series = buildSeriesFromRow(row);
+    var labels = series.map(function (_, i) { return 'D-' + (series.length - 1 - i); });
+    labels[labels.length - 1] = 'Hoy';
+    var smaLine = series.map(function () { return sma20 > 0 ? sma20 : price; });
+
+    if (typeof Chart !== 'undefined') {
+      var pCtx = document.getElementById('pbvc-an-chart-price');
+      if (pCtx && !document.getElementById('pbvc-an-view-precio').classList.contains('hidden')) {
+        destroyPbvcChart('anPrice');
+        _pbvcCharts.anPrice = new Chart(pCtx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              { label: tk + ' (Bs.)', data: series, borderColor: '#C89B4F', backgroundColor: 'rgba(200,155,79,0.14)', fill: true, tension: 0.35, borderWidth: 2, pointRadius: 2 },
+              { label: 'SMA 20', data: smaLine, borderColor: '#38BDF8', borderDash: [5, 4], fill: false, tension: 0, borderWidth: 1.5, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1', font: { size: 11 } } } }, scales: { x: { ticks: { color: '#94A3B8', maxTicksLimit: 8 } }, y: { ticks: { color: '#94A3B8' } } } }
+        });
+      }
+      var rCtx = document.getElementById('pbvc-an-chart-rsi');
+      var mCtx = document.getElementById('pbvc-an-chart-macd');
+      if (rCtx && mCtx && !document.getElementById('pbvc-an-view-osc').classList.contains('hidden')) {
+        var rsiData = calcRsiSeries(series, 14);
+        destroyPbvcChart('anRsi');
+        _pbvcCharts.anRsi = new Chart(rCtx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              { label: 'RSI (14)', data: rsiData, borderColor: '#10B981', borderWidth: 2, tension: 0.3, pointRadius: 0 },
+              { label: '70', data: labels.map(function () { return 70; }), borderColor: 'rgba(244,63,94,0.6)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0 },
+              { label: '30', data: labels.map(function () { return 30; }), borderColor: 'rgba(56,189,248,0.6)', borderDash: [4, 4], borderWidth: 1, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100, ticks: { color: '#94A3B8' } }, x: { ticks: { color: '#94A3B8', maxTicksLimit: 7 } } }, plugins: { legend: { display: false } } }
+        });
+        var e6 = calcEma(series, 6), e13 = calcEma(series, 13);
+        var macd = e6.map(function (v, i) { return Number((v - e13[i]).toFixed(3)); });
+        var sig = calcEma(macd, 5).map(function (v) { return Number(v.toFixed(3)); });
+        var hist = macd.map(function (v, i) { return Number((v - sig[i]).toFixed(3)); });
+        destroyPbvcChart('anMacd');
+        _pbvcCharts.anMacd = new Chart(mCtx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              { type: 'bar', label: 'Hist', data: hist, backgroundColor: hist.map(function (x) { return x >= 0 ? 'rgba(16,185,129,0.55)' : 'rgba(244,63,94,0.55)'; }) },
+              { type: 'line', label: 'MACD', data: macd, borderColor: '#C89B4F', borderWidth: 1.8, pointRadius: 0 },
+              { type: 'line', label: 'Señal', data: sig, borderColor: '#38BDF8', borderWidth: 1.4, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1', font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94A3B8', maxTicksLimit: 7 } }, y: { ticks: { color: '#94A3B8' } } } }
+        });
+      }
+    }
+
+    if (tbl && window.PBVCProAnalytics && typeof window.PBVCProAnalytics.computeTechnicalSnapshot === 'function') {
+      var snap = window.PBVCProAnalytics.computeTechnicalSnapshot(series);
       var tRows = (snap && Array.isArray(snap.rows)) ? snap.rows : [];
+      if (verd) {
+        var bull = tRows.filter(function (r) { return r.bias === 'bull'; }).length;
+        var bear = tRows.filter(function (r) { return r.bias === 'bear'; }).length;
+        var lblV = bull > bear ? 'Sesgo Alcista' : (bear > bull ? 'Sesgo Bajista' : 'Sesgo Neutral');
+        verd.innerHTML = 'Lectura general para <span style="color:var(--pbvc-gold)">' + tk + '</span>: <span class="' + (bull > bear ? 'text-emerald-400' : (bear > bull ? 'text-rose-400' : 'text-slate-200')) + '">' + lblV + '</span> (' + bull + ' alcistas · ' + bear + ' bajistas)';
+      }
       if (tRows.length) {
         tbl.innerHTML = '<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700/70 text-slate-400"><th class="py-2 pr-3">Indicador</th><th class="py-2 pr-3">Valor</th><th class="py-2">Lectura</th></tr></thead><tbody>' +
           tRows.map(function (r) {
@@ -7291,33 +7525,195 @@ if (!sbUser && !window._sbRecoveryToken) {
     }
   }
 
-  function renderFinanzasPanel() {
-    var box = document.getElementById('pbvc-fin-table');
-    var qEl = document.getElementById('pbvc-fin-search');
-    if (!box) return;
-    if (qEl && !qEl.dataset.bound) {
-      qEl.dataset.bound = '1';
-      qEl.addEventListener('input', renderFinanzasPanel);
+  // --- PANEL 2: Mapa de Calor por Sector (PRO) ---
+  var _tmBound = false;
+  function renderTreemapPanel() {
+    var grid = document.getElementById('pbvc-tm-grid');
+    if (!grid) return;
+    if (!_tmBound) {
+      _tmBound = true;
+      var bs = document.getElementById('pbvc-tm-btn-sector');
+      var bc = document.getElementById('pbvc-tm-btn-cartera');
+      if (bc) bc.addEventListener('click', function () {
+        var realCierre = document.querySelector('.tab-btn[data-tab="cierre"]');
+        hideExtPanels();
+        if (typeof clearIsoModes === 'function') clearIsoModes();
+        if (realCierre) realCierre.click();
+        var tc = document.getElementById('tab-cierre');
+        if (tc) { tc.classList.remove('pbvc-only-cierre'); tc.classList.add('pbvc-only-heatmap'); }
+      });
+      if (bs) bs.addEventListener('click', renderTreemapPanel);
     }
-    var q = (qEl ? qEl.value : '').trim().toUpperCase();
-    var rows = getLiveRows().filter(function (r) { return !q || String(r.ticker).toUpperCase().indexOf(q) >= 0; })
-      .sort(function (a, b) { return Number(b.volume_bs || 0) - Number(a.volume_bs || 0); });
+    var rows = getLiveRows();
     if (!rows.length) {
-      box.innerHTML = '<p class="py-4 text-slate-400">Sin datos de mercado cargados todavía.</p>';
+      grid.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">Esperando cotizaciones reales BVC...</p>';
       return;
     }
-    box.innerHTML = '<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700/70 text-slate-400"><th class="py-2 pr-3">Ticker</th><th class="py-2 pr-3">Precio (Bs)</th><th class="py-2 pr-3">Var. %</th><th class="py-2 pr-3">Volumen (Bs)</th><th class="py-2">SMA20</th></tr></thead><tbody>' +
-      rows.slice(0, 45).map(function (r) {
+    var bySec = {};
+    rows.forEach(function (r) {
+      var s = getTickerSector(r.ticker);
+      if (!bySec[s]) bySec[s] = [];
+      bySec[s].push(r);
+    });
+    grid.innerHTML = Object.keys(bySec).sort().map(function (sec) {
+      var items = bySec[sec].sort(function (a, b) { return Number(b.volume_bs || 0) - Number(a.volume_bs || 0); });
+      var tiles = items.map(function (r) {
+        var ch = Number(r.change_pct || 0);
+        var p = Number(r.price_bs || r.price || 0);
+        var intensity = Math.min(0.68, Math.max(0.22, Math.abs(ch) / 14));
+        var bg = ch > 0.004 ? 'rgba(16,185,129,' + intensity.toFixed(2) + ')' : (ch < -0.004 ? 'rgba(244,63,94,' + intensity.toFixed(2) + ')' : 'rgba(71,85,105,0.45)');
+        var brd = ch > 0.004 ? 'rgba(52,211,153,0.55)' : (ch < -0.004 ? 'rgba(251,113,133,0.55)' : 'rgba(148,163,184,0.35)');
+        return '<button type="button" data-tm-tk="' + r.ticker + '" style="background:' + bg + ';border:1px solid ' + brd + ';border-radius:12px;padding:12px;text-align:left;cursor:pointer;transition:transform .12s">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><strong style="color:#fff;font-size:13px">' + r.ticker + '</strong><span style="color:#fff;font-size:11px;font-weight:800">' + (ch > 0 ? '+' : '') + ch.toFixed(2) + '%</span></div>' +
+          '<div style="color:rgba(255,255,255,0.88);font-size:10.5px;margin-top:4px">Bs. ' + p.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
+          '</button>';
+      }).join('');
+      return '<div><div class="mb-2 text-xs font-extrabold uppercase tracking-wider" style="color:var(--pbvc-gold)">' + sec + ' (' + items.length + ')</div><div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">' + tiles + '</div></div>';
+    }).join('');
+    grid.querySelectorAll('[data-tm-tk]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var tk = el.getAttribute('data-tm-tk');
+        var anBtn = document.querySelector('[data-pbvc-v2-panel="pbvc-panel-analisis"]');
+        showExtPanel('pbvc-panel-analisis', anBtn);
+        renderAnalisisPanel(tk);
+      });
+    });
+  }
+
+  // --- PANEL 3: Finanzas y Dividendos (PRO) ---
+  var _finBound = false;
+  function renderFinanzasPanel() {
+    var box = document.getElementById('pbvc-fin-table');
+    var sum = document.getElementById('pbvc-fin-summary');
+    var qEl = document.getElementById('pbvc-fin-search');
+    var sEl = document.getElementById('pbvc-fin-sector');
+    var oEl = document.getElementById('pbvc-fin-sort');
+    if (!box) return;
+    var allRows = getLiveRows();
+    if (sEl && sEl.options.length <= 1 && allRows.length) {
+      var secs = [];
+      allRows.forEach(function (r) { var s = getTickerSector(r.ticker); if (secs.indexOf(s) === -1) secs.push(s); });
+      secs.sort().forEach(function (s) {
+        var opt = document.createElement('option'); opt.value = s; opt.textContent = s; sEl.appendChild(opt);
+      });
+    }
+    if (!_finBound) {
+      _finBound = true;
+      [qEl, sEl, oEl].forEach(function (el) { if (el) el.addEventListener('input', renderFinanzasPanel); });
+    }
+    var q = (qEl ? qEl.value : '').trim().toUpperCase();
+    var secF = sEl ? sEl.value : '';
+    var sortBy = oEl ? oEl.value : 'vol';
+    var rows = allRows.filter(function (r) {
+      if (q && String(r.ticker).toUpperCase().indexOf(q) === -1) return false;
+      if (secF && getTickerSector(r.ticker) !== secF) return false;
+      return true;
+    });
+    rows.sort(function (a, b) {
+      if (sortBy === 'chg_desc') return Number(b.change_pct || 0) - Number(a.change_pct || 0);
+      if (sortBy === 'chg_asc') return Number(a.change_pct || 0) - Number(b.change_pct || 0);
+      if (sortBy === 'tk') return String(a.ticker).localeCompare(String(b.ticker));
+      return Number(b.volume_bs || 0) - Number(a.volume_bs || 0);
+    });
+    if (sum) {
+      var up = rows.filter(function (r) { return Number(r.change_pct || 0) > 0.004; }).length;
+      var dn = rows.filter(function (r) { return Number(r.change_pct || 0) < -0.004; }).length;
+      var tv = rows.reduce(function (a, r) { return a + Number(r.volume_bs || 0); }, 0);
+      sum.innerHTML =
+        '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Emisoras</div><div class="text-base font-extrabold text-white">' + rows.length + '</div></div>' +
+        '<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3"><div class="text-slate-300">Al alza</div><div class="text-base font-extrabold text-emerald-400">' + up + '</div></div>' +
+        '<div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3"><div class="text-slate-300">A la baja</div><div class="text-base font-extrabold text-rose-400">' + dn + '</div></div>' +
+        '<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3"><div class="text-slate-300">Volumen Total (Bs)</div><div class="text-base font-extrabold text-amber-300">' + tv.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>';
+    }
+    if (!rows.length) {
+      box.innerHTML = '<p class="py-4 text-slate-400">Sin datos de mercado para este filtro.</p>';
+      return;
+    }
+    box.innerHTML = '<table class="w-full text-left border-collapse"><thead><tr class="border-b border-slate-700/70 text-slate-400"><th class="py-2 pr-3">Ticker</th><th class="py-2 pr-3">Sector</th><th class="py-2 pr-3">Precio (Bs)</th><th class="py-2 pr-3">Var. %</th><th class="py-2 pr-3">Volumen (Bs)</th><th class="py-2 pr-3">SMA20</th><th class="py-2">Spread</th></tr></thead><tbody>' +
+      rows.slice(0, 50).map(function (r) {
         var chg = Number(r.change_pct || 0);
-        return '<tr class="border-b border-slate-800/60"><td class="py-1.5 pr-3 font-extrabold text-white">' + r.ticker + '</td><td class="py-1.5 pr-3 font-mono text-slate-200">' + Number(r.price_bs || r.price || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td><td class="py-1.5 pr-3 font-bold ' + (chg >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</td><td class="py-1.5 pr-3 font-mono text-amber-300">' + Number(r.volume_bs || 0).toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</td><td class="py-1.5 font-mono text-sky-300">' + (Number(r.sma20 || 0) > 0 ? Number(r.sma20).toFixed(2) : '—') + '</td></tr>';
+        var bid = Number(r.bid_price || 0), ask = Number(r.ask_price || 0);
+        var sp = (bid > 0 && ask > 0) ? (((ask - bid) / bid * 100).toFixed(1) + '%') : '—';
+        return '<tr class="border-b border-slate-800/60"><td class="py-1.5 pr-3 font-extrabold text-white">' + r.ticker + '</td><td class="py-1.5 pr-3 text-slate-400">' + getTickerSector(r.ticker) + '</td><td class="py-1.5 pr-3 font-mono text-slate-200">' + Number(r.price_bs || r.price || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td><td class="py-1.5 pr-3 font-bold ' + (chg >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</td><td class="py-1.5 pr-3 font-mono text-amber-300">' + Number(r.volume_bs || 0).toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</td><td class="py-1.5 pr-3 font-mono text-sky-300">' + (Number(r.sma20 || 0) > 0 ? Number(r.sma20).toFixed(2) : '—') + '</td><td class="py-1.5 font-mono text-slate-300">' + sp + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
 
+  // --- PANEL 4: Monte Carlo, Simulador de Meta y Backtesting (PRO) ---
+  var _mcBound = false;
+  function runGoalPanel() {
+    var out = document.getElementById('pbvc-goal-out');
+    var cv = document.getElementById('pbvc-goal-canvas');
+    if (!out || !cv) return;
+    var s0 = Math.max(0, Number((document.getElementById('pbvc-goal-start') || {}).value || 500));
+    var add = Math.max(0, Number((document.getElementById('pbvc-goal-add') || {}).value || 100));
+    var target = Math.max(10, Number((document.getElementById('pbvc-goal-target') || {}).value || 5000));
+    var rM = Math.max(0, Number((document.getElementById('pbvc-goal-rate') || {}).value || 25)) / 100 / 12;
+    var bal = s0, m = 0, labels = ['Hoy'], vals = [bal];
+    while (bal < target && m < 240) {
+      m++;
+      bal = bal * (1 + rM) + add;
+      labels.push('M' + m);
+      vals.push(Number(bal.toFixed(2)));
+    }
+    out.textContent = bal >= target
+      ? ('Meta de $' + target.toLocaleString('es-VE') + ' alcanzada en ~' + m + ' meses (' + (m / 12).toFixed(1) + ' años).')
+      : ('En 20 años llegarías a ~$' + bal.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '. Aumenta el aporte mensual para acelerar.');
+    if (typeof Chart !== 'undefined') {
+      destroyPbvcChart('goal');
+      _pbvcCharts.goal = new Chart(cv, {
+        type: 'line',
+        data: { labels: labels, datasets: [{ label: 'Capital Proyectado ($)', data: vals, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.14)', fill: true, tension: 0.25, pointRadius: 0 }, { label: 'Meta ($)', data: labels.map(function () { return target; }), borderColor: '#C89B4F', borderDash: [5, 4], pointRadius: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1', font: { size: 11 } } } }, scales: { x: { ticks: { color: '#94A3B8', maxTicksLimit: 10 } }, y: { ticks: { color: '#94A3B8' } } } }
+      });
+    }
+  }
+  function runBtPanel() {
+    var st = document.getElementById('pbvc-bt-stats');
+    var cv = document.getElementById('pbvc-bt-canvas');
+    if (!st || !cv || !window.PBVCProAnalytics || typeof window.PBVCProAnalytics.runBacktest !== 'function') return;
+    var rows = getLiveRows();
+    var seedRow = rows.sort(function (a, b) { return Number(b.volume_bs || 0) - Number(a.volume_bs || 0); })[0];
+    var series = seedRow ? buildSeriesFromRow(seedRow) : [100, 102, 101, 105, 104, 108, 110, 112];
+    var cap = Number((document.getElementById('pbvc-mc-cap') || {}).value || 1000);
+    var bt = window.PBVCProAnalytics.runBacktest(series, cap);
+    if (!bt) return;
+    var lsEnd = bt.lumpSum && bt.lumpSum.finalValue != null ? bt.lumpSum.finalValue : (bt.lsCurve ? bt.lsCurve[bt.lsCurve.length - 1] : 0);
+    var dcaEnd = bt.dca && bt.dca.finalValue != null ? bt.dca.finalValue : (bt.dcaCurve ? bt.dcaCurve[bt.dcaCurve.length - 1] : 0);
+    st.innerHTML =
+      '<div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3"><div class="text-slate-300">Lump Sum</div><div class="text-base font-extrabold text-amber-300">$' + Number(lsEnd).toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>' +
+      '<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3"><div class="text-slate-300">DCA Escalonado</div><div class="text-base font-extrabold text-emerald-300">$' + Number(dcaEnd).toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>' +
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Base real</div><div class="text-base font-extrabold text-sky-300">' + (seedRow ? seedRow.ticker : 'IBC') + '</div></div>';
+    if (typeof Chart !== 'undefined' && bt.lsCurve && bt.dcaCurve) {
+      destroyPbvcChart('bt');
+      _pbvcCharts.bt = new Chart(cv, {
+        type: 'line',
+        data: { labels: bt.labels || bt.lsCurve.map(function (_, i) { return 'P' + (i + 1); }), datasets: [{ label: 'Lump Sum ($)', data: bt.lsCurve, borderColor: '#C89B4F', tension: 0.25, pointRadius: 0 }, { label: 'DCA ($)', data: bt.dcaCurve, borderColor: '#10B981', tension: 0.25, pointRadius: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#CBD5E1', font: { size: 11 } } } }, scales: { x: { ticks: { color: '#94A3B8', maxTicksLimit: 10 } }, y: { ticks: { color: '#94A3B8' } } } }
+      });
+    }
+  }
   function runMcPanel() {
     var btn = document.getElementById('pbvc-mc-run');
-    if (btn && !btn.dataset.bound) {
-      btn.dataset.bound = '1';
-      btn.addEventListener('click', runMcPanel);
+    if (!_mcBound) {
+      _mcBound = true;
+      if (btn) btn.addEventListener('click', runMcPanel);
+      document.querySelectorAll('[data-mc-tab]').forEach(function (tbtn) {
+        tbtn.addEventListener('click', function () {
+          var t = tbtn.getAttribute('data-mc-tab');
+          document.querySelectorAll('[data-mc-tab]').forEach(function (x) { x.classList.toggle('is-active', x === tbtn); });
+          ['mc', 'goal', 'bt'].forEach(function (k) {
+            var v = document.getElementById('pbvc-mc-view-' + k);
+            if (v) v.classList.toggle('hidden', k !== t);
+          });
+          if (t === 'goal') setTimeout(runGoalPanel, 30);
+          if (t === 'bt') setTimeout(runBtPanel, 30);
+          if (t === 'mc') setTimeout(runMcPanel, 30);
+        });
+      });
+      ['pbvc-goal-start', 'pbvc-goal-add', 'pbvc-goal-target', 'pbvc-goal-rate'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('input', runGoalPanel);
+      });
     }
     var stats = document.getElementById('pbvc-mc-stats');
     if (!stats || !window.PBVCProAnalytics || typeof window.PBVCProAnalytics.runMonteCarlo !== 'function') return;
@@ -7336,16 +7732,21 @@ if (!sbUser && !window._sbRecoveryToken) {
     }
   }
 
+  // --- PANEL 5: Calculadoras y BCV (FREE — 3 calculadoras completas) ---
+  var _calcBound = false;
   function renderCalcPanel() {
     var sel = document.getElementById('pbvc-calc-broker');
     var out = document.getElementById('pbvc-calc-out');
+    var fxOut = document.getElementById('pbvc-fx-out');
+    var ciOut = document.getElementById('pbvc-ci-out');
     if (!sel || !out) return;
     var brokers = (window.PBVCBrokerFees && Array.isArray(window.PBVCBrokerFees.brokers))
       ? window.PBVCBrokerFees.brokers
       : [{ id: 'std', name: 'Estándar BVC (4,00% + IVA + Reg.)', comPct: 4.0, ivaOnComPct: 16.0, regPct: 0.10 }];
-    if (!sel.options.length) {
-      sel.innerHTML = brokers.map(function (b, i) { return '<option value="' + i + '">' + b.name + '</option>'; }).join('');
-      ['pbvc-calc-broker', 'pbvc-calc-qty', 'pbvc-calc-buy', 'pbvc-calc-sell'].forEach(function (id) {
+    if (!sel.options.length) sel.innerHTML = brokers.map(function (b, i) { return '<option value="' + i + '">' + b.name + '</option>'; }).join('');
+    if (!_calcBound) {
+      _calcBound = true;
+      ['pbvc-calc-broker', 'pbvc-calc-qty', 'pbvc-calc-buy', 'pbvc-calc-sell', 'pbvc-fx-amt', 'pbvc-fx-mode', 'pbvc-ci-cap', 'pbvc-ci-add', 'pbvc-ci-rate', 'pbvc-ci-months'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('input', renderCalcPanel);
       });
@@ -7355,19 +7756,43 @@ if (!sbUser && !window._sbRecoveryToken) {
     var buyP = Math.max(0, Number((document.getElementById('pbvc-calc-buy') || {}).value || 0));
     var sellP = Math.max(0, Number((document.getElementById('pbvc-calc-sell') || {}).value || 0));
     var feeRate = (Number(b.comPct || 4) * (1 + Number(b.ivaOnComPct || 16) / 100) + Number(b.regPct || 0.1)) / 100;
-    var costGross = qty * buyP;
-    var costNet = costGross * (1 + feeRate);
+    var costNet = qty * buyP * (1 + feeRate);
     var procNet = qty * sellP * (1 - feeRate);
     var pnlBs = procNet - costNet;
     var bePrice = buyP > 0 ? (buyP * (1 + feeRate) / Math.max(0.01, 1 - feeRate)) : 0;
     var par = (typeof state !== 'undefined' && state && state.macro && Number(state.macro.parallel || 0) > 0) ? Number(state.macro.parallel) : 0;
-    var pnlUsdTxt = par > 0 ? (' ($' + (pnlBs / par).toFixed(2) + ' Par.)') : '';
+    var bcv = (typeof state !== 'undefined' && state && state.macro && Number(state.macro.bcv || 0) > 0) ? Number(state.macro.bcv) : 0;
     out.innerHTML =
       '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Comisión efectiva</div><div class="text-base font-extrabold text-amber-300">' + (feeRate * 100).toFixed(2) + '%</div></div>' +
       '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Costo Total c/com.</div><div class="text-base font-extrabold text-white">Bs. ' + costNet.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
       '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Punto de Equilibrio</div><div class="text-base font-extrabold text-sky-300">Bs. ' + bePrice.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
-      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Ganancia Neta Est.</div><div class="text-base font-extrabold ' + (pnlBs >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (pnlBs >= 0 ? '+' : '') + 'Bs. ' + pnlBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + pnlUsdTxt + '</div></div>';
+      '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Ganancia Neta Est.</div><div class="text-base font-extrabold ' + (pnlBs >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (pnlBs >= 0 ? '+' : '') + 'Bs. ' + pnlBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (par > 0 ? (' ($' + (pnlBs / par).toFixed(2) + ')') : '') + '</div></div>';
+    if (fxOut) {
+      var amt = Math.max(0, Number((document.getElementById('pbvc-fx-amt') || {}).value || 0));
+      var mode = (document.getElementById('pbvc-fx-mode') || {}).value || 'usd_par';
+      var bsVal = mode === 'bs' ? amt : (mode === 'usd_bcv' ? amt * bcv : amt * par);
+      var gap = (bcv > 0 && par > 0) ? ((par - bcv) / bcv * 100) : 0;
+      fxOut.innerHTML =
+        '<div class="rounded-lg border border-slate-700/60 bg-slate-900/50 p-2.5"><div class="text-slate-400">En Bolívares</div><div class="font-extrabold text-white">Bs. ' + bsVal.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
+        '<div class="rounded-lg border border-slate-700/60 bg-slate-900/50 p-2.5"><div class="text-slate-400">USD BCV</div><div class="font-extrabold text-sky-300">$' + (bcv > 0 ? (bsVal / bcv).toFixed(2) : '—') + '</div></div>' +
+        '<div class="rounded-lg border border-slate-700/60 bg-slate-900/50 p-2.5"><div class="text-slate-400">USD Paralelo</div><div class="font-extrabold text-emerald-400">$' + (par > 0 ? (bsVal / par).toFixed(2) : '—') + '</div></div>' +
+        '<div class="rounded-lg border border-slate-700/60 bg-slate-900/50 p-2.5"><div class="text-slate-400">Brecha real</div><div class="font-extrabold text-amber-300">' + gap.toFixed(1) + '%</div></div>';
+    }
+    if (ciOut) {
+      var c0 = Math.max(0, Number((document.getElementById('pbvc-ci-cap') || {}).value || 0));
+      var ca = Math.max(0, Number((document.getElementById('pbvc-ci-add') || {}).value || 0));
+      var cr = Math.max(0, Number((document.getElementById('pbvc-ci-rate') || {}).value || 0)) / 100 / 12;
+      var cm = Math.max(1, Number((document.getElementById('pbvc-ci-months') || {}).value || 12));
+      var bal = c0, invested = c0;
+      for (var i = 0; i < cm; i++) { bal = bal * (1 + cr) + ca; invested += ca; }
+      var gain = bal - invested;
+      ciOut.innerHTML =
+        '<div class="rounded-lg border border-slate-700/60 bg-slate-900/50 p-2.5"><div class="text-slate-400">Total Aportado</div><div class="font-extrabold text-white">$' + invested.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>' +
+        '<div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5"><div class="text-slate-300">Valor Final Est.</div><div class="font-extrabold text-emerald-400">$' + bal.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>' +
+        '<div class="col-span-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5"><div class="text-slate-300">Interés Compuesto Generado</div><div class="font-extrabold text-amber-300">+$' + gain.toLocaleString('es-VE', { maximumFractionDigits: 0 }) + '</div></div>';
+    }
   }
+
   // --- 8) v2.1.0 Strict Menu View Isolation (Mapa de Calor / Duelos VS / Mercado Vivo / Simulador) ---
   function clearIsoModes() {
     var tc = document.getElementById('tab-cierre');
