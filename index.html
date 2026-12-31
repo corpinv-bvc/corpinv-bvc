@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.16')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.16</button>
+            <button onclick="showToast('Novedades v2.9.19')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.19</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.16')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.19')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -522,9 +522,9 @@
         <div id="wallet-menu" class="hidden absolute left-0 right-0 mt-1 card rounded-xl shadow-2xl p-1.5 z-50">
           <div id="wallet-list" class="space-y-0.5"></div>
           <div class="my-1 border-t" style="border-color: var(--border);"></div>
-          <button onclick="createNewWallet()" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-500/15" style="color: var(--gold);">
-            <span class="flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Añadir 2da cartera</span>
-            <span class="badge-pro">SOLO PRO</span>
+          <button id="btn-add-wallet" onclick="createNewWallet()" class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-500/15" style="color: var(--gold);">
+            <span id="btn-add-wallet-lbl" class="flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Añadir 2da cartera</span>
+            <span id="btn-add-wallet-badge" class="badge-pro">SOLO PRO</span>
           </button>
         </div>
       </div>
@@ -2134,13 +2134,32 @@
       const tb = document.getElementById('wallet-tier-badge');
       tb.textContent = w.isPrimary ? 'PRINCIPAL' : '2DA · SOLO PRO';
       tb.className = w.isPrimary ? 'badge-free' : 'badge-pro';
-      const pc = document.getElementById('perfil-wallet-count'); if (pc) pc.textContent = Object.keys(WALLETS).length + ' carteras';
+      const wCount = Object.keys(WALLETS).length;
+      const pc = document.getElementById('perfil-wallet-count'); if (pc) pc.textContent = wCount + (wCount === 1 ? ' cartera' : ' carteras');
+      const addWBtn = document.getElementById('btn-add-wallet');
+      const addWLbl = document.getElementById('btn-add-wallet-lbl');
+      const addWBadge = document.getElementById('btn-add-wallet-badge');
+      if (addWBtn) {
+        const atLimit = wCount >= 2;
+        addWBtn.disabled = atLimit;
+        addWBtn.className = atLimit
+          ? 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold opacity-50 cursor-not-allowed'
+          : 'w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-500/15';
+        if (addWLbl) addWLbl.innerHTML = atLimit
+          ? '<i data-lucide="lock" class="w-3.5 h-3.5"></i> Límite alcanzado (2/2)'
+          : '<i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Añadir 2da cartera';
+        if (addWBadge) addWBadge.textContent = atLimit ? 'MÁX 2' : 'SOLO PRO';
+      }
       document.getElementById('wallet-list').innerHTML = Object.entries(WALLETS).map(([name, obj]) => `
-        <button onclick="selectWallet('${name}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold ${name === activeWallet ? 'bg-amber-500/20' : 'hover:bg-slate-500/10'}">
-          <span class="flex items-center gap-1.5">${name} ${obj.proOnly ? '<span class="badge-pro">SOLO PRO</span>' : ''}</span>
-          ${name === activeWallet ? '<span class="text-emerald-400">●</span>' : ''}
-        </button>
+        <div class="w-full flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg ${name === activeWallet ? 'bg-amber-500/20' : 'hover:bg-slate-500/10'}">
+          <button type="button" onclick="selectWallet('${name}')" class="flex-1 flex items-center justify-between px-1 py-0.5 text-left text-xs font-bold min-w-0">
+            <span class="flex items-center gap-1.5 truncate">${name} ${obj.proOnly ? '<span class="badge-pro">SOLO PRO</span>' : ''}</span>
+            ${name === activeWallet ? '<span class="text-emerald-400 ml-1">●</span>' : ''}
+          </button>
+          ${!obj.isPrimary ? `<button type="button" title="Eliminar cartera secundaria" onclick="event.stopPropagation(); deleteSecondaryWallet('${name}')" class="shrink-0 rounded-md p-1 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+        </div>
       `).join('');
+      if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
       const fxLiveNow = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
       let invUsdNow = 0;
       if (w.trades && Array.isArray(w.trades) && w.trades.length) {
@@ -2935,7 +2954,15 @@
     function calcFx() { const bs = Number(document.getElementById('fx-bs').value||0); document.getElementById('fx-v1').textContent = '$'+(bs/36.5).toFixed(2); document.getElementById('fx-v2').textContent = '$'+(bs/51.5).toFixed(2); }
     function toggleWalletMenu() { document.getElementById('wallet-menu').classList.toggle('hidden'); }
     function toggleAccountMenu() { document.getElementById('acct-menu').classList.toggle('hidden'); }
-    function selectWallet(n) { activeWallet = n; document.getElementById('wallet-menu').classList.add('hidden'); renderWallets(); showToast('Cartera activa: ' + n); }
+    function selectWallet(n) {
+      document.getElementById('wallet-menu')?.classList.add('hidden');
+      if (!n || !WALLETS[n]) return;
+      if (n === activeWallet) return;
+      try { localStorage.setItem('pbvc_active_wallet_v2', n); } catch (_) {}
+      activeWallet = n;
+      showToast('Cambiando a cartera ' + n + '...');
+      window.location.reload();
+    }
     function pbvcEnsurePortfoliosArray(st) {
       if (!st || typeof st !== 'object') return [];
       if (!Array.isArray(st.portfolios) || !st.portfolios.length) {
@@ -2960,6 +2987,7 @@
       WALLETS[next] = WALLETS[prev];
       delete WALLETS[prev];
       activeWallet = next;
+      try { localStorage.setItem('pbvc_active_wallet_v2', next); } catch (_) {}
       if (typeof window.pbvcSaveAllNow === 'function') {
         window.pbvcSaveAllNow(function (st) {
           var arr = pbvcEnsurePortfoliosArray(st);
@@ -2967,6 +2995,12 @@
           if (!p && arr[0]) p = arr[0];
           if (p) p.name = next;
           if (arr[0] === p) st.activePortfolioName = next;
+          if (Array.isArray(st.calendarEventsV2)) {
+            st.calendarEventsV2.forEach(function (ev) {
+              if (ev && String(ev.wallet || '').toUpperCase().trim() === prev) ev.wallet = next;
+            });
+            try { localStorage.setItem('pbvc_beta_cal_events_v2', JSON.stringify(st.calendarEventsV2)); } catch (_) {}
+          }
         });
       }
       renderWallets();
@@ -2974,26 +3008,69 @@
     }
     async function createNewWallet() {
       document.getElementById('wallet-menu')?.classList.add('hidden');
+      if (Object.keys(WALLETS).length >= 2) {
+        showToast('Límite máximo alcanzado: solo se permiten 2 carteras por cuenta.');
+        return;
+      }
       const raw = await window.pbvcPromptModal({
-        title: 'Crear nueva cartera (PRO)',
-        message: 'Indica el nombre de tu nueva cartera independiente. Iniciará vacía lista para tus operaciones.',
+        title: 'Crear 2da cartera (PRO)',
+        message: 'Indica el nombre de tu 2da cartera independiente (máximo 2 carteras por cuenta). Iniciará vacía.',
         defaultValue: 'LARGO PLAZO',
         placeholder: 'Ej. LARGO PLAZO',
         confirmText: 'Crear cartera'
       });
       const name = String(raw || '').trim().toUpperCase();
       if (!name) return;
-      if (!WALLETS[name]) {
-        WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, costBs:0, invUsdHist:0, varPct:'0.00%', varUsd:'$0.00', positions:[], trades:[] };
-        if (typeof window.pbvcSaveAllNow === 'function') {
-          window.pbvcSaveAllNow(function (st) {
-            var arr = pbvcEnsurePortfoliosArray(st);
-            var exists = arr.some(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === name; });
-            if (!exists) arr.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now(), name: name, trades: [], holdings: null });
-          });
-        }
+      if (WALLETS[name]) { showToast('Ya existe una cartera llamada ' + name); return; }
+      WALLETS[name] = { isPrimary:false, proOnly:true, usd:0, bs:0, costBs:0, invUsdHist:0, varPct:'0.00%', varUsd:'$0.00', positions:[], trades:[] };
+      try { localStorage.setItem('pbvc_active_wallet_v2', name); } catch (_) {}
+      if (typeof window.pbvcSaveAllNow === 'function') {
+        await window.pbvcSaveAllNow(function (st) {
+          var arr = pbvcEnsurePortfoliosArray(st);
+          var exists = arr.some(function (x) { return String(x.name || x.id || '').toUpperCase().trim() === name; });
+          if (!exists && arr.length < 2) {
+            arr.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now(), name: name, trades: [], holdings: null });
+          }
+        });
       }
-      selectWallet(name);
+      window.location.reload();
+    }
+    async function deleteSecondaryWallet(name) {
+      document.getElementById('wallet-menu')?.classList.add('hidden');
+      const targetName = String(name || '').trim().toUpperCase();
+      if (!targetName || !WALLETS[targetName]) return;
+      if (WALLETS[targetName].isPrimary) {
+        showToast('La cartera principal no se puede eliminar.');
+        return;
+      }
+      const ok = await window.pbvcConfirmModal({
+        title: 'Eliminar cartera secundaria ' + targetName,
+        message: '¿Deseas eliminar la cartera "' + targetName + '" junto con todas sus operaciones y notas de calendario? Tu cartera principal no se verá afectada.',
+        confirmText: 'Eliminar cartera',
+        danger: true
+      });
+      if (!ok) return;
+      const primaryKey = Object.keys(WALLETS).find(k => WALLETS[k] && WALLETS[k].isPrimary) || Object.keys(WALLETS)[0] || 'PRINCIPAL';
+      delete WALLETS[targetName];
+      try { localStorage.setItem('pbvc_active_wallet_v2', primaryKey); } catch (_) {}
+      if (typeof window.pbvcSaveAllNow === 'function') {
+        await window.pbvcSaveAllNow(function (st) {
+          var arr = pbvcEnsurePortfoliosArray(st);
+          // Nunca eliminar el índice 0 (cartera principal)
+          st.portfolios = arr.filter(function (p, idx) {
+            if (idx === 0) return true;
+            return String(p.name || p.id || '').toUpperCase().trim() !== targetName;
+          });
+          if (Array.isArray(st.calendarEventsV2)) {
+            st.calendarEventsV2 = st.calendarEventsV2.filter(function (ev) {
+              return !(ev && String(ev.wallet || '').toUpperCase().trim() === targetName);
+            });
+            try { localStorage.setItem('pbvc_beta_cal_events_v2', JSON.stringify(st.calendarEventsV2)); } catch (_) {}
+          }
+        });
+      }
+      showToast('Cartera secundaria "' + targetName + '" eliminada');
+      window.location.reload();
     }
     function toggleCollapseSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
     function toggleDrawer(open) { document.getElementById('sidebar').classList.toggle('-translate-x-full', !open); document.getElementById('mobile-backdrop').classList.toggle('hidden', !open); }
@@ -5340,15 +5417,32 @@
   };
 
   // 7. Calendario interactivo (cambiar mes, seleccionar día, añadir y eliminar eventos)
+  function pbvcGetActiveCalWallet() {
+    return String(typeof activeWallet !== 'undefined' && activeWallet ? activeWallet : 'PRINCIPAL').toUpperCase().trim();
+  }
+  function pbvcIsActiveWalletPrimary() {
+    if (typeof WALLETS === 'undefined' || !WALLETS) return true;
+    var aw = pbvcGetActiveCalWallet();
+    if (WALLETS[aw]) return Boolean(WALLETS[aw].isPrimary);
+    var keys = Object.keys(WALLETS);
+    return !keys.length || keys[0].toUpperCase().trim() === aw;
+  }
+  function pbvcFilterCalEventsForWallet(allEvs) {
+    var aw = pbvcGetActiveCalWallet();
+    var isPrim = pbvcIsActiveWalletPrimary();
+    return (Array.isArray(allEvs) ? allEvs : []).filter(function (ev) {
+      if (!ev || typeof ev !== 'object') return false;
+      var wTag = String(ev.wallet || '').toUpperCase().trim();
+      if (!wTag) return isPrim;
+      return wTag === aw;
+    });
+  }
   function getCalEvents() {
     try {
       var saved = JSON.parse(localStorage.getItem(CAL_STORE_KEY) || 'null');
       if (Array.isArray(saved)) return saved;
     } catch (_) {}
-    return [
-      { id: 'e1', key: '2026-12-30', label: '30 Dic', text: 'Inicio mantenimiento v2.0 (19:00).' },
-      { id: 'e2', key: '2027-01-02', label: '02 Ene', text: 'Reinicio operaciones BVC 2027.' }
-    ];
+    return [];
   }
   function saveCalEvents(list) {
     try { localStorage.setItem(CAL_STORE_KEY, JSON.stringify(list)); } catch (_) {}
@@ -5372,7 +5466,7 @@
       lbl = String(day).padStart(2, '0') + ' ' + shortM[mo];
     }
     var list = getCalEvents();
-    list.push({ id: 'ceiba_' + Date.now(), key: key, label: lbl, time: '09:00', text: String(text || 'Evento BVC').trim(), fired: false });
+    list.push({ id: 'ceiba_' + Date.now(), wallet: pbvcGetActiveCalWallet(), key: key, label: lbl, time: '09:00', text: String(text || 'Evento BVC').trim(), fired: false });
     saveCalEvents(list);
     CAL_YEAR = yr; CAL_MONTH = mo; CAL_SEL_DAY = day;
     renderInteractiveCalendar();
@@ -5389,7 +5483,7 @@
     if (titleEl) titleEl.textContent = months[CAL_MONTH] + ' ' + CAL_YEAR;
     if (selLbl) selLbl.textContent = String(CAL_SEL_DAY).padStart(2, '0') + ' ' + shortM[CAL_MONTH] + ' ' + CAL_YEAR;
 
-    var events = getCalEvents();
+    var events = pbvcFilterCalEventsForWallet(getCalEvents());
     var firstDay = new Date(CAL_YEAR, CAL_MONTH, 1).getDay(); // 0=Dom
     var offset = (firstDay + 6) % 7; // Lun=0
     var daysInMonth = new Date(CAL_YEAR, CAL_MONTH + 1, 0).getDate();
@@ -5453,7 +5547,7 @@
     var k = CAL_YEAR + '-' + String(CAL_MONTH + 1).padStart(2, '0') + '-' + String(CAL_SEL_DAY).padStart(2, '0');
     var lbl = String(CAL_SEL_DAY).padStart(2, '0') + ' ' + shortM[CAL_MONTH];
     var evs = getCalEvents();
-    evs.unshift({ id: 'ev_' + Date.now(), key: k, label: lbl, time: tm, text: txt, fired: false });
+    evs.unshift({ id: 'ev_' + Date.now(), wallet: pbvcGetActiveCalWallet(), key: k, label: lbl, time: tm, text: txt, fired: false });
     saveCalEvents(evs);
     inp.value = '';
     renderInteractiveCalendar();
@@ -6559,7 +6653,7 @@ window.runMonteCarlo = window.runStatSimulation;
     }
     if (!currentState || typeof currentState !== 'object') currentState = { portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }], macro: {} };
     if (typeof patchFn === 'function') patchFn(currentState);
-    pbvcTriggerCloudSave(currentState);
+    return pbvcTriggerCloudSave(currentState);
   };
 
   function pbvcGetActivePortfolioRef(st) {
@@ -6744,6 +6838,7 @@ window.runMonteCarlo = window.runStatSimulation;
 
   function clearAllAuthStorage() {
     try { localStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
+    try { localStorage.removeItem('pbvc_active_wallet_v2'); } catch (_) {}
     try { sessionStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
     var toRm = [];
     for (var i = 0; i < localStorage.length; i++) {
@@ -7040,7 +7135,11 @@ window.runMonteCarlo = window.runStatSimulation;
       });
     }
 
-    if (typeof activeWallet !== 'undefined') activeWallet = firstWalletName || 'PRINCIPAL';
+    var savedActiveW = '';
+    try { savedActiveW = String(localStorage.getItem('pbvc_active_wallet_v2') || '').toUpperCase().trim(); } catch (_) {}
+    var chosenWallet = (savedActiveW && WALLETS[savedActiveW]) ? savedActiveW : (firstWalletName || 'PRINCIPAL');
+    if (typeof activeWallet !== 'undefined') activeWallet = chosenWallet;
+    activeTrades = (WALLETS[chosenWallet] && Array.isArray(WALLETS[chosenWallet].trades)) ? WALLETS[chosenWallet].trades : [];
     if (typeof REAL_HISTORY_TRADES !== 'undefined') {
       REAL_HISTORY_TRADES.length = 0;
       activeTrades.forEach(function (t) { REAL_HISTORY_TRADES.push(t); });
@@ -7077,6 +7176,7 @@ window.runMonteCarlo = window.runStatSimulation;
       if (typeof window.pbvcRebuildResumenCharts === 'function') { try { window.pbvcRebuildResumenCharts(); } catch (_) {} }
       if (typeof window.renderBreakevenCard === 'function') { try { window.renderBreakevenCard(); } catch (_) {} }
       if (typeof window.updateGoalSim === 'function') { try { window.updateGoalSim(); } catch (_) {} }
+      if (typeof window.renderInteractiveCalendar === 'function') { try { window.renderInteractiveCalendar(); } catch (_) {} }
     };
   }
 
