@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.1')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.1</button>
+            <button onclick="showToast('Novedades v2.9.2')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.2</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.1')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.2')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1617,10 +1617,10 @@
             <label>Horizonte (años: <strong id="mc-yr-lbl">10</strong>)<input id="mc-years" type="range" min="1" max="30" value="10" oninput="window.runStatSimulation()" class="w-full accent-amber-500 mt-1" /></label>
             <label>Aporte mensual ($)<input id="mc-contrib" type="number" value="150" min="0" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
             <label>Crec. aporte (%/año)<input id="mc-growth" type="number" value="5" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
-            <label>Meta objetivo ($)<input id="mc-goal" type="number" value="25000" min="100" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Meta objetivo ($)<input id="mc-goal" type="number" value="25000" min="0" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
             <label>Inflación anual esperada (%)<input id="mc-infl" type="number" value="18" min="0" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1 text-rose-300 font-bold" /></label>
             <label>Retorno anual esperado (%)<input id="mc-ret" type="number" value="24" step="0.5" oninput="window.runStatSimulation()" class="input-field mt-1 text-emerald-300 font-bold" /></label>
-            <label>Volatilidad anual (%)<input id="mc-vol" type="number" value="28" min="1" step="1" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
+            <label>Volatilidad anual (%)<input id="mc-vol" type="number" value="28" min="0" step="1" oninput="window.runStatSimulation()" class="input-field mt-1" /></label>
             <label>Dividendos reinv. (%/año)<input id="mc-div" type="number" value="2.5" min="0" step="0.1" oninput="window.runStatSimulation()" class="input-field mt-1 text-sky-300 font-bold" /></label>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1787,9 +1787,10 @@
         <!-- 2. Inflación Proyectada (6 Meses) (reubicada desde Inversión) -->
         <div class="card rounded-xl p-4 space-y-2.5 text-xs">
           <div class="flex items-center justify-between"><h2 class="text-sm font-black">Inflación Proyectada (6 Meses) <span class="badge-free">FREE</span></h2><span class="text-[10.5px] font-bold text-amber-400">Poder Adquisitivo</span></div>
-          <div class="grid grid-cols-2 gap-2">
-            <label>Capital Base ($)<input id="inf-base" type="number" value="500" oninput="calcInf6m()" class="input-field mt-1" /></label>
-            <label>Inflación Mensual (%)<input id="inf-rate" type="number" value="5" step="0.5" oninput="calcInf6m()" class="input-field mt-1" /></label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label>Moneda<select id="inf-ccy" onchange="calcInf6m()" class="input-field mt-1"><option value="USD">Dólares ($)</option><option value="BS">Bolívares (Bs.)</option></select></label>
+            <label><span id="inf-base-lbl">Capital Base ($)</span><input id="inf-base" type="number" value="500" min="0" oninput="calcInf6m()" class="input-field mt-1" /></label>
+            <label>Inflación Mensual (%)<input id="inf-rate" type="number" value="5" min="0" step="0.5" oninput="calcInf6m()" class="input-field mt-1" /></label>
           </div>
           <div id="inf-out" class="card-2 rounded-xl p-3 text-xs muted">En 6 meses valdrá <strong class="text-amber-400">$373,11 reales</strong> (<strong class="text-rose-400">-25,4%</strong> poder de compra).</div>
         </div>
@@ -2986,12 +2987,25 @@
     }
 
     function calcInf6m() {
-      const base = parseFloat(document.getElementById('inf-base')?.value) || 500;
-      const r = (parseFloat(document.getElementById('inf-rate')?.value) || 5) / 100;
+      const ccy = document.getElementById('inf-ccy')?.value || 'USD';
+      const lbl = document.getElementById('inf-base-lbl');
+      if (lbl) lbl.textContent = ccy === 'BS' ? 'Capital Base (Bs.)' : 'Capital Base ($)';
+      const rawBase = document.getElementById('inf-base')?.value;
+      const rawRate = document.getElementById('inf-rate')?.value;
+      const base = (rawBase === '' || rawBase === undefined || isNaN(parseFloat(rawBase))) ? 0 : Math.max(0, parseFloat(rawBase));
+      const r = ((rawRate === '' || rawRate === undefined || isNaN(parseFloat(rawRate))) ? 0 : Math.max(0, parseFloat(rawRate))) / 100;
       const real = base / Math.pow(1 + r, 6);
-      const loss = ((real - base) / base) * 100;
+      const loss = base > 0 ? (((real - base) / base) * 100) : 0;
+      const fxPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 0) || 0;
       const el = document.getElementById('inf-out');
-      if (el) el.innerHTML = `En 6 meses valdrá <strong class="text-amber-400">$${real.toFixed(2)} reales</strong> (<strong class="text-rose-400">${loss.toFixed(1)}%</strong> poder de compra).`;
+      if (!el) return;
+      if (ccy === 'BS') {
+        const eqUsd = fxPar > 1 ? ` · ≈ <strong>$${(real / fxPar).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> Par. hoy` : '';
+        el.innerHTML = `En 6 meses valdrá <strong class="text-amber-400">Bs. ${real.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} reales</strong> (<strong class="text-rose-400">${loss.toFixed(1)}%</strong> poder de compra)${eqUsd}.`;
+      } else {
+        const eqBs = fxPar > 1 ? ` · ≈ <strong>Bs. ${(real * fxPar).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong> Par. hoy` : '';
+        el.innerHTML = `En 6 meses valdrá <strong class="text-amber-400">$${real.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} reales</strong> (<strong class="text-rose-400">${loss.toFixed(1)}%</strong> poder de compra)${eqBs}.`;
+      }
     }
 
     // ==================== SIMULACIÓN: SUB-TABS + MERCADO (±%) + BACKTESTING ====================
@@ -4251,18 +4265,23 @@
     return [];
   }
 
-  function pbvcFxRatioForDays(days) {
-    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2) return 1;
+  function pbvcFxRatioFromDate(isoDate) {
+    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2 || !isoDate) return 1;
     var latest = PBVC_TM_FX_HIST[PBVC_TM_FX_HIST.length - 1];
-    var targetMs = new Date(latest.date + 'T12:00:00Z').getTime() - (days * 86400000);
     var base = PBVC_TM_FX_HIST[0];
     for (var i = 0; i < PBVC_TM_FX_HIST.length; i++) {
-      var t = new Date(PBVC_TM_FX_HIST[i].date + 'T12:00:00Z').getTime();
-      if (t <= targetMs) base = PBVC_TM_FX_HIST[i];
+      if (PBVC_TM_FX_HIST[i].date <= isoDate) base = PBVC_TM_FX_HIST[i];
       else break;
     }
     if (!base || !(base.rate > 0) || !(latest.rate > 0)) return 1;
-    return latest.rate / base.rate; // >1 cuando el dólar subió (bolívar se devaluó)
+    return latest.rate / base.rate;
+  }
+
+  function pbvcFxRatioForDays(days) {
+    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2) return 1;
+    var latest = PBVC_TM_FX_HIST[PBVC_TM_FX_HIST.length - 1];
+    var targetIso = new Date(new Date(latest.date + 'T12:00:00Z').getTime() - (days * 86400000)).toISOString().slice(0, 10);
+    return pbvcFxRatioFromDate(targetIso);
   }
 
   async function pbvcEnsureTreemapHistory(period) {
@@ -4337,36 +4356,47 @@
         if (px >= sma) aboveSma++;
       }
 
-      // Calcular variación nominal en Bs. según el período seleccionado
+      // Calcular variación nominal en Bs. y la ventana exacta de fechas de la acción (para empatar el FX)
       var chgBs = Number(live.change_pct || 0);
-      var h20 = Array.isArray(live.history_20) ? live.history_20.map(function (v) {
+      var h20Raw = Array.isArray(live.history_20) ? live.history_20 : [];
+      var h20 = h20Raw.map(function (v) {
         return typeof v === 'number' ? v : Number((v && (v.price_bs || v.price || v.close || v.value)) || 0);
-      }).filter(function (v) { return v > 0; }) : [];
+      }).filter(function (v) { return v > 0; });
+      var stockFxRatio = 1;
 
       if (period === '1D') {
         chgBs = Number(live.change_pct || 0);
+        stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
       } else if (period === '1S') {
         if (h20.length >= 2) {
           var base5 = h20[Math.max(0, h20.length - 5)];
           var cur5 = px > 0 ? px : h20[h20.length - 1];
           if (base5 > 0 && cur5 > 0) chgBs = ((cur5 - base5) / base5) * 100;
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(Math.min(7, h20.length)) : 1;
+        } else {
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
         }
       } else {
         var hp = histByTk[it.tk];
-        if (hp && hp.first > 0) {
+        if (hp && hp.first > 0 && hp.firstDate) {
           var curP = px > 0 ? px : hp.last;
           chgBs = ((curP - hp.first) / hp.first) * 100;
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioFromDate(hp.firstDate) : 1;
         } else if (h20.length >= 2) {
           var baseH = h20[0];
           var curH = px > 0 ? px : h20[h20.length - 1];
           if (baseH > 0 && curH > 0) chgBs = ((curH - baseH) / baseH) * 100;
+          var h20FirstDate = (h20Raw[0] && typeof h20Raw[0] === 'object' && h20Raw[0].date) ? String(h20Raw[0].date).slice(0, 10) : '';
+          stockFxRatio = (ccy === 'USD') ? (h20FirstDate ? pbvcFxRatioFromDate(h20FirstDate) : pbvcFxRatioForDays(Math.round(h20.length * 1.45))) : 1;
+        } else {
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
         }
       }
 
-      // Si la moneda es USD real, deflactar por la variación real del dólar paralelo en ese tramo
+      // Si la moneda es USD real, deflactar EXACTAMENTE por la variación del paralelo en la misma ventana de fechas de la acción
       var chgFinal = chgBs;
-      if (ccy === 'USD' && fxRatio > 0 && fxRatio !== 1) {
-        chgFinal = (((1 + (chgBs / 100)) / fxRatio) - 1) * 100;
+      if (ccy === 'USD' && stockFxRatio > 0 && stockFxRatio !== 1) {
+        chgFinal = (((1 + (chgBs / 100)) / stockFxRatio) - 1) * 100;
       }
 
       if (px > 0) {
@@ -4380,7 +4410,14 @@
     if (pulseEl) {
       var smaPct = withSma > 0 ? Math.round((aboveSma / withSma) * 100) : 0;
       var upPct = activeCnt > 0 ? Math.round((upCnt / activeCnt) * 100) : 0;
-      var fxNote = (ccy === 'USD' && fxRatio !== 1) ? (' · Paralelo ' + period + ': ' + ((fxRatio - 1) * 100 >= 0 ? '+' : '') + ((fxRatio - 1) * 100).toFixed(1) + '%') : '';
+      var earliestHist = '';
+      Object.keys(histByTk).forEach(function (k) {
+        var d = histByTk[k] && histByTk[k].firstDate;
+        if (d && (!earliestHist || d < earliestHist)) earliestHist = d;
+      });
+      var effFx = (period === '1D') ? pbvcFxRatioForDays(1) : (period === '1S' ? pbvcFxRatioForDays(7) : (earliestHist ? pbvcFxRatioFromDate(earliestHist) : pbvcFxRatioForDays(28)));
+      var histTag = (period !== '1D' && period !== '1S' && earliestHist) ? (' desde ' + earliestHist) : (period !== '1D' && period !== '1S' ? ' (últimas 20 sesiones)' : '');
+      var fxNote = (ccy === 'USD' && effFx !== 1) ? (' · Paralelo' + histTag + ': ' + ((effFx - 1) * 100 >= 0 ? '+' : '') + ((effFx - 1) * 100).toFixed(1) + '%') : histTag;
       pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + fxNote;
     }
 
@@ -4421,7 +4458,7 @@
 
   window.renderFullMarketCards = function renderFullMarketCards() {
     var grid = document.getElementById('market-cards-grid');
-    var tbody = document.getElementById('market-tbody');
+    var tbody = document.getElementById('market-table-body') || document.getElementById('market-tbody');
     if (!grid && !tbody) return;
     loadCatalog45();
     var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
@@ -4545,6 +4582,7 @@
       }
     }
     if (barA) barA.classList.toggle('hidden', NEWS_TAB_MODE !== 'archive');
+    if (NEWS_TAB_MODE === 'archive' && typeof window.pbvcSyncNewsMonthSelect === 'function') window.pbvcSyncNewsMonthSelect();
     window.renderNews();
   };
 
@@ -4879,15 +4917,23 @@
 <script>
 /* Motor de Simulación Estadística Avanzada (inflación, dividendos, P10/P25/P50/P75/P90, Sharpe y VaR 95%) */
 window.runStatSimulation = function () {
-  var yrs = Math.max(1, Math.min(30, Number(document.getElementById('mc-years')?.value) || 10));
+  var readNum = function (id, defVal) {
+    var el = document.getElementById(id);
+    if (!el) return defVal;
+    var raw = String(el.value).trim();
+    if (raw === '' || raw === '-' || raw === '+') return defVal;
+    var n = Number(raw);
+    return isFinite(n) ? n : defVal;
+  };
+  var yrs = Math.max(1, Math.min(30, readNum('mc-years', 10)));
   var lblYr = document.getElementById('mc-yr-lbl'); if (lblYr) lblYr.textContent = yrs;
-  var contrib = Math.max(0, Number(document.getElementById('mc-contrib')?.value) || 0);
-  var growth = (Number(document.getElementById('mc-growth')?.value) || 0) / 100;
-  var goal = Math.max(1, Number(document.getElementById('mc-goal')?.value) || 25000);
-  var infl = Math.max(0, Number(document.getElementById('mc-infl')?.value) || 0) / 100;
-  var ret = (Number(document.getElementById('mc-ret')?.value) || 24) / 100;
-  var divY = Math.max(0, Number(document.getElementById('mc-div')?.value) || 0) / 100;
-  var vol = Math.max(0.01, Number(document.getElementById('mc-vol')?.value) || 28) / 100;
+  var contrib = Math.max(0, readNum('mc-contrib', 0));
+  var growth = readNum('mc-growth', 0) / 100;
+  var goal = Math.max(0, readNum('mc-goal', 0));
+  var infl = Math.max(0, readNum('mc-infl', 0)) / 100;
+  var ret = readNum('mc-ret', 0) / 100;
+  var divY = Math.max(0, readNum('mc-div', 0)) / 100;
+  var vol = Math.max(0, readNum('mc-vol', 0)) / 100;
   var realMode = Boolean(document.getElementById('mc-real')?.checked);
 
   var startUsd = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]?.usd) ? Number(WALLETS[activeWallet].usd) : 2400;
@@ -6092,6 +6138,7 @@ window.runMonteCarlo = window.runStatSimulation;
       }
       if (results[1] && results[1].ok) {
         var nrows = await results[1].json();
+        if (Array.isArray(nrows) && nrows.length) { window.PBVC_REAL_NEWS = nrows; if (typeof window.pbvcSyncNewsMonthSelect === 'function') window.pbvcSyncNewsMonthSelect(); if (typeof window.renderNews === 'function') window.renderNews(); }
         if (Array.isArray(nrows) && nrows.length) {
           liveNewsArchive = nrows;
           if (typeof NEWS !== 'undefined') {
