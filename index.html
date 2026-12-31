@@ -10,6 +10,23 @@
   <link rel="manifest" href="manifest.json?v=20261231-2.0.0" />
   <link rel="stylesheet" href="bvc-ui-premium.css?v=20261231-2.0.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script>
+    window.STORAGE_KEY = 'poli_bvc_shareable_v2';
+    window.SB_CFG_KEY = 'corpinv_bvc_sb_cfg';
+    window.SB_SESSION_KEY = 'corpinv_bvc_sb_session';
+    window.DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
+    window.DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
+    window.getSbConfig = function () {
+      try {
+        var raw = localStorage.getItem(window.SB_CFG_KEY);
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (p && p.url && p.key) return p;
+        }
+      } catch (_) {}
+      return { url: window.DEFAULT_SUPABASE_URL, key: window.DEFAULT_SUPABASE_ANON_KEY };
+    };
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -944,7 +961,7 @@
                 <h3 class="text-xs font-black uppercase">Historial de Operaciones</h3>
                 <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
                   <button onclick="showToast('Mostrando tabla de tasas históricas')" class="card-2 rounded-lg px-2 py-1 font-bold text-sky-400">Tasas Históricas</button>
-                  <span class="rounded-lg bg-rose-500/15 border border-rose-500/35 px-2 py-1 font-bold text-rose-300">Comisiones: <span class="sensitive">Bs. 23.095,67 (~$20,97)</span></span>
+                  <span class="rounded-lg bg-rose-500/15 border border-rose-500/35 px-2 py-1 font-bold text-rose-300">Comisiones: <span id="history-commissions-badge" class="sensitive">Bs. 0,00 (~$0,00)</span></span>
                   <button onclick="exportPortfolioXlsx()" data-tip="Descarga tu historial de operaciones en formato CSV o Excel (.xlsx)." class="card-2 rounded-lg px-2 py-1 font-bold text-sky-400">Exportar CSV / Excel</button>
                 </div>
               </div>
@@ -953,11 +970,7 @@
                   <thead class="muted uppercase text-[10px]" style="background: var(--bg-card-2);">
                     <tr><th class="text-left px-2 py-1.5">Fecha</th><th class="text-left px-2 py-1.5">Tipo</th><th class="text-left px-2 py-1.5">Ticker</th><th class="text-right px-2 py-1.5">Títulos</th><th class="text-right px-2 py-1.5">Precio Bs.</th><th class="text-right px-2 py-1.5">Total ($)</th><th class="text-right px-2 py-1.5">Editar</th></tr>
                   </thead>
-                  <tbody class="divide-y" style="border-color: var(--border);">
-                    <tr><td class="px-2 py-1.5">2026-12-16</td><td class="px-2 py-1.5"><span class="badge-free">COMPRA</span></td><td class="px-2 py-1.5 font-bold">BPV</td><td class="px-2 py-1.5 text-right">3</td><td class="px-2 py-1.5 text-right">1.500,00</td><td class="px-2 py-1.5 text-right sensitive">$4,36</td><td class="px-2 py-1.5 text-right"><button class="text-sky-400 font-bold">Editar</button></td></tr>
-                    <tr><td class="px-2 py-1.5">2026-12-15</td><td class="px-2 py-1.5"><span class="badge-free">COMPRA</span></td><td class="px-2 py-1.5 font-bold">MVZ.B</td><td class="px-2 py-1.5 text-right">1</td><td class="px-2 py-1.5 text-right">9.500,00</td><td class="px-2 py-1.5 text-right sensitive">$9,16</td><td class="px-2 py-1.5 text-right"><button class="text-sky-400 font-bold">Editar</button></td></tr>
-                    <tr><td class="px-2 py-1.5">2026-12-12</td><td class="px-2 py-1.5"><span class="badge-free">COMPRA</span></td><td class="px-2 py-1.5 font-bold">BPV</td><td class="px-2 py-1.5 text-right">66</td><td class="px-2 py-1.5 text-right">10,00</td><td class="px-2 py-1.5 text-right sensitive">$0,63</td><td class="px-2 py-1.5 text-right"><button class="text-sky-400 font-bold">Editar</button></td></tr>
-                  </tbody>
+                  <tbody id="history-orders-body" class="divide-y" style="border-color: var(--border);"><tr><td colspan="7" class="px-2 py-3 text-center muted">Inicia sesión para ver tu historial real de operaciones.</td></tr></tbody>
                 </table>
               </div>
             </div>
@@ -4358,17 +4371,15 @@ window.runMonteCarlo = window.runStatSimulation;
 
 <script>
 /* ============================================================================
- * PORTAFOLIO.BVC v2.3.0 — MOTOR REAL SUPABASE + CLOUD SYNC + SPLITS + VS + CEIBA
- * 100% fiel al diseño de beta.html, sin datos demo, respetando carteras reales.
+ * PORTAFOLIO.BVC v2.3.1 — MOTOR REAL SUPABASE + ADMIN + CARTERA + HISTORIAL
  * ============================================================================ */
-(function initPbvcProductionV230() {
-  var STORAGE_KEY = 'poli_bvc_shareable_v2';
-  var SB_CFG_KEY = 'corpinv_bvc_sb_cfg';
-  var SB_SESSION_KEY = 'corpinv_bvc_sb_session';
-  var DEFAULT_SB_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
-  var DEFAULT_SB_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
+(function initPbvcProductionV231() {
+  var STORAGE_KEY = window.STORAGE_KEY || 'poli_bvc_shareable_v2';
+  var SB_CFG_KEY = window.SB_CFG_KEY || 'corpinv_bvc_sb_cfg';
+  var SB_SESSION_KEY = window.SB_SESSION_KEY || 'corpinv_bvc_sb_session';
+  var DEFAULT_SB_URL = window.DEFAULT_SUPABASE_URL || 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
+  var DEFAULT_SB_KEY = window.DEFAULT_SUPABASE_ANON_KEY || 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
   var MERCOSUR_ENTRY_FEE = 0.0474;
-  var MERCOSUR_EXIT_FEE = 0.0574;
 
   var sbClient = null;
   var currentUser = null;
@@ -4379,13 +4390,7 @@ window.runMonteCarlo = window.runStatSimulation;
   var liveNewsArchive = [];
 
   function getSbCfg() {
-    try {
-      var raw = localStorage.getItem(SB_CFG_KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && parsed.url && parsed.key) return parsed;
-      }
-    } catch (_) {}
+    if (typeof window.getSbConfig === 'function') return window.getSbConfig();
     return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
   }
 
@@ -4402,6 +4407,12 @@ window.runMonteCarlo = window.runStatSimulation;
     return sbClient;
   }
 
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
   function setAuthMsg(msg, isErr) {
     var el = document.getElementById('auth-inline-msg');
     if (!el) return;
@@ -4415,11 +4426,10 @@ window.runMonteCarlo = window.runStatSimulation;
     );
   }
 
-  // Exposición de tasa real desde estado/localStorage (cero tasas inventadas)
   window.pbvcGetLiveFxRate = function (kind) {
     var s = currentState || window.state || {};
-    var bcv = Number(s.bcvRate || s.tasaBcv || 0);
-    var par = Number(s.parallelRate || s.tasaParalelo || s.usdRate || 0);
+    var bcv = Number(s.bcvRate || s.tasaBcv || s.rateBcv || 0);
+    var par = Number(s.parallelRate || s.tasaParalelo || s.rateParallel || s.usdRate || 0);
     if (kind === 'bcv') return bcv > 0 ? bcv : (par > 0 ? par : 1);
     return par > 0 ? par : (bcv > 0 ? bcv : 1);
   };
@@ -4429,43 +4439,60 @@ window.runMonteCarlo = window.runStatSimulation;
       var raw = localStorage.getItem(SB_SESSION_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.access_token && s.user) return s;
+        if (s && s.access_token) {
+          return { user: s.user || null, access_token: s.access_token, refresh_token: s.refresh_token || '' };
+        }
       }
     } catch (_) {}
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
+        if (k && /^sb-[a-z0-9-]+-auth-token$/i.test(k)) {
           var v = JSON.parse(localStorage.getItem(k) || 'null');
-          if (v && v.access_token && v.user) return v;
+          if (v && v.access_token) {
+            return { user: v.user || null, access_token: v.access_token, refresh_token: v.refresh_token || '' };
+          }
+          if (v && v.currentSession && v.currentSession.access_token) {
+            return { user: v.currentSession.user || null, access_token: v.currentSession.access_token, refresh_token: v.currentSession.refresh_token || '' };
+          }
         }
       }
     } catch (_) {}
     return null;
   }
 
+  function decodeJwtPayload(token) {
+    try {
+      var parts = String(token || '').split('.');
+      if (parts.length < 2) return null;
+      var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(b64));
+    } catch (_) { return null; }
+  }
+
   function clearAllAuthStorage() {
     try { localStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
     try { sessionStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
-    var toRemove = [];
+    var toRm = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k && /^sb-.*-auth-token/i.test(k)) toRemove.push(k);
+      if (k && /^sb-.*-auth-token/i.test(k)) toRm.push(k);
     }
-    toRemove.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
-    var toRemoveSess = [];
+    toRm.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
+    var toRmS = [];
     for (var j = 0; j < sessionStorage.length; j++) {
       var sk = sessionStorage.key(j);
-      if (sk && /^sb-.*-auth-token/i.test(sk)) toRemoveSess.push(sk);
+      if (sk && /^sb-.*-auth-token/i.test(sk)) toRmS.push(sk);
     }
-    toRemoveSess.forEach(function (k) { try { sessionStorage.removeItem(k); } catch (_) {} });
+    toRmS.forEach(function (k) { try { sessionStorage.removeItem(k); } catch (_) {} });
   }
 
   function updateUserUi(user, stateObj) {
     var email = (user && user.email) ? String(user.email) : '';
     var shortName = email ? email.split('@')[0] : 'Invitado';
-    var isPro = Boolean(
-      (stateObj && (stateObj.isPro || stateObj.plan === 'pro' || stateObj.plan === 'vita')) ||
+    var isAdmin = email.toLowerCase() === 'dallarpedro@gmail.com';
+    var isPro = isAdmin || Boolean(
+      (stateObj && (stateObj.isPro || stateObj.plan === 'pro' || stateObj.plan === 'vita' || stateObj.tier === 'pro')) ||
       (user && user.user_metadata && (user.user_metadata.is_pro || user.user_metadata.plan === 'pro'))
     );
     var planLabel = isPro ? 'PRO · VITA' : 'FREE';
@@ -4484,19 +4511,12 @@ window.runMonteCarlo = window.runStatSimulation;
     if (perfilPlan) perfilPlan.textContent = isPro ? 'PRO · VITA (USDT BEP20)' : 'FREE';
     var perfilStatus = document.getElementById('perfil-email-status');
     if (perfilStatus) {
-      perfilStatus.textContent = (user && user.email_confirmed_at) ? '✓ Activo' : 'Pendiente';
-      perfilStatus.className = (user && user.email_confirmed_at) ? 'text-emerald-400' : 'text-amber-400';
+      perfilStatus.textContent = email ? '✓ Activo' : 'Pendiente';
+      perfilStatus.className = 'text-emerald-400';
     }
     if (window.lucide) lucide.createIcons();
   }
 
-  function escapeHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
-
-  // Recomputa posiciones respetando exactamente BUY, SELL, STOCK_DIV, SPLIT y REVERSE_SPLIT (incluyendo BPV)
   function recomputeHoldingsSafe(trades) {
     var sorted = (Array.isArray(trades) ? trades.slice() : []).sort(function (a, b) {
       return String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || ''));
@@ -4505,13 +4525,16 @@ window.runMonteCarlo = window.runStatSimulation;
     sorted.forEach(function (t) {
       var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
       if (!tk) return;
-      if (!map[tk]) map[tk] = { qty: 0, costBs: 0 };
+      if (!map[tk]) map[tk] = { qty: 0, costBs: 0, avgBs: 0 };
       var type = String(t.type || t.Tipo || 'BUY').toUpperCase().trim();
       var qty = Number(t.shares || t.qty || t.Titulos || 0);
-      var px = Number(t.priceBs || t.price || t.Precio_Bs || 0);
+      var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
+      var fee = Number(t.fee || 0);
+      if (!fee) fee = Number(t.feeComision || 0) + Number(t.feeIva || 0) + Number(t.feeReg || 0);
       var total = Number(t.totalBs || t.Total_Bs || 0);
+
       if (type === 'BUY' || type === 'COMPRA') {
-        var cost = total > 0 ? total : (qty * px * (1 + MERCOSUR_ENTRY_FEE));
+        var cost = total > 0 ? total : (qty * px + (fee > 0 ? fee : qty * px * MERCOSUR_ENTRY_FEE));
         map[tk].qty += qty;
         map[tk].costBs += cost;
       } else if (type === 'SELL' || type === 'VENTA') {
@@ -4519,21 +4542,128 @@ window.runMonteCarlo = window.runStatSimulation;
           var sellQty = Math.min(qty, map[tk].qty);
           var avg = map[tk].costBs / map[tk].qty;
           map[tk].qty -= sellQty;
-          map[tk].costBs = Math.max(0, map[tk].costBs - (sellQty * avg));
+          map[tk].costBs = Math.max(0, map[tk].costBs - sellQty * avg);
         }
       } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES' || type === 'BONUS') {
         map[tk].qty += qty;
       } else if (type === 'REVERSE_SPLIT' || type === 'CONTRASPLIT') {
-        var ratio = Number(t.ratio || px || 10);
-        if (ratio > 0 && map[tk].qty > 0) {
-          map[tk].qty = qty > 0 && qty < map[tk].qty ? (map[tk].qty - qty + (qty / ratio)) : (map[tk].qty / ratio);
+        var ratio = Number(t.ratio || px || 0);
+        if (ratio > 1 && map[tk].qty > 0) {
+          map[tk].qty = map[tk].qty / ratio;
+        } else if (qty > 0 && map[tk].qty > 0 && qty < map[tk].qty) {
+          map[tk].qty = qty;
         }
       } else if (type === 'SPLIT') {
         var sRatio = Number(t.ratio || px || 2);
         if (sRatio > 0 && map[tk].qty > 0) map[tk].qty *= sRatio;
       }
+      map[tk].avgBs = map[tk].qty > 0 ? map[tk].costBs / map[tk].qty : 0;
     });
     return map;
+  }
+
+  function normalizeHoldingsContainer(hRaw) {
+    var map = {};
+    if (!hRaw) return map;
+    if (Array.isArray(hRaw)) {
+      hRaw.forEach(function (h) {
+        if (!h) return;
+        var tk = String(h.ticker || h.symbol || '').toUpperCase().trim();
+        if (!tk) return;
+        var qty = Number(h.shares || h.qty || 0);
+        var avg = Number(h.avgCostBs || h.avgCost || h.avgBs || h.buyPrice || 0);
+        var costBs = Number(h.totalCostBs || h.costBs || (qty * avg) || 0);
+        map[tk] = { qty: qty, costBs: costBs, avgBs: qty > 0 ? costBs / qty : avg, currentPriceBs: Number(h.currentPriceBs || h.priceBs || h.price || 0) };
+      });
+    } else if (typeof hRaw === 'object') {
+      Object.keys(hRaw).forEach(function (tk) {
+        var h = hRaw[tk];
+        if (!h || typeof h !== 'object') return;
+        var qty = Number(h.shares || h.qty || 0);
+        var avg = Number(h.avgCostBs || h.avgCost || h.avgBs || h.buyPrice || 0);
+        var costBs = Number(h.totalCostBs || h.costBs || (qty * avg) || 0);
+        map[String(tk).toUpperCase()] = { qty: qty, costBs: costBs, avgBs: qty > 0 ? costBs / qty : avg, currentPriceBs: Number(h.currentPriceBs || h.priceBs || h.price || 0) };
+      });
+    }
+    return map;
+  }
+
+  function renderHistoryOrders(trades, fxRate) {
+    var tbody = document.getElementById('history-orders-body');
+    var commBadge = document.getElementById('history-commissions-badge');
+    if (!tbody) return;
+    var list = Array.isArray(trades) ? trades.slice() : [];
+    list.sort(function (a, b) {
+      return String(b.date || b.Fecha || '').localeCompare(String(a.date || a.Fecha || ''));
+    });
+
+    var totalFeeBs = 0;
+    list.forEach(function (t) {
+      var f = Number(t.fee || 0);
+      if (!f) f = Number(t.feeComision || 0) + Number(t.feeIva || 0) + Number(t.feeReg || 0);
+      if (isFinite(f) && f > 0) totalFeeBs += f;
+    });
+    if (commBadge) {
+      var feeUsd = fxRate > 0 ? totalFeeBs / fxRate : 0;
+      commBadge.textContent = 'Bs. ' + totalFeeBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+        ' (~$' + feeUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
+    }
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="px-2 py-3 text-center muted">Sin operaciones registradas en esta cartera.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(function (t) {
+      var dt = escapeHtml(t.date || t.Fecha || '—');
+      var rawType = String(t.type || t.Tipo || 'BUY').toUpperCase();
+      var badgeCls = 'badge-free';
+      var typeLabel = rawType;
+      if (rawType === 'BUY' || rawType === 'COMPRA') { typeLabel = 'COMPRA'; badgeCls = 'badge-free'; }
+      else if (rawType === 'SELL' || rawType === 'VENTA') { typeLabel = 'VENTA'; badgeCls = 'rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-black text-rose-400'; }
+      else if (rawType === 'STOCK_DIV' || rawType === 'DIV_ACCIONES') { typeLabel = 'DIV. ACC'; badgeCls = 'rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-400'; }
+      else if (rawType === 'REVERSE_SPLIT' || rawType === 'SPLIT') { typeLabel = rawType === 'SPLIT' ? 'SPLIT' : 'REV. SPLIT'; badgeCls = 'badge-pro'; }
+      var tk = escapeHtml(String(t.ticker || t.Ticker || '').toUpperCase());
+      var qty = Number(t.shares || t.qty || t.Titulos || 0);
+      var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
+      var totBs = Number(t.totalBs || t.Total_Bs || (qty * px) || 0);
+      var totUsd = Number(t.totalUsd || 0);
+      if (!totUsd && totBs > 0 && fxRate > 0) totUsd = totBs / fxRate;
+      return '<tr>' +
+        '<td class="px-2 py-1.5 whitespace-nowrap">' + dt + '</td>' +
+        '<td class="px-2 py-1.5"><span class="' + badgeCls + '">' + typeLabel + '</span></td>' +
+        '<td class="px-2 py-1.5 font-bold">' + tk + '</td>' +
+        '<td class="px-2 py-1.5 text-right sensitive">' + qty.toLocaleString('es-VE', { maximumFractionDigits: 4 }) + '</td>' +
+        '<td class="px-2 py-1.5 text-right sensitive">' + px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+        '<td class="px-2 py-1.5 text-right sensitive font-bold">$' + totUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+        '<td class="px-2 py-1.5 text-right muted">—</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function extractPortfoliosFromState(stateObj) {
+    if (!stateObj || typeof stateObj !== 'object') return [];
+    var list = [];
+    if (Array.isArray(stateObj.portfolios) && stateObj.portfolios.length) {
+      stateObj.portfolios.forEach(function (p, idx) {
+        if (!p || typeof p !== 'object') return;
+        var pTrades = Array.isArray(p.trades) ? p.trades : [];
+        var pHold = p.holdings || null;
+        if (!pTrades.length && idx === 0 && Array.isArray(stateObj.trades) && stateObj.trades.length) pTrades = stateObj.trades;
+        if (!pHold && idx === 0 && stateObj.holdings) pHold = stateObj.holdings;
+        list.push({ id: p.id || ('p-' + idx), name: p.name || ('CARTERA ' + (idx + 1)), trades: pTrades, holdings: pHold });
+      });
+    } else if (stateObj.portfolios && typeof stateObj.portfolios === 'object') {
+      Object.keys(stateObj.portfolios).forEach(function (k, idx) {
+        var p = stateObj.portfolios[k];
+        if (!p || typeof p !== 'object') return;
+        list.push({ id: p.id || k, name: p.name || k, trades: Array.isArray(p.trades) ? p.trades : [], holdings: p.holdings || null });
+      });
+    }
+    if (!list.length && (Array.isArray(stateObj.trades) || stateObj.holdings)) {
+      list.push({ id: 'default', name: stateObj.activePortfolioName || 'PRINCIPAL', trades: Array.isArray(stateObj.trades) ? stateObj.trades : [], holdings: stateObj.holdings || null });
+    }
+    return list;
   }
 
   function hydrateWalletsFromState(stateObj) {
@@ -4542,34 +4672,31 @@ window.runMonteCarlo = window.runStatSimulation;
     window.state = stateObj;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj)); } catch (_) {}
 
-    // Limpia llaves previas y reconstruye desde state.portfolios real
     Object.keys(WALLETS).forEach(function (k) { delete WALLETS[k]; });
-    var portfolios = Array.isArray(stateObj.portfolios) && stateObj.portfolios.length
-      ? stateObj.portfolios
-      : (Array.isArray(stateObj.trades) ? [{ id: 'default', name: 'PRINCIPAL', trades: stateObj.trades, holdings: stateObj.holdings }] : []);
-
+    var portfolios = extractPortfoliosFromState(stateObj);
     var fxRate = window.pbvcGetLiveFxRate('parallel');
     var firstWalletName = null;
+    var activeTrades = [];
 
     if (!portfolios.length) {
-      WALLETS.PRINCIPAL = { isPrimary: true, usd: 0, bs: 0, costBs: 0, varPct: '0.00%', varUsd: '$0.00', positions: [] };
+      WALLETS.PRINCIPAL = { isPrimary: true, usd: 0, bs: 0, costBs: 0, varPct: '0.00%', varUsd: '$0.00', positions: [], trades: [] };
       firstWalletName = 'PRINCIPAL';
     } else {
       portfolios.forEach(function (p, idx) {
-        var wName = String(p.name || p.id || ('CARTERA ' + (idx + 1))).toUpperCase();
-        if (!firstWalletName) firstWalletName = wName;
+        var wName = String(p.name || p.id || ('CARTERA ' + (idx + 1))).toUpperCase().trim();
+        if (!firstWalletName) { firstWalletName = wName; activeTrades = Array.isArray(p.trades) ? p.trades : []; }
         var trades = Array.isArray(p.trades) ? p.trades : [];
-        var holdingsMap = null;
-        if (typeof window.recomputeHoldingsFromTrades === 'function' && trades.length) {
-          try {
-            holdingsMap = window.recomputeHoldingsFromTrades(trades);
-          } catch (_) { holdingsMap = recomputeHoldingsSafe(trades); }
-        } else if (trades.length) {
+        var holdingsMap = normalizeHoldingsContainer(p.holdings);
+        if (!Object.keys(holdingsMap).length && trades.length) {
           holdingsMap = recomputeHoldingsSafe(trades);
-        } else if (p.holdings && typeof p.holdings === 'object') {
-          holdingsMap = p.holdings;
-        } else {
-          holdingsMap = {};
+        } else if (trades.length && Object.keys(holdingsMap).length) {
+          var fallbackMap = recomputeHoldingsSafe(trades);
+          Object.keys(holdingsMap).forEach(function (tk) {
+            if ((!holdingsMap[tk].costBs || holdingsMap[tk].costBs <= 0) && fallbackMap[tk]) {
+              holdingsMap[tk].costBs = fallbackMap[tk].costBs;
+              holdingsMap[tk].avgBs = fallbackMap[tk].avgBs;
+            }
+          });
         }
 
         var positions = [];
@@ -4577,12 +4704,14 @@ window.runMonteCarlo = window.runStatSimulation;
         var totalCostBs = 0;
         Object.keys(holdingsMap).forEach(function (tk) {
           var h = holdingsMap[tk];
-          var qty = Number(h.qty || h.shares || 0);
+          var qty = Number(h.qty || 0);
           if (qty <= 0.0001) return;
-          var costBs = Number(h.costBs || h.totalCostBs || 0);
-          var avgBs = qty > 0 ? (costBs / qty) : 0;
+          var costBs = Number(h.costBs || 0);
+          var avgBs = qty > 0 && costBs > 0 ? (costBs / qty) : Number(h.avgBs || 0);
           var liveRow = livePricesByTk[tk.toUpperCase()];
-          var liveBs = (liveRow && Number(liveRow.price_bs) > 0) ? Number(liveRow.price_bs) : avgBs;
+          var liveBs = (liveRow && Number(liveRow.price_bs) > 0)
+            ? Number(liveRow.price_bs)
+            : (h.currentPriceBs > 0 ? h.currentPriceBs : avgBs);
           var valBs = qty * liveBs;
           var chgPct = avgBs > 0 ? ((liveBs - avgBs) / avgBs) * 100 : 0;
           positions.push({
@@ -4609,7 +4738,8 @@ window.runMonteCarlo = window.runStatSimulation;
           costBs: Number(totalCostBs.toFixed(2)),
           varPct: (varPct >= 0 ? '+' : '') + varPct.toFixed(2) + '%',
           varUsd: (varUsd >= 0 ? '+$' : '-$') + Math.abs(varUsd).toFixed(2),
-          positions: positions
+          positions: positions,
+          trades: trades
         };
       });
     }
@@ -4617,10 +4747,7 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof activeWallet !== 'undefined') activeWallet = firstWalletName || 'PRINCIPAL';
     if (typeof REAL_HISTORY_TRADES !== 'undefined') {
       REAL_HISTORY_TRADES.length = 0;
-      var activeP = portfolios[0];
-      if (activeP && Array.isArray(activeP.trades)) {
-        activeP.trades.forEach(function (t) { REAL_HISTORY_TRADES.push(t); });
-      }
+      activeTrades.forEach(function (t) { REAL_HISTORY_TRADES.push(t); });
     }
 
     var countEl = document.getElementById('perfil-wallet-count');
@@ -4629,34 +4756,51 @@ window.runMonteCarlo = window.runStatSimulation;
       countEl.textContent = n + (n === 1 ? ' cartera' : ' carteras');
     }
 
-    // Preservar duelos VS reales del usuario
     window.pbvcActiveVsSessions = {
       vs1: stateObj.vsSession || null,
       vs2: stateObj.vs2Session || null,
       multi: Array.isArray(stateObj.vsMultiItems) ? stateObj.vsMultiItems : []
     };
 
+    renderHistoryOrders(activeTrades, fxRate);
     if (typeof window.renderWallets === 'function') window.renderWallets();
     if (typeof window.updateGoalSim === 'function') window.updateGoalSim();
     updateUserUi(currentUser, stateObj);
   }
 
+  var _origSelectWallet = window.selectWallet;
+  if (typeof _origSelectWallet === 'function') {
+    window.selectWallet = function (n) {
+      _origSelectWallet(n);
+      var w = (typeof WALLETS !== 'undefined') ? WALLETS[n] : null;
+      if (w && Array.isArray(w.trades)) {
+        renderHistoryOrders(w.trades, window.pbvcGetLiveFxRate('parallel'));
+      }
+    };
+  }
+
   async function loadUserPortfolioFromCloud(user, token) {
     var cfg = getSbCfg();
-    try {
-      var res = await fetch(
-        cfg.url + '/rest/v1/portfolios?user_id=eq.' + encodeURIComponent(user.id) + '&select=data',
-        { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + token } }
-      );
-      if (res.ok) {
-        var rows = await res.json();
-        if (Array.isArray(rows) && rows[0] && rows[0].data) {
-          hydrateWalletsFromState(rows[0].data);
-          return true;
+    var userId = (user && user.id) ? user.id : null;
+    if (!userId && token) {
+      var claims = decodeJwtPayload(token);
+      if (claims && claims.sub) userId = claims.sub;
+    }
+    if (userId && token) {
+      try {
+        var res = await fetch(
+          cfg.url + '/rest/v1/portfolios?user_id=eq.' + encodeURIComponent(userId) + '&select=data',
+          { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + token } }
+        );
+        if (res.ok) {
+          var rows = await res.json();
+          if (Array.isArray(rows) && rows[0] && rows[0].data) {
+            hydrateWalletsFromState(rows[0].data);
+            return true;
+          }
         }
-      }
-    } catch (_) {}
-    // Fallback a localStorage local real del usuario si la red falla temporalmente
+      } catch (_) {}
+    }
     try {
       var localRaw = localStorage.getItem(STORAGE_KEY);
       if (localRaw) {
@@ -4722,7 +4866,6 @@ window.runMonteCarlo = window.runStatSimulation;
     } catch (_) {}
   }
 
-  // Sobrescribe apertura de modal auth con UI real de Supabase
   window.openAuthPreviewModal = function (mode) {
     authMode = (mode === 'signup') ? 'signup' : 'login';
     var m = document.getElementById('auth-preview-modal');
@@ -4752,25 +4895,16 @@ window.runMonteCarlo = window.runStatSimulation;
     var email = (document.getElementById('auth-email-input')?.value || '').trim();
     var password = (document.getElementById('auth-pass-input')?.value || '');
     var btn = document.getElementById('auth-submit-btn');
-    if (!email || !password) {
-      setAuthMsg('Ingresa tu correo y contraseña.', true);
-      return;
-    }
+    if (!email || !password) { setAuthMsg('Ingresa tu correo y contraseña.', true); return; }
     var sb = ensureSbClient();
-    if (!sb) {
-      setAuthMsg('No se pudo conectar al servidor de autenticación.', true);
-      return;
-    }
+    if (!sb) { setAuthMsg('No se pudo conectar al servidor de autenticación.', true); return; }
     if (btn) { btn.disabled = true; btn.textContent = 'Conectando...'; }
     setAuthMsg('', false);
     try {
       if (authMode === 'signup') {
         if (window.validateSignupEmail) {
           var vRes = window.validateSignupEmail(email);
-          if (vRes && vRes.ok === false) {
-            setAuthMsg(vRes.reason || 'Usa un correo electrónico válido.', true);
-            return;
-          }
+          if (vRes && vRes.ok === false) { setAuthMsg(vRes.reason || 'Usa un correo electrónico válido.', true); return; }
         }
         var su = await sb.auth.signUp({ email: email, password: password });
         if (su.error) { setAuthMsg(su.error.message || 'No se pudo crear la cuenta.', true); return; }
@@ -4791,17 +4925,17 @@ window.runMonteCarlo = window.runStatSimulation;
           }));
         } catch (_) {}
         document.getElementById('auth-preview-modal')?.classList.add('hidden');
-        if (typeof window.setAppMode === 'function') window.setAppMode('app');
+        document.getElementById('public-landing-shell')?.classList.add('hidden');
+        document.getElementById('app-logged-shell')?.classList.remove('hidden');
+        updateUserUi(currentUser, null);
+        await fetchLiveMarketAndNews();
         await loadUserPortfolioFromCloud(currentUser, currentToken);
         if (typeof window.showToast === 'function') window.showToast('Sesión iniciada: ' + (currentUser.email || ''));
       }
-    } catch (err) {
+    } catch (_) {
       setAuthMsg('Error de red. Intenta de nuevo en unos segundos.', true);
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = authMode === 'signup' ? 'Registrarme Gratis' : 'Entrar a mi Portafolio';
-      }
+      if (btn) { btn.disabled = false; btn.textContent = authMode === 'signup' ? 'Registrarme Gratis' : 'Entrar a mi Portafolio'; }
     }
   };
 
@@ -4814,9 +4948,7 @@ window.runMonteCarlo = window.runStatSimulation;
       var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
       if (r.error) setAuthMsg(r.error.message || 'No se pudo enviar el enlace.', true);
       else setAuthMsg('Te enviamos un enlace para restablecer tu contraseña.', false);
-    } catch (_) {
-      setAuthMsg('Error de red al solicitar recuperación.', true);
-    }
+    } catch (_) { setAuthMsg('Error de red al solicitar recuperación.', true); }
   };
 
   window.pbvcSignOut = async function () {
@@ -4828,12 +4960,9 @@ window.runMonteCarlo = window.runStatSimulation;
     currentUser = null;
     currentToken = null;
     currentState = null;
-    // Cierra menús flotantes y Ceiba drawer
     document.getElementById('acct-menu')?.classList.add('hidden');
     document.getElementById('wallet-menu')?.classList.add('hidden');
-    if (typeof window.toggleCeibaGlobe === 'function') {
-      try { window.toggleCeibaGlobe(false); } catch (_) {}
-    }
+    if (typeof window.toggleCeibaGlobe === 'function') { try { window.toggleCeibaGlobe(false); } catch (_) {} }
     document.getElementById('pbvc-ceiba-drawer')?.classList.remove('is-open');
     document.getElementById('public-landing-shell')?.classList.remove('hidden');
     document.getElementById('app-logged-shell')?.classList.add('hidden');
@@ -4848,15 +4977,18 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.showToast === 'function') window.showToast('Caché local limpiada');
   };
 
-  // Arranque real: si hay sesión válida -> app-logged-shell; si no -> public-landing-shell
   async function bootAuthAndData() {
     var pub = document.getElementById('public-landing-shell');
     var app = document.getElementById('app-logged-shell');
     await fetchLiveMarketAndNews();
     var sess = getStoredSession();
-    if (sess && sess.user && sess.access_token) {
-      currentUser = sess.user;
+    if (sess && sess.access_token) {
       currentToken = sess.access_token;
+      currentUser = sess.user;
+      if (!currentUser) {
+        var claims = decodeJwtPayload(currentToken);
+        if (claims) currentUser = { id: claims.sub, email: claims.email || '' };
+      }
       if (pub) pub.classList.add('hidden');
       if (app) app.classList.remove('hidden');
       updateUserUi(currentUser, null);
@@ -4869,11 +5001,8 @@ window.runMonteCarlo = window.runStatSimulation;
     if (window.lucide) lucide.createIcons();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootAuthAndData);
-  } else {
-    bootAuthAndData();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAuthAndData);
+  else bootAuthAndData();
 })();
 </script>
 
