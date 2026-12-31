@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.13')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.13</button>
+            <button onclick="showToast('Novedades v2.9.14')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.14</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.13')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.14')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2006,6 +2006,26 @@
     </div>
   </div>
 
+  <!-- Modal de Confirmación PORTAFOLIO.BVC (estilo propio, sin popups nativos) -->
+  <div id="pbvc-confirm-modal" class="fixed inset-0 z-[9998] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="pbvc-confirm-title">
+    <div class="card w-full max-w-md rounded-2xl p-5 shadow-2xl border border-amber-500/25 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="pbvc-confirm-icon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-rose-500/15 border border-rose-500/35 text-rose-400">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">PORTAFOLIO.BVC · Confirmación</div>
+          <h3 id="pbvc-confirm-title" class="text-sm font-black mt-0.5">Confirmar acción</h3>
+          <p id="pbvc-confirm-msg" class="text-xs muted mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="pbvc-confirm-cancel" type="button" class="card-2 rounded-xl px-4 py-2 text-xs font-bold hover:border-amber-400/50 transition">Cancelar</button>
+        <button id="pbvc-confirm-ok" type="button" class="rounded-xl bg-rose-500 hover:bg-rose-400 px-4 py-2 text-xs font-extrabold text-white transition shadow-lg shadow-rose-500/20">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="toast-text"></span><button id="toast-undo" class="hidden underline ml-2 font-black" onclick="undoLast()">Deshacer</button></div>
 
   <script>
@@ -2864,6 +2884,60 @@
     function handleExcelUpload(e) { const file = e.target.files?.[0]; if (!file) return; const r = new FileReader(); r.onload = (ev) => { if (window.XLSX) { const wb = XLSX.read(ev.target.result, { type: 'array' }); pendingRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]); } const p = document.getElementById('excel-preview'); p.classList.remove('hidden'); p.innerHTML = `<strong>${file.name}</strong> · ${pendingRows.length} filas listas.`; document.getElementById('btn-confirm-import').disabled = pendingRows.length === 0; }; r.readAsArrayBuffer(file); }
     function confirmExcelImport() { pendingRows.forEach(r => { const tk = String(r.Ticker||'').toUpperCase().trim(), qty = Number(r.Cantidad||0), px = Number(r.Precio_Bs||0); if (tk && qty > 0) WALLETS[activeWallet].positions.push({ ticker: tk, qty, avgBs: px, usd: (qty*px)/51.5, chg: '+0.0%' }); }); renderWallets(); closeModal('excel-modal'); showToast(`Importadas ${pendingRows.length} filas`); }
     let tt; function showToast(m, allowUndo) { const t = document.getElementById('toast'); document.getElementById('toast-text').textContent = m; document.getElementById('toast-undo').classList.toggle('hidden', !allowUndo); t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), allowUndo ? 6000 : 2500); }
+    window.pbvcConfirmModal = function (opts) {
+      return new Promise(function (resolve) {
+        var o = (typeof opts === 'string') ? { message: opts } : (opts || {});
+        var modal = document.getElementById('pbvc-confirm-modal');
+        if (!modal) { resolve(true); return; }
+        var titleEl = document.getElementById('pbvc-confirm-title');
+        var msgEl = document.getElementById('pbvc-confirm-msg');
+        var okBtn = document.getElementById('pbvc-confirm-ok');
+        var cancelBtn = document.getElementById('pbvc-confirm-cancel');
+        var iconEl = document.getElementById('pbvc-confirm-icon');
+        var isDanger = o.danger !== false;
+        if (titleEl) titleEl.textContent = o.title || 'Confirmar acción';
+        if (msgEl) msgEl.textContent = o.message || '¿Deseas continuar con esta acción?';
+        if (okBtn) {
+          okBtn.textContent = o.confirmText || (isDanger ? 'Eliminar' : 'Confirmar');
+          okBtn.className = isDanger
+            ? 'rounded-xl bg-rose-500 hover:bg-rose-400 px-4 py-2 text-xs font-extrabold text-white transition shadow-lg shadow-rose-500/20'
+            : 'rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-extrabold text-slate-950 transition shadow-lg shadow-amber-400/20';
+        }
+        if (cancelBtn) cancelBtn.textContent = o.cancelText || 'Cancelar';
+        if (iconEl) {
+          iconEl.className = isDanger
+            ? 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-rose-500/15 border border-rose-500/35 text-rose-400'
+            : 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-amber-500/15 border border-amber-500/35 text-amber-400';
+        }
+        var done = false;
+        function finish(val) {
+          if (done) return;
+          done = true;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.removeEventListener('keydown', onKey);
+          modal.removeEventListener('click', onBackdrop);
+          if (okBtn) okBtn.onclick = null;
+          if (cancelBtn) cancelBtn.onclick = null;
+          resolve(val);
+        }
+        function onKey(e) {
+          if (e.key === 'Escape') finish(false);
+          else if (e.key === 'Enter') finish(true);
+        }
+        function onBackdrop(e) {
+          if (e.target === modal) finish(false);
+        }
+        if (okBtn) okBtn.onclick = function () { finish(true); };
+        if (cancelBtn) cancelBtn.onclick = function () { finish(false); };
+        modal.addEventListener('click', onBackdrop);
+        document.addEventListener('keydown', onKey);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
+        if (cancelBtn) setTimeout(function () { try { cancelBtn.focus(); } catch (_) {} }, 30);
+      });
+    };
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#wallet-btn') && !e.target.closest('#wallet-menu')) document.getElementById('wallet-menu').classList.add('hidden');
       if (!e.target.closest('#acct-btn') && !e.target.closest('#acct-menu')) document.getElementById('acct-menu').classList.add('hidden');
@@ -3678,8 +3752,14 @@
       showToast('Duelo VS iniciado con entrada fija de hoy');
     }
 
-    function resetDuelDemo() {
-      if (!confirm('¿Reiniciar el duelo actual? Podrás agregar nuevas acciones y volver a iniciar.')) return;
+    async function resetDuelDemo() {
+      var ok = await window.pbvcConfirmModal({
+        title: 'Reiniciar duelo VS',
+        message: '¿Reiniciar el duelo actual? Podrás agregar nuevas acciones y volver a iniciar.',
+        confirmText: 'Reiniciar',
+        danger: false
+      });
+      if (!ok) return;
       if (typeof activeDuelTickers !== 'undefined') activeDuelTickers.length = 0;
       const st = document.getElementById('duel-status-pill');
       if (st) {
@@ -6324,13 +6404,19 @@ window.runMonteCarlo = window.runStatSimulation;
     try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after addTrade:', e); }
   };
 
-  window.pbvcDeletePositionByIdx = function (idx) {
+  window.pbvcDeletePositionByIdx = async function (idx) {
     if (!currentState) return;
     var w = (typeof WALLETS !== 'undefined' && typeof activeWallet !== 'undefined') ? WALLETS[activeWallet] : null;
     if (!w || !Array.isArray(w.positions) || !w.positions[idx]) return;
     var tk = String(w.positions[idx].ticker || '').toUpperCase();
     if (!tk) return;
-    if (!confirm('¿Eliminar todas las operaciones de ' + tk + ' en esta cartera?')) return;
+    var ok = await window.pbvcConfirmModal({
+      title: 'Eliminar posición ' + tk,
+      message: '¿Eliminar todas las operaciones de ' + tk + ' en esta cartera? Esta acción actualizará tu cartera en la nube.',
+      confirmText: 'Eliminar posición',
+      danger: true
+    });
+    if (!ok) return;
     var target = pbvcGetActivePortfolioRef(currentState);
     if (!target) return;
     if ((!Array.isArray(target.trades) || !target.trades.length) && pbvcIsPrimaryPortfolioRef(currentState, target) && target !== currentState && Array.isArray(currentState.trades) && currentState.trades.length) {
@@ -6347,7 +6433,7 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.showToast === 'function') window.showToast('Posición ' + tk + ' eliminada y cartera recalculada');
   };
 
-  window.pbvcDeleteTradeRow = function (idx) {
+  window.pbvcDeleteTradeRow = async function (idx) {
     if (!currentState) return;
     var w = (typeof WALLETS !== 'undefined' && typeof activeWallet !== 'undefined') ? WALLETS[activeWallet] : null;
     if (!w || !Array.isArray(w.trades)) return;
@@ -6356,7 +6442,15 @@ window.runMonteCarlo = window.runStatSimulation;
     });
     var target = sorted[idx];
     if (!target) return;
-    if (!confirm('¿Eliminar esta operación de ' + (target.ticker || target.Ticker || '') + ' (' + (target.date || target.Fecha || '') + ')?')) return;
+    var tkLbl = target.ticker || target.Ticker || '';
+    var dtLbl = target.date || target.Fecha || '';
+    var ok = await window.pbvcConfirmModal({
+      title: 'Eliminar operación de ' + tkLbl,
+      message: '¿Deseas eliminar esta operación de ' + tkLbl + ' (' + dtLbl + ')? Tu cartera se recalculará y se guardará en la nube.',
+      confirmText: 'Eliminar operación',
+      danger: true
+    });
+    if (!ok) return;
     var realIdx = w.trades.indexOf(target);
     if (realIdx !== -1) w.trades.splice(realIdx, 1);
     var activeRef = pbvcGetActivePortfolioRef(currentState);
@@ -6974,8 +7068,14 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.showToast === 'function') window.showToast('Sesión cerrada');
   };
 
-  window.pbvcConfirmClearLocal = function () {
-    if (!confirm('¿Borrar caché local en este dispositivo? Tu cartera en la nube (Supabase) NO se verá afectada.')) return;
+  window.pbvcConfirmClearLocal = async function () {
+    var ok = await window.pbvcConfirmModal({
+      title: 'Borrar caché local',
+      message: '¿Borrar caché local en este dispositivo? Tu cartera en la nube (Supabase) NO se verá afectada.',
+      confirmText: 'Borrar caché',
+      danger: false
+    });
+    if (!ok) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     if (typeof window.showToast === 'function') window.showToast('Caché local limpiada');
   };
