@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.15')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.15</button>
+            <button onclick="showToast('Novedades v2.9.16')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.16</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.15')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.16')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -776,7 +776,7 @@
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-[11px]" style="border-color: var(--border);">
             <span class="font-bold muted">Termómetro de Rebalanceo:</span>
-            <span class="font-bold text-amber-400">Desbalanceada · Sobreponderado en BVCC (+7,5%) · Subponderado en RST.B (-12,1%)</span>
+            <span id="pbvc-advisor-thermo" class="font-bold muted">Sin posiciones aún en esta cartera</span>
           </div>
         </div>
 
@@ -787,12 +787,7 @@
               <div><h2 class="text-xs font-extrabold">Distribución por Acción</h2><p class="text-[10.5px] muted">Peso de cada empresa, títulos, SMA20 y rendimiento</p></div>
               <div class="flex gap-1 text-[10px] font-bold"><button onclick="showToast('Editar pesos objetivo')" class="card-2 rounded-lg px-2 py-1">Pesos Obj.</button><span id="dist-assets-badge" class="card-2 rounded-lg px-2 py-1">0 Activos</span></div>
             </div>
-            <div id="dist-bars-list" class="space-y-2 text-xs">
-              <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>BVCC <span class="muted font-normal">· <span class="sensitive">276 títulos · $240,84</span></span></span><span>27,5% <span class="text-rose-400">(-3,59%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 929,20 (+3,3% sobre SMA) · Sop. (-5%): Bs. 882,74</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-amber-400" style="width:27.5%"></div></div></div>
-              <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>RST.B <span class="muted font-normal">· <span class="sensitive">390 títulos · $244,61</span></span></span><span>27,9% <span class="text-emerald-400">(+57,28%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 609,50 (+13,2% sobre SMA) · Sop. (-5%): Bs. 579,03</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-emerald-400" style="width:27.9%"></div></div></div>
-              <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>BPV <span class="muted font-normal">· <span class="sensitive">132 títulos · $203,16</span></span></span><span>23,2% <span class="text-emerald-400">(+27,12%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 1.672,06 (-4,3% bajo SMA) · Sop. (-5%): Bs. 1.588,45</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-sky-400" style="width:23.2%"></div></div></div>
-              <div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>MVZ.B <span class="muted font-normal">· <span class="sensitive">18 títulos · $187,18</span></span></span><span>21,4% <span class="text-emerald-400">(+14,08%)</span></span></div><div class="text-[10.5px] muted">SMA20: Bs. 9.905,26 (+15,6% sobre SMA) · Sop. (-5%): Bs. 9.410,00</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full bg-violet-400" style="width:21.4%"></div></div></div>
-            </div>
+            <div id="dist-bars-list" class="space-y-2 text-xs"><div class="muted text-xs">Sin posiciones en esta cartera.</div></div>
             <div class="hidden"><canvas id="chart-dist"></canvas></div>
           </div>
 
@@ -818,23 +813,15 @@
               <h2 class="text-xs font-extrabold">Balance por Sectores (Tu portafolio)</h2>
               <button onclick="setView('cierre')" class="text-[10.5px] font-bold hover:underline text-sky-400">Sectores BVC en Vivo →</button>
             </div>
-            <div class="space-y-1.5 text-xs">
-              <div><div class="flex justify-between font-bold mb-0.5"><span>Banca y Finanzas</span><span class="text-sky-400">44,6% (<span class="sensitive">$390,78</span>)</span></div><div class="h-1.5 rounded-full card-2 overflow-hidden"><div class="h-full bg-sky-400" style="width:44.6%"></div></div></div>
-              <div><div class="flex justify-between font-bold mb-0.5"><span>Alimentos y Bebidas</span><span class="text-emerald-400">27,9% (<span class="sensitive">$244,61</span>)</span></div><div class="h-1.5 rounded-full card-2 overflow-hidden"><div class="h-full bg-emerald-400" style="width:27.9%"></div></div></div>
-              <div><div class="flex justify-between font-bold mb-0.5"><span>Mercado de Valores</span><span class="text-amber-400">27,5% (<span class="sensitive">$240,84</span>)</span></div><div class="h-1.5 rounded-full card-2 overflow-hidden"><div class="h-full bg-amber-400" style="width:27.5%"></div></div></div>
-              <div class="flex justify-between muted text-[11px] pt-1"><span>Industria y Manufactura</span><span>0,0% (Falta)</span></div>
-              <div class="flex justify-between muted text-[11px]"><span>Telecom y Energía</span><span>0,0% (Falta)</span></div>
-              <div class="flex justify-between muted text-[11px]"><span>Inmobiliario y Valores</span><span>0,0% (Falta)</span></div>
+            <div id="pbvc-sector-balance" class="space-y-1.5 text-xs">
+              <div class="muted text-[11.5px] py-2">Sin posiciones registradas en esta cartera.</div>
             </div>
           </div>
           <div class="card rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
             <div>
               <div class="flex items-center justify-between mb-2"><h2 class="text-xs font-extrabold">Mapa de Calor de tu Cartera</h2><button onclick="setView('treemap')" class="text-[10.5px] font-bold hover:underline" style="color: var(--gold);">Ver Treemap PRO →</button></div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
-                <div class="rounded-xl p-3 bg-rose-600/75 text-white">BVCC<div class="text-[10.5px] font-normal">-3,59% · <span class="sensitive">$241</span></div></div>
-                <div class="rounded-xl p-3 bg-emerald-600/80 text-white">RST.B<div class="text-[10.5px] font-normal">+57,3% · <span class="sensitive">$244</span></div></div>
-                <div class="rounded-xl p-3 bg-emerald-500/70 text-white">BPV<div class="text-[10.5px] font-normal">+27,1% · <span class="sensitive">$203</span></div></div>
-                <div class="rounded-xl p-3 bg-emerald-500/55 text-white">MVZ.B<div class="text-[10.5px] font-normal">+14,1% · <span class="sensitive">$187</span></div></div>
+              <div id="pbvc-wallet-heatmap" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
+                <div class="col-span-full muted text-[11.5px] font-normal py-4 card-2 rounded-xl">Sin posiciones en esta cartera aún.</div>
               </div>
             </div>
             <div class="card-2 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -2243,6 +2230,86 @@
           advBody.innerHTML = posList.length === 1
             ? `Tienes <strong>1 activo (${top.ticker})</strong> representando el <strong>100%</strong> de esta cartera. Considera diversificar en otro sector BVC cuando añadas capital.`
             : `Tu mayor posición es <strong>${top.ticker}</strong> con <strong>${topW.toFixed(1).replace('.', ',')}%</strong> (referencia equitativa: ${targetEq.toFixed(1).replace('.', ',')}%). Usa el simulador de capital disponible para equilibrar tus aportes.`;
+        }
+      }
+      const advThermo = document.getElementById('pbvc-advisor-thermo');
+      if (advThermo) {
+        const posList = Array.isArray(w.positions) ? w.positions : [];
+        if (!posList.length) {
+          advThermo.textContent = 'Sin posiciones aún en esta cartera';
+          advThermo.className = 'font-bold muted';
+        } else if (posList.length === 1) {
+          advThermo.textContent = `Concentrada 100% en ${posList[0].ticker}`;
+          advThermo.className = 'font-bold text-amber-400';
+        } else {
+          const totalU = posList.reduce((s, p) => s + Number(p.usd || 0), 0) || 1;
+          const eq = 100 / posList.length;
+          const sortedP = posList.slice().sort((a, b) => (b.usd || 0) - (a.usd || 0));
+          const top = sortedP[0], low = sortedP[sortedP.length - 1];
+          const topDiff = ((top.usd || 0) / totalU) * 100 - eq;
+          const lowDiff = ((low.usd || 0) / totalU) * 100 - eq;
+          const unbal = Math.abs(topDiff) > 8 || Math.abs(lowDiff) > 8;
+          advThermo.textContent = (unbal ? 'Desbalanceada' : 'Equilibrada')
+            + ` · Mayor peso: ${top.ticker} (${topDiff >= 0 ? '+' : ''}${topDiff.toFixed(1).replace('.', ',')}%) · Menor peso: ${low.ticker} (${lowDiff >= 0 ? '+' : ''}${lowDiff.toFixed(1).replace('.', ',')}%)`;
+          advThermo.className = 'font-bold ' + (unbal ? 'text-amber-400' : 'text-emerald-400');
+        }
+      }
+      const secEl = document.getElementById('pbvc-sector-balance');
+      if (secEl) {
+        const posList = Array.isArray(w.positions) ? w.positions : [];
+        const baseSectors = ['Banca y Finanzas', 'Alimentos y Bebidas', 'Mercado de Valores', 'Industria y Manufactura', 'Telecomunicaciones y Servicios', 'Inmobiliario'];
+        if (!posList.length) {
+          secEl.innerHTML = '<div class="muted text-[11.5px] py-2">Sin posiciones registradas en esta cartera.</div>'
+            + baseSectors.map(s => `<div class="flex justify-between muted text-[11px]"><span>${s}</span><span>0,0%</span></div>`).join('');
+        } else {
+          const secTotals = {};
+          let totU = 0;
+          const secFallback = {
+            'BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVC':'Banca y Finanzas','BVL':'Banca y Finanzas','MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas','ABC.A':'Banca y Finanzas',
+            'BVCC':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores','IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores','ICP.B':'Mercado de Valores','PIV.A':'Mercado de Valores','PIV.B':'Mercado de Valores','MTC.B':'Mercado de Valores','PCP.B':'Mercado de Valores','GMC.B':'Mercado de Valores',
+            'RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas','PTN':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','ALZ.B':'Alimentos y Bebidas','RFM':'Alimentos y Bebidas','ARC.A':'Alimentos y Bebidas','ARC.B':'Alimentos y Bebidas',
+            'MPA':'Industria y Manufactura','DOM':'Industria y Manufactura','ENV':'Industria y Manufactura','FNC':'Industria y Manufactura','GZL':'Industria y Manufactura','SVS':'Industria y Manufactura','CRM.A':'Industria y Manufactura','CGQ':'Industria y Manufactura','CCR':'Industria y Manufactura','TPG':'Industria y Manufactura','CCP.B':'Industria y Manufactura','CIE':'Industria y Manufactura','PER':'Industria y Manufactura','VNA.B':'Industria y Manufactura','VMV.B':'Industria y Manufactura',
+            'IVC.A':'Inmobiliario','IVC.B':'Inmobiliario','FNV':'Inmobiliario',
+            'TDV.D':'Telecomunicaciones y Servicios'
+          };
+          posList.forEach(p => {
+            const tk = String(p.ticker || '').toUpperCase();
+            const u = Number(p.usd || 0);
+            const sec = (typeof TICKER_SECTORS !== 'undefined' && TICKER_SECTORS && TICKER_SECTORS[tk]) || secFallback[tk] || 'Otros / Servicios';
+            secTotals[sec] = (secTotals[sec] || 0) + u;
+            totU += u;
+          });
+          const activeSecs = Object.entries(secTotals).sort((a, b) => b[1] - a[1]);
+          const barColors = [
+            { txt: 'text-sky-400', bg: 'bg-sky-400' },
+            { txt: 'text-emerald-400', bg: 'bg-emerald-400' },
+            { txt: 'text-amber-400', bg: 'bg-amber-400' },
+            { txt: 'text-purple-400', bg: 'bg-purple-400' },
+            { txt: 'text-rose-400', bg: 'bg-rose-400' }
+          ];
+          const activeHtml = activeSecs.map(([sec, val], i) => {
+            const pct = totU > 0 ? (val / totU) * 100 : 0;
+            const c = barColors[i % barColors.length];
+            const valFmt = '$' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return `<div><div class="flex justify-between font-bold mb-0.5"><span>${sec}</span><span class="${c.txt}">${pct.toFixed(1).replace('.', ',')}% (<span class="sensitive">${valFmt}</span>)</span></div><div class="h-1.5 rounded-full card-2 overflow-hidden"><div class="h-full ${c.bg}" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div></div>`;
+          }).join('');
+          const missingHtml = baseSectors.filter(s => !secTotals[s]).map(s => `<div class="flex justify-between muted text-[11px]"><span>${s}</span><span>0,0% (Falta)</span></div>`).join('');
+          secEl.innerHTML = activeHtml + (missingHtml ? '<div class="pt-1 space-y-1">' + missingHtml + '</div>' : '');
+        }
+      }
+      const hmEl = document.getElementById('pbvc-wallet-heatmap');
+      if (hmEl) {
+        const posList = Array.isArray(w.positions) ? w.positions : [];
+        if (!posList.length) {
+          hmEl.innerHTML = '<div class="col-span-full muted text-[11.5px] font-normal py-4 card-2 rounded-xl">Sin posiciones en esta cartera aún.</div>';
+        } else {
+          hmEl.innerHTML = posList.map(p => {
+            const chgNum = parseFloat(String(p.chg || '0').replace('%', '').replace(',', '.')) || 0;
+            const bgCls = chgNum >= 15 ? 'bg-emerald-600/85' : (chgNum >= 0 ? 'bg-emerald-500/65' : (chgNum <= -10 ? 'bg-rose-600/85' : 'bg-rose-500/70'));
+            const chgTxt = (chgNum >= 0 ? '+' : '') + chgNum.toFixed(1).replace('.', ',') + '%';
+            const usdTxt = '$' + Math.round(Number(p.usd || 0)).toLocaleString('es-VE');
+            return `<div class="rounded-xl p-3 ${bgCls} text-white">${p.ticker}<div class="text-[10.5px] font-normal">${chgTxt} · <span class="sensitive">${usdTxt}</span></div></div>`;
+          }).join('');
         }
       }
       const kpiAssets = document.getElementById('kpi-assets-count');
