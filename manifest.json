@@ -1,11 +1,13 @@
 {
-  "name": "Portafolio BVC · Terminal de Análisis (CORPINV)",
+  "name": "PORTAFOLIO.BVC",
   "short_name": "Portafolio BVC",
-  "start_url": "https://portafoliobvc.com/",
-  "scope": "https://portafoliobvc.com/",
+  "description": "Gestión y control real de portafolio de la Bolsa de Valores de Caracas (BVC).",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0B1120",
-  "theme_color": "#0F172A",
+  "background_color": "#0C192A",
+  "theme_color": "#0C192A",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "./icon-192.png",

@@ -1,6 +1,6 @@
 /*
 - Archivo: sw.js
-- Version: 2026-12-28 (v1.7.1)
+- Version: 2026-12-31 (v2.0.0)
 - Cambio clave:
   1) Rota CACHE_NAME a v20261228-v253 para alinear con pbvc-calendar-push-toggle.js v2.5.3
      e index.html v1.9.7.
@@ -11,7 +11,7 @@
   4) Mantiene handlers push/notificationclick blindados con fallbacks seguros.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261228-v253';
+const CACHE_NAME = 'corpinv-bvc-cache-v20261231-v200';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -22,7 +22,11 @@ const ASSETS_TO_CACHE = [
   './bvc-quick-search.js',
   './pbvc-landing-guard.js',
   './pbvc-calendar-push-toggle.js',
-  './icon-192.png'
+  './bvc-ui-premium.css',
+  './favicon.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
