@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.7.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.7.0</button>
+            <button onclick="showToast('Novedades v2.8.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.8.0</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.7.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.8.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -813,19 +813,6 @@
           </div>
         </div>
 
-        <!-- Precio de Salida Sin Perder · Efectivo Cobrado vs. Cartera Actual -->
-        <div id="pbvc-breakeven-card" class="card rounded-xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-black">Precio de Salida Sin Perder · Efectivo Cobrado vs. Cartera Actual</h2>
-              <p class="text-[11px] muted">Te muestra desde qué precio vendes sin perder (tras descontar comisión de salida del 5,74%, dividendos en efectivo y splits) y cuánto ya cobraste frente a lo que está abierto.</p>
-            </div>
-            <span class="rounded-full border border-sky-500/40 bg-sky-500/15 px-3 py-1 text-[11px] font-extrabold text-sky-300">Comisión de venta: 5,74%</span>
-          </div>
-          <div id="pbvc-be-summary" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-          <div id="pbvc-be-rows" class="space-y-2"></div>
-        </div>
-
         <!-- Balance por Sectores + Mapa de Calor de tu Cartera (Resumen más limpio y enfocado en tu cartera) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div class="card rounded-xl p-3.5">
@@ -1082,11 +1069,19 @@
                 <button onclick="window.pbvcCopyRefCode && window.pbvcCopyRefCode()" class="rounded-lg bg-emerald-500 px-3 py-1.5 text-[11px] font-extrabold text-emerald-950">Copiar ID</button>
               </div>
               <div class="text-[11px] muted break-all">Enlace: <code id="perfil-ref-link">https://portafoliobvc.com/</code></div>
-              <button onclick="showToast('Compartiendo enlace por WhatsApp / Apps')" class="w-full rounded-xl bg-emerald-600 py-2 text-xs font-extrabold text-white hover:bg-emerald-500">Compartir enlace por WhatsApp / Apps</button>
-              <div class="pt-1">
-                <div class="flex justify-between text-[11px] mb-1"><span>Progreso: <strong><span id="perfil-ref-count">0</span> / <span id="perfil-ref-goal">10</span> referidos verificados</strong></span><strong id="perfil-ref-tickets" class="text-emerald-400">0 tickets</strong></div>
-                <div class="h-2 rounded-full card overflow-hidden"><div class="h-full bg-emerald-400" id="perfil-ref-bar" style="width: 0%;"></div></div>
+              <button onclick="window.pbvcShareRefLink && window.pbvcShareRefLink()" class="w-full rounded-xl bg-emerald-600 py-2 text-xs font-extrabold text-white hover:bg-emerald-500">Compartir enlace por WhatsApp / Apps</button>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center">
+                <div class="card rounded-lg p-2"><div class="text-[10px] muted">Verificados</div><div id="perfil-ref-verified" class="text-sm font-black text-emerald-400">0</div></div>
+                <div class="card rounded-lg p-2"><div class="text-[10px] muted">En validación</div><div id="perfil-ref-pending" class="text-sm font-black text-amber-400">0</div></div>
+                <div class="card rounded-lg p-2"><div class="text-[10px] muted">Rechazados</div><div id="perfil-ref-rejected" class="text-sm font-black text-rose-400">0</div></div>
+                <div class="card rounded-lg p-2"><div class="text-[10px] muted">Total invitados</div><div id="perfil-ref-total" class="text-sm font-black">0</div></div>
               </div>
+              <div class="pt-1">
+                <div class="flex justify-between text-[11px] mb-1"><span>Progreso meta PRO: <strong><span id="perfil-ref-count">0</span> / <span id="perfil-ref-goal">10</span> verificados</strong></span><strong id="perfil-ref-tickets" class="text-emerald-400">0 tickets</strong></div>
+                <div class="h-2 rounded-full card overflow-hidden"><div class="h-full bg-emerald-400 transition-all" id="perfil-ref-bar" style="width: 0%;"></div></div>
+                <div class="text-[10px] muted mt-1">Niveles: 10 verificados = 30 días PRO · 25 = 90 días PRO · 50 = 180 días PRO</div>
+              </div>
+              <div id="perfil-ref-rewards-list" class="pt-1 space-y-1.5 text-[11px]"></div>
             </div>
           </div>
         </div>
@@ -2561,13 +2556,64 @@
     }
 
     function addOrderDemo() {
-      lastSnapshot = JSON.parse(JSON.stringify(WALLETS[activeWallet].positions));
-      const tk = document.getElementById('ord-ticker').value, qty = Number(document.getElementById('ord-qty').value || 0), px = Number(document.getElementById('ord-px').value || 0);
-      if (qty <= 0 || px <= 0) return;
-      WALLETS[activeWallet].positions.push({ ticker: tk, qty, avgBs: px, usd: (qty*px)/51.5, chg: '+0.0%' });
-      renderWallets(); showToast(`Operación guardada (${tk} × ${qty})`, true);
+      var tk = String(document.getElementById('ord-ticker')?.value || '').trim().toUpperCase();
+      var qty = Number(document.getElementById('ord-qty')?.value || 0);
+      var px = Number(document.getElementById('ord-px')?.value || 0);
+      if (!tk || !(qty > 0) || !(px > 0)) {
+        showToast('Completa empresa, cantidad y precio válidos');
+        return;
+      }
+      var rawType = String(document.getElementById('ord-type')?.value || 'COMPRA').toUpperCase();
+      var type = (rawType.indexOf('VENTA') !== -1 || rawType === 'SELL') ? 'SELL' : 'BUY';
+      var todayIso = new Date().toISOString().slice(0, 10);
+      var tradeDate = String(document.getElementById('ord-date')?.value || '').trim();
+      var settleDate = String(document.getElementById('ord-settle')?.value || '').trim();
+      // Fecha efectiva: fecha de liquidación (o pacto si no se indicó liquidación) para ordenar historial y aplicar splits/dividendos correctamente
+      var effDate = settleDate || tradeDate || todayIso;
+      var feePct = Number(document.getElementById('ord-fee-pct')?.value || 0);
+      var feeBsInput = Number(document.getElementById('ord-fee-bs')?.value || 0);
+      var grossBs = qty * px;
+      var feeBs = feeBsInput > 0 ? feeBsInput : (feePct > 0 ? Number((grossBs * feePct / 100).toFixed(2)) : 0);
+      var totalBs = type === 'SELL' ? Math.max(0, grossBs - feeBs) : (grossBs + feeBs);
+      var fxPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+      var totalUsd = fxPar > 0 ? Number((totalBs / fxPar).toFixed(2)) : 0;
+
+      if (typeof window.pbvcAddRealTrade === 'function') {
+        window.pbvcAddRealTrade({
+          id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          date: effDate,
+          tradeDate: tradeDate || effDate,
+          settleDate: settleDate || effDate,
+          type: type,
+          ticker: tk,
+          shares: qty,
+          qty: qty,
+          price: px,
+          priceBs: px,
+          fee: feeBs,
+          feeBs: feeBs,
+          feePct: feePct,
+          totalBs: Number(totalBs.toFixed(2)),
+          totalUsd: totalUsd,
+          fxParallel: fxPar
+        });
+      } else {
+        lastSnapshot = JSON.parse(JSON.stringify(WALLETS[activeWallet].positions));
+        WALLETS[activeWallet].positions.push({ ticker: tk, qty: qty, avgBs: px, usd: totalUsd, chg: '+0.0%' });
+        renderWallets();
+      }
+      showToast((type === 'SELL' ? 'Venta' : 'Compra') + ' guardada: ' + tk + ' × ' + qty + ' (' + effDate + ')', true);
     }
-    function deletePos(idx) { lastSnapshot = JSON.parse(JSON.stringify(WALLETS[activeWallet].positions)); WALLETS[activeWallet].positions.splice(idx, 1); renderWallets(); showToast('Operación eliminada', true); }
+    function deletePos(idx) {
+      if (typeof window.pbvcDeletePositionByIdx === 'function') {
+        window.pbvcDeletePositionByIdx(idx);
+        return;
+      }
+      lastSnapshot = JSON.parse(JSON.stringify(WALLETS[activeWallet].positions));
+      WALLETS[activeWallet].positions.splice(idx, 1);
+      renderWallets();
+      showToast('Posición eliminada', true);
+    }
     function undoLast() { if (!lastSnapshot) return; WALLETS[activeWallet].positions = lastSnapshot; lastSnapshot = null; renderWallets(); showToast('Cambio deshecho'); }
     function combineRepeatsDemo() {
       const map = {};
@@ -2723,6 +2769,7 @@
     }
 
     function renderMarketTable() {
+      if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
       const q = (document.getElementById('market-search')?.value || '').trim().toUpperCase();
       let items = BVC_MARKET_FULL.filter(s => !q || s.tk.includes(q) || s.name.toUpperCase().includes(q));
       if (mktOnlyFavs) items = items.filter(s => s.fav);
@@ -3793,6 +3840,18 @@
     var raw = [];
     if (Array.isArray(window.BVC_CATALOG)) raw = raw.concat(window.BVC_CATALOG);
     if (Array.isArray(window.BVC_CATALOG_EXT)) raw = raw.concat(window.BVC_CATALOG_EXT);
+    if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
+      Object.keys(KNOWN_NAMES).forEach(function (k) {
+        var sec = (typeof KNOWN_SECTORS !== 'undefined' && KNOWN_SECTORS && KNOWN_SECTORS[k]) ? KNOWN_SECTORS[k] : 'BVC';
+        raw.push({ ticker: k, name: KNOWN_NAMES[k] || k, sector: sec, logo: '' });
+      });
+    }
+    if (window.PBVC_LIVE_BY_TK && typeof window.PBVC_LIVE_BY_TK === 'object') {
+      Object.keys(window.PBVC_LIVE_BY_TK).forEach(function (k) {
+        var r = window.PBVC_LIVE_BY_TK[k] || {};
+        raw.push({ ticker: k, name: r.name || (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES[k]) || k, sector: r.sector || 'BVC', logo: '' });
+      });
+    }
     if (window.BVC_COMPANIES && typeof window.BVC_COMPANIES === 'object') {
       Object.keys(window.BVC_COMPANIES).forEach(function (k) {
         var o = window.BVC_COMPANIES[k] || {};
@@ -3830,12 +3889,17 @@
   }
 
   function issuerBadgeHtml(tk, logo) {
+    if (typeof window.getCompanyLogoHtml === 'function') {
+      var h = window.getCompanyLogoHtml(tk);
+      if (h) return h;
+    }
     if (logo) {
       return '<img src="' + logo + '" alt="' + tk + '" class="w-6 h-6 rounded-full object-contain bg-white/95 p-0.5 shrink-0 border border-slate-700" onerror="this.style.display=\'none\'" />';
     }
     var initials = tk.replace(/[^A-Z0-9]/g, '').slice(0, 3);
     return '<span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[9px] font-black shrink-0 border border-amber-400/40 bg-slate-900 text-amber-300">' + initials + '</span>';
   }
+  window.pbvcIssuerBadgeHtml = issuerBadgeHtml;
 
   function populateAllIssuerSelectors() {
     var ids = ['ficha-select', 'buy-calc-ticker', 'ord-ticker', 'duel-add-select'];
@@ -4216,7 +4280,7 @@
   };
 
   // 3. Treemap de TODAS las 45 empresas divididas por sector
-  function renderFullSectorTreemap() {
+  window.renderFullSectorTreemap = function renderFullSectorTreemap() {
     var box = document.getElementById('treemap-grid');
     if (!box || !ALL_ISSUERS.length) return;
     var groups = {};
@@ -4245,37 +4309,76 @@
   }
 
   // 4. Mercado Vivo con TODAS las 45 emisoras y sus logos
-  function renderFullMarketCards() {
+  window.renderFullMarketCards = function renderFullMarketCards() {
     var grid = document.getElementById('market-cards-grid');
-    if (!grid || !ALL_ISSUERS.length) return;
-    grid.innerHTML = ALL_ISSUERS.map(function (it) {
-      var live = LIVE_BY_TK[it.tk] || {};
+    if (!grid) return;
+    loadCatalog45();
+    var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
+    var q = (document.getElementById('market-search')?.value || '').trim().toUpperCase();
+    var filterMode = (typeof mktFilter !== 'undefined') ? mktFilter : 'all';
+    var onlyFavs = (typeof mktOnlyFavs !== 'undefined') ? mktOnlyFavs : false;
+
+    var items = ALL_ISSUERS.map(function (it) {
+      var live = liveMap[it.tk] || LIVE_BY_TK[it.tk] || {};
       var px = Number(live.price_bs || 0);
       var chg = Number(live.change_pct || 0);
       var bid = Number(live.bid_price || 0);
       var ask = Number(live.ask_price || 0);
       var sma = Number(live.sma20 || 0);
       var vol = Number(live.volume_bs || 0);
-      var chgCls = chg > 0 ? 'text-emerald-400' : chg < 0 ? 'text-rose-400' : 'muted';
+      var spreadPct = (bid > 0 && ask > 0 && ask >= bid) ? (((ask - bid) / bid) * 100) : null;
+      return { tk: it.tk, name: it.name, sector: it.sector, logo: it.logo, px: px, chg: chg, bid: bid, ask: ask, sma: sma, vol: vol, spreadPct: spreadPct };
+    });
+
+    if (q) {
+      items = items.filter(function (x) {
+        return x.tk.indexOf(q) !== -1 || String(x.name || '').toUpperCase().indexOf(q) !== -1;
+      });
+    }
+    if (onlyFavs && typeof BVC_MARKET_FULL !== 'undefined') {
+      var favSet = {};
+      BVC_MARKET_FULL.forEach(function (x) { if (x.fav) favSet[x.tk] = true; });
+      items = items.filter(function (x) { return !!favSet[x.tk]; });
+    }
+    if (filterMode === 'traded') items = items.filter(function (x) { return x.vol > 0 || x.px > 0; });
+    else if (filterMode === 'sano') items = items.filter(function (x) { return x.spreadPct !== null && x.spreadPct <= 3.5; });
+    else if (filterMode === 'below_sma') items = items.filter(function (x) { return x.px > 0 && x.sma > 0 && x.px < x.sma; });
+    else if (filterMode === 'drops') items = items.filter(function (x) { return x.chg < 0; });
+    else if (filterMode === 'vol') items.sort(function (a, b) { return b.vol - a.vol; });
+    else {
+      // Orden por defecto: primero las que tienen precio de cierre (mayor volumen arriba), luego alfabético
+      items.sort(function (a, b) {
+        if ((b.px > 0) !== (a.px > 0)) return (b.px > 0) ? 1 : -1;
+        if (b.vol !== a.vol) return b.vol - a.vol;
+        return a.tk.localeCompare(b.tk);
+      });
+    }
+
+    var cntLbl = document.getElementById('mkt-count-lbl');
+    if (cntLbl) cntLbl.textContent = items.length + (items.length === 1 ? ' título' : ' títulos');
+
+    grid.innerHTML = items.map(function (it) {
+      var chgCls = it.chg > 0 ? 'text-emerald-400' : it.chg < 0 ? 'text-rose-400' : 'muted';
       return '<div class="card-2 rounded-xl p-3 space-y-2 border border-slate-700/60 hover:border-amber-400/60 transition">' +
         '<div class="flex items-start justify-between gap-2">' +
           '<div class="flex items-center gap-2 min-w-0">' +
             issuerBadgeHtml(it.tk, it.logo) +
             '<div class="min-w-0"><div class="font-black text-xs truncate">' + it.tk + '</div><div class="text-[10px] muted truncate">' + it.name + '</div></div>' +
           '</div>' +
-          '<div class="text-right shrink-0"><div class="font-black text-xs">' + (px > 0 ? 'Bs. ' + px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</div><div class="text-[10px] font-bold ' + chgCls + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</div></div>' +
+          '<div class="text-right shrink-0"><div class="font-black text-xs">' + (it.px > 0 ? 'Bs. ' + it.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</div><div class="text-[10px] font-bold ' + chgCls + '">' + (it.chg >= 0 ? '+' : '') + it.chg.toFixed(2) + '%</div></div>' +
         '</div>' +
         '<div class="flex items-center justify-between text-[10px] muted pt-1 border-t" style="border-color: var(--border);">' +
-          '<span>Bid/Ask: ' + (bid > 0 ? bid.toFixed(2) : '—') + ' / ' + (ask > 0 ? ask.toFixed(2) : '—') + '</span>' +
-          '<span>SMA20: ' + (sma > 0 ? sma.toFixed(2) : '—') + '</span>' +
+          '<span>Bid/Ask: ' + (it.bid > 0 ? it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + ' / ' + (it.ask > 0 ? it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
+          '<span>SMA20: ' + (it.sma > 0 ? it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
         '</div>' +
         '<div class="flex items-center justify-between text-[10px]">' +
-          '<span class="muted">Monto: Bs. ' + Math.round(vol).toLocaleString('es-VE') + '</span>' +
+          '<span class="muted">Monto: Bs. ' + Math.round(it.vol).toLocaleString('es-VE') + '</span>' +
           '<button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">PRO →</button>' +
         '</div>' +
       '</div>';
     }).join('');
-  }
+  };
+  var renderFullMarketCards = window.renderFullMarketCards;
 
   // 5. Noticias reales de Supabase: 15 Recientes + Noticias Anteriores por mes
   var NEWS_TAB_MODE = 'recent';
@@ -4506,6 +4609,8 @@
 
   // 9. Sincronización real con Supabase (columnas exactas verificadas en bvc-cloud-sync.js)
   async function syncSupabaseExact() {
+    if (!SB_URL && window.DEFAULT_SUPABASE_URL) SB_URL = window.DEFAULT_SUPABASE_URL;
+    if (!SB_KEY && window.DEFAULT_SUPABASE_ANON_KEY) SB_KEY = window.DEFAULT_SUPABASE_ANON_KEY;
     if (!SB_KEY) return;
     var headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
     try {
@@ -5108,13 +5213,38 @@ window.runMonteCarlo = window.runStatSimulation;
       if (refCode && codeEl) codeEl.textContent = refCode;
       if (refCode && linkEl) linkEl.textContent = 'https://portafoliobvc.com/?ref=' + refCode;
       var verified = Number(data.stats && data.stats.verified || 0);
+      var pending = Number(data.stats && data.stats.pending || 0);
+      var rejected = Number(data.stats && data.stats.rejected || 0);
+      var totalInv = verified + pending + rejected;
       var goal = verified < 10 ? 10 : verified < 25 ? 25 : 50;
       var rewards = Array.isArray(data.rewards) ? data.rewards : [];
       var availTickets = rewards.filter(function (rw) { return rw.status !== 'redeemed'; }).length;
       if (cntEl) cntEl.textContent = String(verified);
       if (goalEl) goalEl.textContent = String(goal);
+      var vEl = document.getElementById('perfil-ref-verified');
+      var pEl = document.getElementById('perfil-ref-pending');
+      var rEl = document.getElementById('perfil-ref-rejected');
+      var totEl = document.getElementById('perfil-ref-total');
+      if (vEl) vEl.textContent = String(verified);
+      if (pEl) pEl.textContent = String(pending);
+      if (rEl) rEl.textContent = String(rejected);
+      if (totEl) totEl.textContent = String(totalInv);
       if (tktEl) tktEl.textContent = availTickets + (availTickets === 1 ? ' ticket' : ' tickets');
       if (barEl) barEl.style.width = Math.min(100, (verified / goal) * 100).toFixed(0) + '%';
+      var rwBox = document.getElementById('perfil-ref-rewards-list');
+      if (rwBox) {
+        if (!rewards.length) {
+          rwBox.innerHTML = '<div class="muted text-[10.5px]">Aún no tienes tickets emitidos. Al llegar a 10 referidos verificados se genera tu primer ticket PRO automáticamente.</div>';
+        } else {
+          rwBox.innerHTML = '<div class="text-[10px] font-bold uppercase muted">Tus Tickets de Recompensa</div>' + rewards.map(function (rw) {
+            var redeemed = rw.status === 'redeemed';
+            return '<div class="card rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">' +
+              '<div><code class="font-black text-emerald-400">' + (rw.ticket_code || 'TICKET') + '</code> <span class="muted">· Nivel ' + (rw.tier || '') + ' (' + (rw.days_granted || 30) + ' días PRO)</span></div>' +
+              '<span class="rounded px-1.5 py-0.5 text-[10px] font-bold ' + (redeemed ? 'bg-slate-700 text-slate-300' : 'bg-emerald-500/20 text-emerald-300') + '">' + (redeemed ? 'Canjeado' : 'Disponible') + '</span>' +
+            '</div>';
+          }).join('');
+        }
+      }
     } catch (_) {}
   }
 
@@ -5223,6 +5353,67 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.showToast === 'function') window.showToast('Precios actualizados (' + changed + ' emisoras)');
   };
 
+  function pbvcTriggerCloudSave(st) {
+    try {
+      if (st) localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+    try {
+      if (typeof window.bvcCloudSaveNow === 'function') window.bvcCloudSaveNow(st);
+      else if (typeof window.saveCloudState === 'function') window.saveCloudState(st);
+      else if (typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('pbvc:state-changed', { detail: st }));
+    } catch (_) {}
+  }
+
+  function pbvcGetActivePortfolioRef(st) {
+    if (!st) return null;
+    if (Array.isArray(st.portfolios) && st.portfolios.length) {
+      var aw = String(typeof activeWallet !== 'undefined' ? activeWallet : '').toUpperCase().trim();
+      var found = st.portfolios.find(function (p) {
+        return String(p.name || p.id || '').toUpperCase().trim() === aw;
+      });
+      return found || st.portfolios[0];
+    }
+    return st;
+  }
+
+  window.pbvcAddRealTrade = function (tradeObj) {
+    if (!currentState) {
+      currentState = { portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }], macro: {} };
+    }
+    var target = pbvcGetActivePortfolioRef(currentState);
+    if (!target) return;
+    if (!Array.isArray(target.trades)) target.trades = [];
+    target.trades.push(tradeObj);
+    // Ordenar siempre cronológicamente por fecha efectiva (liquidación / operación) para splits y dividendos
+    target.trades.sort(function (a, b) {
+      var da = String(a.settleDate || a.date || a.Fecha || '');
+      var db = String(b.settleDate || b.date || b.Fecha || '');
+      return da.localeCompare(db);
+    });
+    // Limpiar caché de holdings para recalcular Mis Empresas con exactitud desde el historial ordenado
+    target.holdings = null;
+    hydrateWalletsFromState(currentState);
+    pbvcTriggerCloudSave(currentState);
+  };
+
+  window.pbvcDeletePositionByIdx = function (idx) {
+    if (!currentState) return;
+    var w = (typeof WALLETS !== 'undefined' && typeof activeWallet !== 'undefined') ? WALLETS[activeWallet] : null;
+    if (!w || !Array.isArray(w.positions) || !w.positions[idx]) return;
+    var tk = String(w.positions[idx].ticker || '').toUpperCase();
+    if (!tk) return;
+    if (!confirm('¿Eliminar todas las operaciones de ' + tk + ' en esta cartera?')) return;
+    var target = pbvcGetActivePortfolioRef(currentState);
+    if (!target || !Array.isArray(target.trades)) return;
+    target.trades = target.trades.filter(function (t) {
+      return String(t.ticker || t.Ticker || '').toUpperCase() !== tk;
+    });
+    target.holdings = null;
+    hydrateWalletsFromState(currentState);
+    pbvcTriggerCloudSave(currentState);
+    if (typeof window.showToast === 'function') window.showToast('Posición ' + tk + ' eliminada y cartera recalculada');
+  };
+
   window.pbvcDeleteTradeRow = function (idx) {
     if (!currentState) return;
     var w = (typeof WALLETS !== 'undefined' && typeof activeWallet !== 'undefined') ? WALLETS[activeWallet] : null;
@@ -5243,7 +5434,18 @@ window.runMonteCarlo = window.runStatSimulation;
       currentState.holdings = null;
     }
     hydrateWalletsFromState(currentState);
+    pbvcTriggerCloudSave(currentState);
     if (typeof window.showToast === 'function') window.showToast('Operación eliminada y cartera recalculada');
+  };
+
+  window.pbvcShareRefLink = function () {
+    var link = (document.getElementById('perfil-ref-link')?.textContent || 'https://portafoliobvc.com/').trim();
+    var msg = 'Gestiona tu portafolio de la Bolsa de Valores de Caracas en dólares reales con PORTAFOLIO.BVC: ' + link;
+    if (navigator.share) {
+      navigator.share({ title: 'PORTAFOLIO.BVC', text: msg, url: link }).catch(function () {});
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    }
   };
 
   window.pbvcCopyRefCode = function () {
@@ -5681,8 +5883,8 @@ window.runMonteCarlo = window.runStatSimulation;
           }
           if (currentState) hydrateWalletsFromState(currentState);
           if (typeof window.renderPublicMarket === 'function') window.renderPublicMarket();
-          if (typeof renderFullSectorTreemap === 'function') renderFullSectorTreemap();
-          if (typeof renderFullMarketCards === 'function') renderFullMarketCards();
+          if (typeof window.renderFullSectorTreemap === 'function') window.renderFullSectorTreemap();
+          if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
           if (typeof window.pbvcRenderTop5Market === 'function') window.pbvcRenderTop5Market();
         }
       }
