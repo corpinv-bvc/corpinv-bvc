@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.0.9" />
-<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.0.9" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.1.0" />
+<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.1.0" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -718,6 +718,14 @@ body.pbvc-privacy-on .pbvc-priv-val {
 }
 
 /* Ceiba IA: bvc-ceiba-globe.js manages .is-open (closed by default) */
+
+/* v2.1.0 Strict Menu View Isolation (no mixed options) */
+#tab-cierre.pbvc-only-heatmap > :not(#cierre-heatmap-card) { display: none !important; }
+#tab-proyeccion.pbvc-only-vs > :first-child { display: none !important; }
+#tab-proyeccion.pbvc-only-sim > :not(:first-child) { display: none !important; }
+/* Hide legacy duplicate heatmap inside Mercado Vivo when opened normally if preferred? Keep visible there OR keep separated cleanly */
+#tab-cierre.pbvc-only-cierre #cierre-heatmap-card { display: none !important; }
+
 #bvc-ai-panel:not(.is-user-open) {
   display: none !important;
 }
@@ -1902,79 +1910,81 @@ Enviar Ticket
 </form>
 </div>
 
-<!-- Navigation Menu (v2.0.5 — 3 Grupos Desplegables, 100% compatible con v1.9.10) -->
+<!-- Navigation Menu (v2.1.0 — EXACTAMENTE igual al Beta v2.0 aprobado: 3 grupos, 11 apartados puros) -->
 <nav id="pbvc-v2-nav" class="flex flex-col gap-1">
+  <!-- Grupo 1 · Portafolio -->
   <button type="button" class="pbvc-v2-group-hdr" data-pbvc-grp-toggle="g1" aria-expanded="true">
-    <span>1 · Portafolio</span><span class="pbvc-v2-grp-arrow">▾</span>
+    <span>1 · Portafolio</span><i data-lucide="chevron-down" class="pbvc-v2-grp-arrow h-3.5 w-3.5"></i>
   </button>
   <div id="pbvc-grp-g1" class="pbvc-v2-group-body">
     <button data-tab="resumen" title="Resumen" type="button" class="tab-btn sidebar-nav-btn active flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-      <i data-lucide="layout-dashboard" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Resumen</span>
+      <i data-lucide="layout-grid" class="h-4 w-4 shrink-0"></i>
+      <span class="sidebar-label flex-1 truncate">Resumen</span>
     </button>
-    <button data-tab="inversion" title="Inversión (Añadir / Vender / Eliminar)" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <button data-tab="inversion" title="Inversión y Órdenes" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
       <i data-lucide="arrow-left-right" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Inversión y Órdenes</span>
+      <span class="sidebar-label flex-1 truncate">Inversión y Órdenes</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-green">XLS</span>
     </button>
     <button data-tab="perfil" title="Mi Perfil y Referidos" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
-      <i data-lucide="user-round" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Mi Perfil y Referidos</span>
+      <i data-lucide="user" class="h-4 w-4 shrink-0"></i>
+      <span class="sidebar-label flex-1 truncate">Mi Perfil y Referidos</span>
     </button>
   </div>
 
+  <!-- Grupo 2 · Mercado BVC -->
   <button type="button" class="pbvc-v2-group-hdr" data-pbvc-grp-toggle="g2" aria-expanded="true">
-    <span>2 · Mercado BVC</span><span class="pbvc-v2-grp-arrow">▾</span>
+    <span>2 · Mercado BVC</span><i data-lucide="chevron-down" class="pbvc-v2-grp-arrow h-3.5 w-3.5"></i>
   </button>
   <div id="pbvc-grp-g2" class="pbvc-v2-group-body">
-    <button data-tab="cierre" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <button data-tab="cierre" data-pbvc-mode="cierre-only" title="Mercado Vivo y Cierre" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
       <i data-lucide="bar-chart-3" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Mercado Vivo y Cierre</span>
+      <span class="sidebar-label flex-1 truncate">Mercado Vivo y Cierre</span>
     </button>
-    <button type="button" data-pbvc-jump-tab="cierre" data-pbvc-jump-el="cierre-heatmap-card" title="Mapa de Calor BVC" class="sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
-      <i data-lucide="grid-2x2" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Mapa de Calor</span>
-      <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
-    </button>
-    <button type="button" data-pbvc-v2-panel="pbvc-panel-analisis" title="Análisis de Acción Independiente" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+    <button type="button" data-pbvc-v2-panel="pbvc-panel-analisis" title="Análisis de Acción" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
       <i data-lucide="scan-line" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Análisis de Acción</span>
+      <span class="sidebar-label flex-1 truncate">Análisis de Acción</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
     </button>
-    <button type="button" data-pbvc-v2-panel="pbvc-panel-finanzas" title="Finanzas y Dividendos BVC" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
-      <i data-lucide="file-spreadsheet" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Finanzas y Dividendos</span>
+    <button type="button" data-pbvc-isolated="heatmap" title="Mapa de Calor" class="pbvc-v2-iso-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+      <i data-lucide="grid-2x2" class="h-4 w-4 shrink-0"></i>
+      <span class="sidebar-label flex-1 truncate">Mapa de Calor</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
     </button>
-    <button data-tab="noticias" title="Noticias BVC" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <button type="button" data-pbvc-isolated="duelos" title="Duelos VS · Multi-Acción" class="pbvc-v2-iso-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+      <i data-lucide="swords" class="h-4 w-4 shrink-0"></i>
+      <span class="sidebar-label flex-1 truncate">Duelos VS · Multi-Acción</span>
+      <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-green">FREE</span>
+    </button>
+    <button type="button" data-pbvc-v2-panel="pbvc-panel-finanzas" title="Finanzas y Dividendos" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+      <i data-lucide="landmark" class="h-4 w-4 shrink-0"></i>
+      <span class="sidebar-label flex-1 truncate">Finanzas y Dividendos</span>
+      <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
+    </button>
+    <button data-tab="noticias" title="Noticias y Alertas" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
       <i data-lucide="newspaper" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Noticias y Alertas</span>
+      <span class="sidebar-label flex-1 truncate">Noticias y Alertas</span>
+      <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
     </button>
   </div>
 
+  <!-- Grupo 3 · Herramientas e IA -->
   <button type="button" class="pbvc-v2-group-hdr" data-pbvc-grp-toggle="g3" aria-expanded="true">
-    <span>3 · Herramientas e IA</span><span class="pbvc-v2-grp-arrow">▾</span>
+    <span>3 · Herramientas e IA</span><i data-lucide="chevron-down" class="pbvc-v2-grp-arrow h-3.5 w-3.5"></i>
   </button>
   <div id="pbvc-grp-g3" class="pbvc-v2-group-body">
-    <button data-tab="proyeccion" title="Simular Mercado y Duelos VS" type="button" class="tab-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition">
+    <button type="button" data-pbvc-v2-panel="pbvc-panel-mc" title="Simulación Monte Carlo" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
       <i data-lucide="trending-up" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Simular Mercado</span>
-    </button>
-    <button type="button" data-pbvc-jump-tab="proyeccion" data-pbvc-jump-el="vs-ticker-a" title="Duelos VS (tus VS intactos)" class="sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
-      <i data-lucide="swords" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Duelos VS</span>
-      <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-green">FREE</span>
-    </button>
-    <button type="button" data-pbvc-v2-panel="pbvc-panel-mc" title="Monte Carlo y Backtesting" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
-      <i data-lucide="activity" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Monte Carlo y Backtest</span>
+      <span class="sidebar-label flex-1 truncate">Simulación Monte Carlo</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-gold">PRO</span>
     </button>
-    <button type="button" data-pbvc-v2-panel="pbvc-panel-calc" title="Calculadoras BVC y Breakeven" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
+    <button type="button" data-pbvc-v2-panel="pbvc-panel-calc" title="Calculadoras y BCV" class="pbvc-v2-ext-btn sidebar-nav-btn flex items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition text-slate-300 hover:bg-slate-800/60">
       <i data-lucide="calculator" class="h-4 w-4 shrink-0"></i>
-      <span class="sidebar-label truncate">Calculadoras BVC</span>
+      <span class="sidebar-label flex-1 truncate">Calculadoras y BCV</span>
       <span class="sidebar-label pbvc-v2-nav-badge pbvc-v2-badge-green">FREE</span>
     </button>
+    <!-- Hidden bridge for real v1.9.10 tab-proyeccion listeners (do not remove) -->
+    <button data-tab="proyeccion" type="button" class="tab-btn hidden" aria-hidden="true" tabindex="-1"></button>
   </div>
 </nav>
 
@@ -3404,6 +3414,7 @@ Canjear Ticket PRO
         <input id="pbvc-mc-cap" type="number" min="10" step="10" value="1000" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white" title="Capital inicial ($)" />
         <input id="pbvc-mc-months" type="number" min="3" max="60" value="12" class="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white" title="Horizonte (meses)" />
         <button id="pbvc-mc-run" type="button" class="rounded-lg px-3 py-1.5 text-xs font-extrabold cursor-pointer" style="background:var(--pbvc-gold);color:#0C192A">Simular</button>
+        <button id="pbvc-mc-open-classic" type="button" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-sky-300 hover:border-sky-400">Simulador Clásico</button>
       </div>
     </div>
     <div id="pbvc-mc-stats" class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs"></div>
@@ -7334,6 +7345,73 @@ if (!sbUser && !window._sbRecoveryToken) {
       '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Punto de Equilibrio</div><div class="text-base font-extrabold text-sky-300">Bs. ' + bePrice.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div></div>' +
       '<div class="rounded-xl border border-slate-700/60 bg-slate-900/50 p-3"><div class="text-slate-400">Ganancia Neta Est.</div><div class="text-base font-extrabold ' + (pnlBs >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (pnlBs >= 0 ? '+' : '') + 'Bs. ' + pnlBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + pnlUsdTxt + '</div></div>';
   }
+  // --- 8) v2.1.0 Strict Menu View Isolation (Mapa de Calor / Duelos VS / Mercado Vivo / Simulador) ---
+  function clearIsoModes() {
+    var tc = document.getElementById('tab-cierre');
+    var tp = document.getElementById('tab-proyeccion');
+    if (tc) { tc.classList.remove('pbvc-only-heatmap', 'pbvc-only-cierre'); }
+    if (tp) { tp.classList.remove('pbvc-only-vs', 'pbvc-only-sim'); }
+    document.querySelectorAll('.pbvc-v2-iso-btn').forEach(function (b) { b.classList.remove('active'); });
+  }
+
+  document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      clearIsoModes();
+      var mode = btn.getAttribute('data-pbvc-mode');
+      if (mode === 'cierre-only') {
+        var tc = document.getElementById('tab-cierre');
+        if (tc) tc.classList.add('pbvc-only-cierre');
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-pbvc-isolated]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var kind = btn.getAttribute('data-pbvc-isolated');
+      hideExtPanels();
+      clearIsoModes();
+      document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      var hdrTitle = document.getElementById('header-section-title');
+      if (kind === 'heatmap') {
+        var realCierre = document.querySelector('.tab-btn[data-tab="cierre"]');
+        if (realCierre) realCierre.click();
+        clearIsoModes();
+        document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var tc = document.getElementById('tab-cierre');
+        if (tc) tc.classList.add('pbvc-only-heatmap');
+        if (hdrTitle) hdrTitle.textContent = 'Mapa de Calor';
+      } else if (kind === 'duelos') {
+        var realProy = document.querySelector('.tab-btn[data-tab="proyeccion"]');
+        if (realProy) realProy.click();
+        clearIsoModes();
+        document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        var tp = document.getElementById('tab-proyeccion');
+        if (tp) tp.classList.add('pbvc-only-vs');
+        if (hdrTitle) hdrTitle.textContent = 'Duelos VS · Multi-Acción';
+      }
+    });
+  });
+
+  var mcClassicBtn = document.getElementById('pbvc-mc-open-classic');
+  if (mcClassicBtn) {
+    mcClassicBtn.addEventListener('click', function () {
+      hideExtPanels();
+      clearIsoModes();
+      var realProy = document.querySelector('.tab-btn[data-tab="proyeccion"]');
+      if (realProy) realProy.click();
+      var tp = document.getElementById('tab-proyeccion');
+      if (tp) tp.classList.add('pbvc-only-sim');
+      var hdrTitle = document.getElementById('header-section-title');
+      if (hdrTitle) hdrTitle.textContent = 'Simulador de Mercado';
+    });
+  }
+
+  // Also ensure hideExtPanels clears isolation classes & keeps chevron icon rotation crisp
+  document.querySelectorAll('[data-pbvc-v2-panel]').forEach(function (btn) {
+    btn.addEventListener('click', clearIsoModes);
+  });
 })();
 </script>
 </body>
