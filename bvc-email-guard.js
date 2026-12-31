@@ -1,6 +1,6 @@
 /*
 - Archivo: bvc-email-guard.js
-- Version: 2026-12-29 (v1.1.0)
+- Version: 2026-12-31 (v1.1.1)
 - Descripcion:
   1) Validacion previa de correos reales en el registro de PORTAFOLIO.BVC (typos, desechables, DNS MX).
   2) Reenvio de correo de confirmacion (window.resendSignupConfirmation).
@@ -400,6 +400,20 @@
     if (!isMaintenanceWindowActive()) return;
     var activeEmail = await resolveActiveUserEmail();
     if (isAdminEmail(activeEmail)) {
+      var existingGate = document.getElementById('pbvc-maintenance-gate');
+      if (existingGate) existingGate.remove();
+      document.documentElement.style.overflow = '';
+      if (document.body) document.body.style.overflow = '';
+      // Blindaje: evita pantalla azul vacia si landing y app-shell quedaron ambos ocultos tras recargar
+      var appShell = document.getElementById('app-shell');
+      var landing = document.getElementById('landing-page') || document.getElementById('landing-view') || document.getElementById('pbvc-landing');
+      if (appShell && appShell.classList.contains('hidden')) {
+        var landingHidden = !landing || landing.classList.contains('hidden') || getComputedStyle(landing).display === 'none';
+        if (landingHidden) {
+          appShell.classList.remove('hidden');
+          appShell.style.display = '';
+        }
+      }
       showAdminMaintenanceBadge();
       return;
     }
