@@ -127,7 +127,7 @@
     }
     .input-field:focus { border-color: var(--gold); }
     .toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 90;
+      position: fixed; bottom: 20px; right: 20px; z-index: 9999;
       background: #10B981; color: #042f2e; font-weight: 700; font-size: 12.5px;
       padding: 10px 15px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); display: none;
     }
@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.12')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.12</button>
+            <button onclick="showToast('Novedades v2.9.13')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.13</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.12')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.13')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2567,8 +2567,16 @@
         const pVal = pList.map(p => Number((p.usd || 0).toFixed(2)));
         const contrastOpt = JSON.parse(JSON.stringify(baseOpt));
         contrastOpt.scales.y.beginAtZero = true;
-        charts.dist = new Chart(document.getElementById('chart-dist'), { type: 'doughnut', data: { labels: pLabels, datasets: [{ data: pVal, backgroundColor: ['#C89B4F','#10B981','#38BDF8','#A855F7','#F43F5E'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: tickColor, font: { size: 11 } } } } } });
-        charts.lines3 = new Chart(document.getElementById('chart-3lines'), { type: 'line', data: { labels: ['Inicio','Hoy'], datasets: [{ label:'Mi Cartera (USD)', data:[100,100], borderColor:'#10B981', tension:.25 }, { label:'IBC Ref.', data:[100,100], borderColor:'#C89B4F', tension:.25 }, { label:'Inflación USD Est.', data:[100,100], borderColor:'#F43F5E', borderDash:[4,4], tension:.25 }] }, options: baseOpt });
+        const _elDist = document.getElementById('chart-dist');
+        if (_elDist) {
+          try { const _prevD = Chart.getChart(_elDist); if (_prevD) _prevD.destroy(); } catch (_) {}
+          charts.dist = new Chart(_elDist, { type: 'doughnut', data: { labels: pLabels, datasets: [{ data: pVal, backgroundColor: ['#C89B4F','#10B981','#38BDF8','#A855F7','#F43F5E'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: tickColor, font: { size: 11 } } } } } });
+        }
+        const _elL3 = document.getElementById('chart-3lines');
+        if (_elL3) {
+          try { const _prevL3 = Chart.getChart(_elL3); if (_prevL3) _prevL3.destroy(); } catch (_) {}
+        }
+        charts.lines3 = new Chart(_elL3, { type: 'line', data: { labels: ['Inicio','Hoy'], datasets: [{ label:'Mi Cartera (USD)', data:[100,100], borderColor:'#10B981', tension:.25 }, { label:'IBC Ref.', data:[100,100], borderColor:'#C89B4F', tension:.25 }, { label:'Inflación USD Est.', data:[100,100], borderColor:'#F43F5E', borderDash:[4,4], tension:.25 }] }, options: baseOpt });
         if (typeof window.setLines3Range === 'function') window.setLines3Range('1A');
         charts.contrast = new Chart(document.getElementById('chart-contrast'), { type: 'bar', data: { labels: pLabels, datasets: [{ label:'Invertido ($)', data: pInv, backgroundColor:'#38BDF8' }, { label:'Valor Actual ($)', data: pVal, backgroundColor:'#10B981' }] }, options: contrastOpt });
       }
@@ -6312,8 +6320,8 @@ window.runMonteCarlo = window.runStatSimulation;
     // Limpiar caché de holdings en cartera y raíz para recalcular Mis Empresas con exactitud desde el historial ordenado
     target.holdings = null;
     pbvcSyncLegacyRootFromPrimary(currentState, target);
-    hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
+    try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after addTrade:', e); }
   };
 
   window.pbvcDeletePositionByIdx = function (idx) {
@@ -6334,8 +6342,8 @@ window.runMonteCarlo = window.runStatSimulation;
     });
     target.holdings = null;
     pbvcSyncLegacyRootFromPrimary(currentState, target);
-    hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
+    try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after delPos:', e); }
     if (typeof window.showToast === 'function') window.showToast('Posición ' + tk + ' eliminada y cartera recalculada');
   };
 
@@ -6357,8 +6365,8 @@ window.runMonteCarlo = window.runStatSimulation;
       activeRef.holdings = null;
       pbvcSyncLegacyRootFromPrimary(currentState, activeRef);
     }
-    hydrateWalletsFromState(currentState);
     pbvcTriggerCloudSave(currentState);
+    try { hydrateWalletsFromState(currentState); } catch (e) { console.warn('[PBVC] hydrate after delTrade:', e); }
     if (typeof window.showToast === 'function') window.showToast('Operación eliminada y cartera recalculada');
   };
 
@@ -6731,14 +6739,14 @@ window.runMonteCarlo = window.runStatSimulation;
       multi: Array.isArray(stateObj.vsMultiItems) ? stateObj.vsMultiItems : []
     };
 
-    renderHistoryOrders(activeTrades, fxRate);
-    if (typeof charts !== 'undefined') { ['dist','contrast'].forEach(function(k){ if(charts[k]){ try{charts[k].destroy();}catch(_){} charts[k]=null; } }); }
-    if (typeof window.renderWallets === 'function') window.renderWallets();
-    if (typeof initChartsFor === 'function') { initChartsFor('resumen'); }
-    if (typeof window.pbvcRebuildResumenCharts === 'function') { window.pbvcRebuildResumenCharts(); }
-    if (typeof window.renderBreakevenCard === 'function') { window.renderBreakevenCard(); }
-    if (typeof window.updateGoalSim === 'function') window.updateGoalSim();
-    updateUserUi(currentUser, stateObj);
+    try { renderHistoryOrders(activeTrades, fxRate); } catch (e) { console.warn('[PBVC] renderHistoryOrders:', e); }
+    if (typeof charts !== 'undefined') { ['dist','contrast','lines3'].forEach(function(k){ if(charts[k]){ try{charts[k].destroy();}catch(_){} charts[k]=null; } }); }
+    if (typeof window.renderWallets === 'function') { try { window.renderWallets(); } catch (e) { console.warn('[PBVC] renderWallets:', e); } }
+    if (typeof initChartsFor === 'function') { try { initChartsFor('resumen'); } catch (e) { console.warn('[PBVC] initChartsFor:', e); } }
+    if (typeof window.pbvcRebuildResumenCharts === 'function') { try { window.pbvcRebuildResumenCharts(); } catch (e) { console.warn('[PBVC] pbvcRebuildResumenCharts:', e); } }
+    if (typeof window.renderBreakevenCard === 'function') { try { window.renderBreakevenCard(); } catch (e) { console.warn('[PBVC] renderBreakevenCard:', e); } }
+    if (typeof window.updateGoalSim === 'function') { try { window.updateGoalSim(); } catch (e) { console.warn('[PBVC] updateGoalSim:', e); } }
+    try { updateUserUi(currentUser, stateObj); } catch (e) { console.warn('[PBVC] updateUserUi:', e); }
   }
 
   var _origSelectWallet = window.selectWallet;
