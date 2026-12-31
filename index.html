@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.4')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.4</button>
+            <button onclick="showToast('Novedades v2.9.6')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.6</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.4')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.6')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2269,12 +2269,108 @@
       RST:  { color:'#A855F7', data:[0,0.5,-1.1,-0.6,-2.3,-1.8,-3.0,-2.1,-1.5,-2.9,-3.4,-2.0,-1.2,-2.6,-3.1,-1.9,-2.8,-1.6,-1.9,-2.15] },
       DOM:  { color:'#F43F5E', data:[0,-1.0,-0.4,-2.1,-1.5,-3.2,-2.8,-4.0,-3.5,-2.9,-4.1,-3.8,-4.5,-3.9,-4.8,-5.1,-4.2,-4.6,-5.0,-5.4] }
     };
-    let activeDuelTickers = ['MPA', 'BNC', 'BVCC', 'RST'];
+    const PBVC_DUEL_SLOTS_KEY = 'pbvc_duel_slots_v2';
+    const PBVC_DUEL_MODE_KEY = 'pbvc_duel_mode_v2';
+    const DEFAULT_DUEL_SLOTS = { 1: ['BNC', 'BVCC'], 2: ['MPA', 'BPV'], 3: ['MPA', 'BNC', 'BVCC', 'RST'] };
+
+    function pbvcLoadDuelSlots() {
+      try {
+        const raw = localStorage.getItem(PBVC_DUEL_SLOTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+        // Migración desde clave previa si existía
+        const legacy = localStorage.getItem('pbvc_duel_tickers_v2');
+        if (legacy) {
+          const arr = JSON.parse(legacy);
+          if (Array.isArray(arr)) return Object.assign({}, DEFAULT_DUEL_SLOTS, { 3: arr });
+        }
+      } catch (_) {}
+      return Object.assign({}, DEFAULT_DUEL_SLOTS);
+    }
+
+    function pbvcPersistDuelState() {
+      try {
+        const mode = (typeof activeDuelModeNum !== 'undefined') ? activeDuelModeNum : 3;
+        const slots = pbvcLoadDuelSlots();
+        slots[mode] = Array.isArray(activeDuelTickers) ? activeDuelTickers.slice() : [];
+        localStorage.setItem(PBVC_DUEL_SLOTS_KEY, JSON.stringify(slots));
+        localStorage.setItem(PBVC_DUEL_MODE_KEY, String(mode));
+        localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify(slots[mode]));
+        if (typeof window.pbvcSaveAllNow === 'function') {
+          window.pbvcSaveAllNow(function (st) {
+            st.duelSlots = slots;
+            st.duelMode = mode;
+          });
+        }
+      } catch (_) {}
+    }
+
+    let _initDuelMode = 3;
+    try { _initDuelMode = Number(localStorage.getItem(PBVC_DUEL_MODE_KEY) || 3) || 3; } catch (_) {}
+    let _initSlots = pbvcLoadDuelSlots();
+    let activeDuelTickers = Array.isArray(_initSlots[_initDuelMode]) ? _initSlots[_initDuelMode].slice() : [];
+
+    function pbvcExtractLegacyTickers(src) {
+      if (!src) return null;
+      if (Array.isArray(src)) {
+        const list = src.map(function (it) {
+          if (typeof it === 'string') return it.trim().toUpperCase();
+          if (it && typeof it === 'object') return String(it.ticker || it.tk || it.symbol || '').trim().toUpperCase();
+          return '';
+        }).filter(Boolean);
+        return list.length ? Array.from(new Set(list)) : null;
+      }
+      if (typeof src === 'object') {
+        const tks = [];
+        ['a','b','tkA','tkB','tickerA','tickerB','left','right','stockA','stockB'].forEach(function (k) {
+          if (typeof src[k] === 'string' && src[k].trim()) tks.push(src[k].trim().toUpperCase());
+        });
+        if (Array.isArray(src.tickers)) src.tickers.forEach(function (t) { if (t) tks.push(String(t).trim().toUpperCase()); });
+        if (Array.isArray(src.items)) src.items.forEach(function (it) {
+          const t = typeof it === 'string' ? it : (it && (it.ticker || it.tk || it.symbol));
+          if (t) tks.push(String(t).trim().toUpperCase());
+        });
+        return tks.length ? Array.from(new Set(tks)) : null;
+      }
+      return null;
+    }
+
+    window.pbvcApplyCloudDuels = function (stateObj) {
+      if (!stateObj || typeof stateObj !== 'object') return;
+      var slots = null;
+      // 1. Si el usuario ya guardó duelSlots en v2.0 en la nube, respetarlos fielmente (incluso si vació alguno a [])
+      if (stateObj.duelSlots && typeof stateObj.duelSlots === 'object') {
+        slots = Object.assign({}, DEFAULT_DUEL_SLOTS, stateObj.duelSlots);
+      } else {
+        // 2. Migración automática de duelos VS existentes de usuarios v1.9.10 (vsMultiItems, vsSession, vs2Session, etc.)
+        var s1 = pbvcExtractLegacyTickers(stateObj.vsSession || stateObj.vs1 || stateObj.vsStocks);
+        var s2 = pbvcExtractLegacyTickers(stateObj.vs2Session || stateObj.vs2 || stateObj.vs2Stocks);
+        var s3 = pbvcExtractLegacyTickers(stateObj.vsMultiItems || stateObj.vsMulti);
+        if (s1 || s2 || s3) {
+          slots = {
+            1: s1 || DEFAULT_DUEL_SLOTS[1].slice(),
+            2: s2 || DEFAULT_DUEL_SLOTS[2].slice(),
+            3: s3 || DEFAULT_DUEL_SLOTS[3].slice()
+          };
+        }
+      }
+      if (!slots) return;
+      try { localStorage.setItem(PBVC_DUEL_SLOTS_KEY, JSON.stringify(slots)); } catch (_) {}
+      var mode = (stateObj.duelMode && [1,2,3].includes(Number(stateObj.duelMode)))
+        ? Number(stateObj.duelMode)
+        : (typeof activeDuelModeNum !== 'undefined' ? activeDuelModeNum : 3);
+      if (typeof activeDuelModeNum !== 'undefined') activeDuelModeNum = mode;
+      activeDuelTickers = Array.isArray(slots[mode]) ? slots[mode].slice() : [];
+      if (typeof renderDuelChart === 'function') renderDuelChart();
+    };
 
     function setDuelPreset(list, label) {
-      activeDuelTickers = [...list];
+      activeDuelTickers = Array.isArray(list) ? [...list] : [];
+      pbvcPersistDuelState();
       renderDuelChart();
-      showToast(label + ' cargado');
+      if (label) showToast(label);
     }
     function addDuelTicker() {
       const tk = document.getElementById('duel-add-select').value;
@@ -2317,7 +2413,7 @@
 
     function removeDuelTicker(tk) {
       activeDuelTickers = activeDuelTickers.filter(x => x !== tk);
-      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify(activeDuelTickers)); } catch (_) {}
+      pbvcPersistDuelState();
       renderDuelChart();
     }
     function renderDuelChart() {
@@ -3477,7 +3573,7 @@
         st.textContent = '● En curso desde 2026-12-29 (Día 1 · Entrada fija registrada)';
         st.className = 'rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-400';
       }
-      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify([])); } catch (_) {}
+      pbvcPersistDuelState();
       if (typeof renderDuelChart === 'function') renderDuelChart();
       showToast('Duelo VS iniciado con entrada fija de hoy');
     }
@@ -3490,15 +3586,16 @@
         st.textContent = '⏸ Duelo reiniciado · Configura acciones y pulsa Iniciar VS';
         st.className = 'rounded-full bg-amber-500/15 border border-amber-500/40 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300';
       }
-      try { localStorage.setItem('pbvc_duel_tickers_v2', JSON.stringify([])); } catch (_) {}
+      pbvcPersistDuelState();
       if (typeof renderDuelChart === 'function') renderDuelChart();
       showToast('Duelo reiniciado · Elige tus acciones y pulsa Iniciar VS');
     }
 
   
-    let activeDuelModeNum = 3;
+    let activeDuelModeNum = _initDuelMode;
     function selectDuelMode(num) {
       activeDuelModeNum = num;
+      try { localStorage.setItem(PBVC_DUEL_MODE_KEY, String(num)); } catch (_) {}
       const cfg = {
         1: { tickers: ['BNC', 'BVCC'], title: 'Duelo #1 · Cara a Cara (2 Acciones)', pro: false },
         2: { tickers: ['MPA', 'BPV'], title: 'Duelo #2 · Cara a Cara (2 Acciones)', pro: false },
@@ -3524,8 +3621,10 @@
         tierEl.textContent = cfg.pro ? 'PRO' : 'FREE';
         tierEl.className = cfg.pro ? 'badge-pro' : 'badge-free';
       }
+      const savedSlots = pbvcLoadDuelSlots();
+      const slotList = Array.isArray(savedSlots[num]) ? savedSlots[num] : cfg.tickers;
       if (typeof setDuelPreset === 'function') {
-        setDuelPreset(cfg.tickers, cfg.title);
+        setDuelPreset(slotList, cfg.title);
       }
     }
 
@@ -4824,6 +4923,9 @@
   }
   function saveCalEvents(list) {
     try { localStorage.setItem(CAL_STORE_KEY, JSON.stringify(list)); } catch (_) {}
+    if (typeof window.pbvcSaveAllNow === 'function') {
+      window.pbvcSaveAllNow(function (st) { st.calendarEventsV2 = list; });
+    }
   }
   window.pbvcAddCalendarEvent = function (dateStr, text) {
     var d = String(dateStr || '').trim();
@@ -5784,20 +5886,58 @@ window.runMonteCarlo = window.runStatSimulation;
       if (window.PBVC_LIVE_BY_TK) window.PBVC_LIVE_BY_TK[tk] = livePricesByTk[tk];
       changed++;
     });
-    if (currentState) hydrateWalletsFromState(currentState);
-    if (typeof window.showToast === 'function') window.showToast('Precios actualizados (' + changed + ' emisoras)');
+    if (currentState) { currentState.manualPrices = Object.assign({}, currentState.manualPrices || {}); Object.keys(livePricesByTk).forEach(function (k) { if (livePricesByTk[k] && livePricesByTk[k].price_bs > 0) currentState.manualPrices[k] = livePricesByTk[k].price_bs; }); hydrateWalletsFromState(currentState); pbvcTriggerCloudSave(currentState); }
+    if (typeof window.showToast === 'function') window.showToast('Precios guardados (' + changed + ' emisoras)');
   };
 
-  function pbvcTriggerCloudSave(st) {
+  async function pbvcTriggerCloudSave(st) {
+    if (!st) return;
+    currentState = st;
+    window.state = st;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+    // 1. Si bvc-cloud-sync.js ya tiene sesión activa, usar su pushToCloud(true)
     try {
-      if (st) localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      if (typeof window.pushToCloud === 'function') {
+        await window.pushToCloud(true);
+      }
     } catch (_) {}
+    // 2. Respaldo directo garantizado a Supabase /rest/v1/portfolios?on_conflict=user_id
     try {
-      if (typeof window.bvcCloudSaveNow === 'function') window.bvcCloudSaveNow(st);
-      else if (typeof window.saveCloudState === 'function') window.saveCloudState(st);
-      else if (typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent('pbvc:state-changed', { detail: st }));
-    } catch (_) {}
+      var cfg = getSbCfg();
+      var sess = getStoredSession();
+      var token = sess && sess.access_token;
+      var uid = sess && sess.user && sess.user.id;
+      if (cfg && cfg.url && cfg.key && token && uid) {
+        var res = await fetch(cfg.url + '/rest/v1/portfolios?on_conflict=user_id', {
+          method: 'POST',
+          headers: {
+            'apikey': cfg.key,
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            user_id: uid,
+            data: st,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) {
+          console.warn('[PORTAFOLIO.BVC] Error al guardar en Supabase:', res.status);
+        }
+      }
+    } catch (err) {
+      console.warn('[PORTAFOLIO.BVC] Excepción guardando en nube:', err);
+    }
   }
+  window.pbvcSaveAllNow = function (patchFn) {
+    if (!currentState) {
+      try { currentState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) {}
+    }
+    if (!currentState || typeof currentState !== 'object') currentState = { portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }], macro: {} };
+    if (typeof patchFn === 'function') patchFn(currentState);
+    pbvcTriggerCloudSave(currentState);
+  };
 
   function pbvcGetActivePortfolioRef(st) {
     if (!st) return null;
@@ -6134,6 +6274,9 @@ window.runMonteCarlo = window.runStatSimulation;
     currentState = stateObj;
     window.state = stateObj;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj)); } catch (_) {}
+    if (typeof window.pbvcApplyCloudDuels === 'function') {
+      window.pbvcApplyCloudDuels(stateObj);
+    }
 
     Object.keys(WALLETS).forEach(function (k) { delete WALLETS[k]; });
     var portfolios = extractPortfoliosFromState(stateObj);
