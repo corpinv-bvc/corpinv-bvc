@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.6.1')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.6.1</button>
+            <button onclick="showToast('Novedades v2.7.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.7.0</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.6.1')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.7.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -863,15 +863,16 @@
         <div class="grid grid-cols-1 gap-3">
           <div class="card rounded-xl p-3.5">
             <div class="flex items-center justify-between mb-2">
-              <h3 class="text-xs font-extrabold">Top 5 del Mercado BVC</h3>
-              <div class="flex gap-1 text-[10px] font-bold"><span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-400">Alzas</span><span class="card-2 rounded px-1.5 py-0.5">Bajas</span><span class="card-2 rounded px-1.5 py-0.5">Inmóviles</span><span class="card-2 rounded px-1.5 py-0.5">Volumen</span></div>
+              <h3 class="text-xs font-extrabold">Top 5 del Mercado BVC <span id="pbvc-top5-note" class="muted font-normal text-[10px]"></span></h3>
+              <div id="pbvc-top5-tabs" class="flex gap-1 text-[10px] font-bold">
+                <button type="button" data-top5="alzas" onclick="window.pbvcSetTop5Tab && window.pbvcSetTop5Tab('alzas')" class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-400">Alzas</button>
+                <button type="button" data-top5="bajas" onclick="window.pbvcSetTop5Tab && window.pbvcSetTop5Tab('bajas')" class="card-2 rounded px-1.5 py-0.5">Bajas</button>
+                <button type="button" data-top5="inmoviles" onclick="window.pbvcSetTop5Tab && window.pbvcSetTop5Tab('inmoviles')" class="card-2 rounded px-1.5 py-0.5">Inmóviles</button>
+                <button type="button" data-top5="volumen" onclick="window.pbvcSetTop5Tab && window.pbvcSetTop5Tab('volumen')" class="card-2 rounded px-1.5 py-0.5">Volumen</button>
+              </div>
             </div>
-            <div class="blur-focus-subtle space-y-1.5 text-xs">
-              <div onclick="sharedOpenStock('MVZ.B', this)" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5"><strong>1. MVZ.B</strong><span>Bs. 11.450,00</span><span class="text-emerald-400 font-bold">+12,37%</span></div>
-              <div onclick="sharedOpenStock('RST.B', this)" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5"><strong>2. RST.B</strong><span>Bs. 690,00</span><span class="text-emerald-400 font-bold">+11,29%</span></div>
-              <div onclick="sharedOpenStock('MPA', this)" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5"><strong>3. MPA</strong><span>Bs. 280,00</span><span class="text-emerald-400 font-bold">+11,04%</span></div>
-              <div onclick="sharedOpenStock('TDV.D', this)" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5"><strong>4. TDV.D</strong><span>Bs. 1.600,00</span><span class="text-emerald-400 font-bold">+7,59%</span></div>
-              <div onclick="sharedOpenStock('BPV', this)" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5"><strong>5. BPV</strong><span>Bs. 1.600,00</span><span class="text-emerald-400 font-bold">+3,88%</span></div>
+            <div id="pbvc-top5-list" class="blur-focus-subtle space-y-1.5 text-xs">
+              <div class="card-2 rounded-lg px-2.5 py-2 muted text-center">Cargando último cierre BVC desde Supabase...</div>
             </div>
           </div>
         </div>
@@ -906,8 +907,8 @@
 
             <div class="grid grid-cols-2 gap-2 text-xs">
               <label class="col-span-2">Operación<select id="ord-type" onchange="updateOrderBrokerFee()" class="input-field mt-0.5"><option>COMPRA (Debitado)</option><option>VENTA (Acreditado)</option></select></label>
-              <label>Fecha Pacto<input type="date" value="2026-12-29" class="input-field mt-0.5" /></label>
-              <label>Fecha Liquidación<input type="date" value="2026-12-30" class="input-field mt-0.5" /></label>
+              <label>Fecha Pacto<input id="ord-date" type="date" class="input-field mt-0.5" /></label>
+              <label>Fecha Liquidación<input id="ord-settle" type="date" class="input-field mt-0.5" /></label>
               <label>Empresa BVC<select id="ord-ticker" class="input-field mt-0.5"><option>BVCC</option><option>BNC</option><option>MPA</option><option>RST.B</option><option>BPV</option><option>MVZ.B</option><option>TDV.D</option></select></label>
               <label>Ejecutado (Títulos)<input id="ord-qty" type="number" min="1" placeholder="Ej. 250" oninput="updateOrderBrokerFee()" class="input-field mt-0.5" /></label>
               <label>Precio Pactado (Bs.)<input id="ord-px" type="number" min="0" step="0.01" placeholder="Ej. 960,00" oninput="updateOrderBrokerFee()" class="input-field mt-0.5" /></label>
@@ -1083,7 +1084,7 @@
               <div class="text-[11px] muted break-all">Enlace: <code id="perfil-ref-link">https://portafoliobvc.com/</code></div>
               <button onclick="showToast('Compartiendo enlace por WhatsApp / Apps')" class="w-full rounded-xl bg-emerald-600 py-2 text-xs font-extrabold text-white hover:bg-emerald-500">Compartir enlace por WhatsApp / Apps</button>
               <div class="pt-1">
-                <div class="flex justify-between text-[11px] mb-1"><span>Progreso: <strong>3 / 5 referidos verificados</strong></span><strong class="text-emerald-400">2 tickets</strong></div>
+                <div class="flex justify-between text-[11px] mb-1"><span>Progreso: <strong><span id="perfil-ref-count">0</span> / <span id="perfil-ref-goal">10</span> referidos verificados</strong></span><strong id="perfil-ref-tickets" class="text-emerald-400">0 tickets</strong></div>
                 <div class="h-2 rounded-full card overflow-hidden"><div class="h-full bg-emerald-400" id="perfil-ref-bar" style="width: 0%;"></div></div>
               </div>
             </div>
@@ -2872,72 +2873,130 @@
     }
 
     function parseVeNum(str) {
-      if (!str) return 0;
-      var s = String(str).replace(/[^0-9.,-]/g, '').trim();
+      if (str === null || str === undefined) return 0;
+      var s = String(str).replace(/[^0-9.,-]/g, '').replace(/[.,]+$/g, '').replace(/^[.,]+/g, '').trim();
       if (!s) return 0;
       if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) {
         if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
         else s = s.replace(/,/g, '');
       } else if (s.indexOf(',') !== -1) {
-        var parts = s.split(',');
-        if (parts[parts.length - 1].length <= 2) s = s.replace(/\./g, '').replace(',', '.');
+        var cParts = s.split(',');
+        if (cParts[cParts.length - 1].length <= 4) s = s.replace(/\./g, '').replace(',', '.');
         else s = s.replace(/,/g, '');
+      } else if (s.indexOf('.') !== -1) {
+        var dParts = s.split('.');
+        if (dParts.length === 2 && dParts[1].length !== 3) {
+          // decimal con punto (ej. 1.0000 o 9.50)
+        } else {
+          s = s.replace(/\./g, '');
+        }
       }
       var n = parseFloat(s);
       return isFinite(n) ? n : 0;
     }
 
+    window.pbvcParseOrderSlipText = function (raw) {
+      var text = String(raw || '').replace(/\r/g, '\n');
+      var up = text.toUpperCase();
+      var res = { type: null, ticker: null, date: '', settleDate: '', qty: 0, price: 0, comision: 0, iva: 0, registro: 0, totalFee: 0, netAmount: 0 };
+
+      if (/\bVENTA\b|\bSELL\b|VENDID|ACREDITAD[OA]\s+EN\s+SU\s+CUENTA/.test(up)) res.type = 'SELL';
+      else if (/\bCOMPRA\b|\bBUY\b|COMPRAD|DEBITAD[OA]\s+DE\s+SU\s+CUENTA/.test(up)) res.type = 'BUY';
+
+      var known = ['MVZ.B','MVZ.A','RST.B','TDV.D','IVC.A','IVC.B','ABC.A','ALZ.B','CRM.A','ICP.B','IMP.B','MTC.B','PIV.B','BVCC','BNC','BPV','MPA','RST','DOM','ENV','FNC','EFE','GZL','PTN','SVS','TPG','CCR','CGQ','FNV','PGR','BVC'];
+      for (var i = 0; i < known.length; i++) {
+        var tk = known[i];
+        var esc = tk.replace('.', '\\.');
+        if (new RegExp('(?:^|[^A-Z0-9.])' + esc + '(?:[^A-Z0-9.]|$)').test(up)) {
+          if (tk === 'BVC' && /OPERACIONES\s*\(\d+\)\s*\n\s*BVC\b/.test(up)) continue;
+          res.ticker = tk;
+          break;
+        }
+      }
+
+      var normDate = function (d) {
+        if (!d) return '';
+        var m = String(d).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m) return m[3] + '-' + m[2] + '-' + m[1];
+        var iso = String(d).match(/(\d{4}-\d{2}-\d{2})/);
+        return iso ? iso[1] : '';
+      };
+
+      var fPacto = text.match(/fecha\s*(?:de\s*)?pacto[\s:]*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
+      var fReg = text.match(/fecha\s*(?:de\s*)?registro[\s:]*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
+      var fLiq = text.match(/(?:fecha\s*(?:de\s*)?liquidaci[oó]n|liq\.?)[\s:]*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
+      var fCompact = text.match(/([0-9]{2}\/[0-9]{2}\/[0-9]{4})\s*[·\-|]\s*liq\.?\s*([0-9]{2}\/[0-9]{2}\/[0-9]{4})/i);
+      if (fPacto) res.date = normDate(fPacto[1]);
+      else if (fCompact) res.date = normDate(fCompact[1]);
+      else if (fReg) res.date = normDate(fReg[1]);
+      if (fLiq) res.settleDate = normDate(fLiq[1]);
+      else if (fCompact) res.settleDate = normDate(fCompact[2]);
+
+      var qExec = text.match(/\bejecutado[\s:]+([0-9][0-9.,]*)\s*(?:\/\s*[0-9][0-9.,]*)?/i);
+      var qCant = text.match(/(?:cant\.?|cantidad|t[ií]tulos|acciones)[\s:]+([0-9][0-9.,]*)/i);
+      if (qExec) res.qty = parseVeNum(qExec[1]);
+      else if (qCant) res.qty = parseVeNum(qCant[1]);
+
+      var pxPact = text.match(/precio\s*pactado[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      var pxGen = text.match(/(?:^|\n)\s*precio[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      var pxLim = text.match(/precio\s*l[ií]mite[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      if (pxPact) res.price = parseVeNum(pxPact[1]);
+      else if (pxGen) res.price = parseVeNum(pxGen[1]);
+      else if (pxLim) res.price = parseVeNum(pxLim[1]);
+
+      var mCom = text.match(/comisi[oó]n[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      var mIva = text.match(/\biva[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      var mReg = text.match(/(?:der\.?\s*(?:de\s*)?registro|derecho(?:s)?\s*de\s*registro)[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      var mNet = text.match(/monto\s*neto(?:\s*final)?[\s:]+(?:bs\.?\s*)?([0-9][0-9.,]*)/i);
+      res.comision = mCom ? parseVeNum(mCom[1]) : 0;
+      res.iva = mIva ? parseVeNum(mIva[1]) : 0;
+      res.registro = mReg ? parseVeNum(mReg[1]) : 0;
+      res.totalFee = Number((res.comision + res.iva + res.registro).toFixed(2));
+      res.netAmount = mNet ? parseVeNum(mNet[1]) : 0;
+      return res;
+    };
+
     function autocompleteSlipDemo() {
       var raw = (document.getElementById('ord-slip')?.value || '').trim();
       if (!raw) { showToast('Pega primero el texto de tu boleta o detalle de operación'); return; }
-      var up = raw.toUpperCase();
-      // Tipo
+      var parsed = window.pbvcParseOrderSlipText(raw);
+
       var typeEl = document.getElementById('ord-type');
-      if (typeEl) {
-        if (/\bVENTA\b|\bSELL\b|VENDID/.test(up)) typeEl.value = 'SELL';
-        else if (/\bCOMPRA\b|\bBUY\b|COMPRAD/.test(up)) typeEl.value = 'BUY';
+      if (typeEl && parsed.type) {
+        var opts = Array.from(typeEl.options || []);
+        var want = parsed.type === 'SELL' ? 'VENTA' : 'COMPRA';
+        var matchOpt = opts.find(function (o) { return o.text.toUpperCase().indexOf(want) !== -1; });
+        if (matchOpt) typeEl.value = matchOpt.value;
       }
-      // Ticker (match contra emisoras BVC conocidas)
       var tkEl = document.getElementById('ord-ticker');
-      var known = ['MVZ.B','MVZ.A','RST.B','TDV.D','IVC.A','IVC.B','ABC.A','ALZ.B','CRM.A','ICP.B','IMP.B','MTC.B','PIV.B','BVCC','BNC','BPV','BVC','MPA','RST','DOM','ENV','FNC','EFE','GZL','PTN','SVS','TPG','CCR','CGQ','FNV','PGR'];
-      var foundTk = known.find(function (tk) {
-        var esc = tk.replace('.', '\\.');
-        return new RegExp('(^|[^A-Z0-9.])' + esc + '([^A-Z0-9.]|$)').test(up);
-      });
-      if (tkEl && foundTk) tkEl.value = foundTk;
-      // Ejecutado / Títulos
-      var qtyMatch = raw.match(/(?:ejecutad[oa]|t[ií]tulos|acciones|cantidad)[:\s]*([0-9.,]+)/i);
-      var qty = qtyMatch ? Math.round(parseVeNum(qtyMatch[1])) : 0;
-      if (qty > 0 && document.getElementById('ord-qty')) document.getElementById('ord-qty').value = qty;
-      // Precio Pactado
-      var pxMatch = raw.match(/(?:precio\s*(?:pactado|unitario)?|p\.?\s*pactado)[:\s]*(?:bs\.?\s*)?([0-9.,]+)/i);
-      var px = pxMatch ? parseVeNum(pxMatch[1]) : 0;
-      if (px > 0 && document.getElementById('ord-px')) document.getElementById('ord-px').value = px.toFixed(2);
-      // Fechas (DD/MM/YYYY o YYYY-MM-DD)
-      var normDate = function (d) {
-        if (!d) return '';
-        var m = d.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-        if (m) return m[3] + '-' + m[2] + '-' + m[1];
-        return d;
-      };
-      var fPacto = raw.match(/fecha\s*(?:de\s*)?pacto[:\s]*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
-      if (fPacto && document.getElementById('ord-date')) document.getElementById('ord-date').value = normDate(fPacto[1]);
-      var fLiq = raw.match(/fecha\s*(?:de\s*)?liquidaci[oó]n[:\s]*([0-9]{2}\/[0-9]{2}\/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i);
-      if (fLiq && document.getElementById('ord-settle')) document.getElementById('ord-settle').value = normDate(fLiq[1]);
-      // Comisiones / IVA / Registro
-      var cMatch = raw.match(/comisi[oó]n[:\s]*(?:bs\.?\s*)?([0-9.,]+)/i);
-      var iMatch = raw.match(/iva[:\s]*(?:bs\.?\s*)?([0-9.,]+)/i);
-      var rMatch = raw.match(/(?:der\.?\s*registro|registro)[:\s]*(?:bs\.?\s*)?([0-9.,]+)/i);
-      var totFee = (cMatch ? parseVeNum(cMatch[1]) : 0) + (iMatch ? parseVeNum(iMatch[1]) : 0) + (rMatch ? parseVeNum(rMatch[1]) : 0);
-      if (totFee > 0 && qty > 0 && px > 0) {
-        var feePctEl = document.getElementById('ord-fee-pct');
-        if (feePctEl) feePctEl.value = ((totFee / (qty * px)) * 100).toFixed(2);
+      if (tkEl && parsed.ticker) {
+        var tkOpts = Array.from(tkEl.options || []);
+        var tkMatch = tkOpts.find(function (o) { return o.value.toUpperCase() === parsed.ticker || o.text.toUpperCase().indexOf(parsed.ticker) === 0; });
+        if (tkMatch) tkEl.value = tkMatch.value;
       }
-      var msg = [];
-      if (foundTk) msg.push(foundTk);
-      if (qty > 0) msg.push(qty + ' títulos');
-      if (px > 0) msg.push('Bs. ' + px.toFixed(2));
-      showToast(msg.length ? 'Detectado: ' + msg.join(' · ') : 'Revisa el formato pegado y completa los campos manualmente');
+      if (parsed.date && document.getElementById('ord-date')) document.getElementById('ord-date').value = parsed.date;
+      if (parsed.settleDate && document.getElementById('ord-settle')) document.getElementById('ord-settle').value = parsed.settleDate;
+      if (parsed.qty > 0 && document.getElementById('ord-qty')) document.getElementById('ord-qty').value = parsed.qty;
+      if (parsed.price > 0 && document.getElementById('ord-px')) document.getElementById('ord-px').value = parsed.price.toFixed(2);
+
+      var bruto = parsed.qty * parsed.price;
+      if (parsed.totalFee > 0) {
+        var feeBsEl = document.getElementById('ord-fee-bs');
+        if (feeBsEl) feeBsEl.value = 'Bs. ' + parsed.totalFee.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (bruto > 0 && document.getElementById('ord-fee-pct')) {
+          document.getElementById('ord-fee-pct').value = ((parsed.totalFee / bruto) * 100).toFixed(2);
+        }
+      } else if (typeof updateOrderBrokerFee === 'function') {
+        updateOrderBrokerFee();
+      }
+
+      var parts = [];
+      if (parsed.type) parts.push(parsed.type === 'SELL' ? 'VENTA' : 'COMPRA');
+      if (parsed.ticker) parts.push(parsed.ticker);
+      if (parsed.qty > 0) parts.push(parsed.qty + ' tít.');
+      if (parsed.price > 0) parts.push('Bs. ' + parsed.price.toLocaleString('es-VE', { minimumFractionDigits: 2 }));
+      if (parsed.totalFee > 0) parts.push('Com. Bs. ' + parsed.totalFee.toLocaleString('es-VE', { minimumFractionDigits: 2 }));
+      showToast(parts.length ? 'Boleta cargada: ' + parts.join(' · ') : 'No se detectaron campos; revisa el texto pegado');
     }
 
     function calcBuyBs() {
@@ -3793,35 +3852,76 @@
   }
 
   // 1. Render Precio de Salida Sin Perder
-  function renderBreakevenCard() {
+  window.renderBreakevenCard = function renderBreakevenCard() {
     var sumEl = document.getElementById('pbvc-be-summary');
     var rowsEl = document.getElementById('pbvc-be-rows');
     if (!sumEl || !rowsEl || typeof WALLETS === 'undefined') return;
-    var w = WALLETS[activeWallet] || { positions: [] };
-    var usdPar = 365, usdBcv = 310, sellFee = 0.0574;
+    var w = WALLETS[activeWallet] || { positions: [], trades: [] };
+    var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+    var usdBcv = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('bcv') : usdPar) || usdPar;
+    var sellFee = 0.0574;
     var alerts = {};
     try { alerts = JSON.parse(localStorage.getItem(BE_ALERTS_KEY) || '{}'); } catch (_) {}
 
-    var totalCost = 0, totalVal = 0;
-    w.positions.forEach(function (p) {
-      var px = Number(LIVE_BY_TK[p.ticker]?.price_bs || p.liveBs || p.avgBs || 0);
-      totalCost += Number(p.costBs || (p.qty * p.avgBs) || 0);
-      totalVal += Number(p.qty || 0) * px;
+    var realizedBs = 0, realizedUsd = 0;
+    var tradesList = Array.isArray(w.trades) ? w.trades : [];
+    var avgTracker = {};
+    tradesList.slice().sort(function (a, b) {
+      return String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || ''));
+    }).forEach(function (t) {
+      var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+      var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
+      var qty = Number(t.shares || t.qty || t.Titulos || 0);
+      var bs = Number(t.totalBs || t.Total_Bs || 0);
+      var rP = Number(t.rateParallel || t.rate || usdPar) || usdPar;
+      var uVal = Number(t.totalUsd || 0) > 0 ? Number(t.totalUsd) : (bs > 0 ? bs / rP : 0);
+      if (!avgTracker[tk]) avgTracker[tk] = { qty: 0, costBs: 0, costUsd: 0 };
+      if (tp === 'BUY' || tp === 'COMPRA') {
+        avgTracker[tk].qty += qty; avgTracker[tk].costBs += bs; avgTracker[tk].costUsd += uVal;
+      } else if (tp === 'SELL' || tp === 'VENTA') {
+        if (avgTracker[tk].qty > 0 && qty > 0) {
+          var sQty = Math.min(qty, avgTracker[tk].qty);
+          var cBs = (avgTracker[tk].costBs / avgTracker[tk].qty) * sQty;
+          var cUsd = (avgTracker[tk].costUsd / avgTracker[tk].qty) * sQty;
+          realizedBs += (bs - cBs);
+          realizedUsd += (uVal - cUsd);
+          avgTracker[tk].qty -= sQty;
+          avgTracker[tk].costBs = Math.max(0, avgTracker[tk].costBs - cBs);
+          avgTracker[tk].costUsd = Math.max(0, avgTracker[tk].costUsd - cUsd);
+        }
+      } else if (tp === 'CASH_DIV' || tp === 'DIVIDEND' || tp === 'DIV') {
+        realizedBs += bs;
+        realizedUsd += uVal;
+      }
     });
-    var enJuegoBs = totalVal - totalCost;
-    var enJuegoPar = enJuegoBs / usdPar;
-    var enJuegoBcv = enJuegoBs / usdBcv;
+    var stDivs = (window.state && Array.isArray(window.state.dividends)) ? window.state.dividends : [];
+    stDivs.forEach(function (d) {
+      var amtBs = Number(d.amountBs || d.totalBs || d.amount || 0);
+      if (amtBs > 0) {
+        realizedBs += amtBs;
+        realizedUsd += (Number(d.amountUsd || 0) > 0 ? Number(d.amountUsd) : amtBs / usdPar);
+      }
+    });
+    var realizedBcv = usdBcv > 0 ? (realizedBs / usdBcv) : 0;
+
+    var totalCostBs = Number(w.costBs || 0);
+    var totalValBs = Number(w.bs || 0);
+    var totalInvUsd = Number(w.invUsdHist || 0) || (usdPar > 0 ? totalCostBs / usdPar : 0);
+    var totalValUsd = Number(w.usd || 0);
+    var enJuegoPar = totalValUsd - totalInvUsd;
+    var enJuegoBs = totalValBs - totalCostBs;
+    var enJuegoBcv = usdBcv > 0 ? (enJuegoBs / usdBcv) : 0;
 
     sumEl.innerHTML =
       '<div class="card-2 rounded-xl p-3 space-y-1">' +
         '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold uppercase text-sky-400">YA COBRADO (EFECTIVO)</span><span class="rounded bg-slate-800 px-2 py-0.5 text-[10px] muted">Ventas cerradas + Dividendos</span></div>' +
-        '<div class="text-lg font-black text-emerald-400 sensitive">$0.00 <span class="text-xs font-bold muted">Par.</span></div>' +
-        '<div class="text-[11px] muted sensitive">BCV: +$6,34 · +Bs. 6.264,48 · Dinero ya materializado en caja.</div>' +
+        '<div class="text-lg font-black ' + (realizedUsd >= 0 ? 'text-emerald-400' : 'text-rose-400') + ' sensitive">' + (realizedUsd >= 0 ? '+' : '-') + '$' + Math.abs(realizedUsd).toFixed(2) + ' <span class="text-xs font-bold muted">Par.</span></div>' +
+        '<div class="text-[11px] muted sensitive">BCV: ' + (realizedBcv >= 0 ? '+' : '-') + '$' + Math.abs(realizedBcv).toFixed(2) + ' · ' + (realizedBs >= 0 ? '+' : '-') + 'Bs. ' + Math.abs(realizedBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · Dinero ya materializado.</div>' +
       '</div>' +
       '<div class="card-2 rounded-xl p-3 space-y-1">' +
         '<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold uppercase text-amber-300">EN JUEGO HOY (ACCIONES ABIERTAS)</span><span class="rounded bg-slate-800 px-2 py-0.5 text-[10px] muted">Posición sin vender</span></div>' +
         '<div class="text-lg font-black ' + (enJuegoPar >= 0 ? 'text-emerald-400' : 'text-rose-400') + ' sensitive">' + (enJuegoPar >= 0 ? '+' : '-') + '$' + Math.abs(enJuegoPar).toFixed(2) + ' <span class="text-xs font-bold muted">Par.</span></div>' +
-        '<div class="text-[11px] muted sensitive">BCV: ' + (enJuegoBcv >= 0 ? '+' : '-') + '$' + Math.abs(enJuegoBcv).toFixed(2) + ' · ' + (enJuegoBs >= 0 ? '+' : '-') + 'Bs. ' + Math.abs(enJuegoBs).toLocaleString('es-VE', { maximumFractionDigits: 2 }) + '</div>' +
+        '<div class="text-[11px] muted sensitive">BCV: ' + (enJuegoBcv >= 0 ? '+' : '-') + '$' + Math.abs(enJuegoBcv).toFixed(2) + ' · ' + (enJuegoBs >= 0 ? '+' : '-') + 'Bs. ' + Math.abs(enJuegoBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
       '</div>';
 
     rowsEl.innerHTML = w.positions.map(function (p) {
@@ -4921,27 +5021,100 @@ window.runMonteCarlo = window.runStatSimulation;
     }
   };
 
+  var PBVC_TOP5_TAB = 'alzas';
+  window.pbvcSetTop5Tab = function (tab) {
+    PBVC_TOP5_TAB = tab || 'alzas';
+    document.querySelectorAll('#pbvc-top5-tabs button[data-top5]').forEach(function (b) {
+      var active = b.getAttribute('data-top5') === PBVC_TOP5_TAB;
+      b.className = active
+        ? 'rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-400'
+        : 'card-2 rounded px-1.5 py-0.5 hover:border-amber-400/50';
+    });
+    window.pbvcRenderTop5Market();
+  };
+
+  window.pbvcRenderTop5Market = function () {
+    var box = document.getElementById('pbvc-top5-list');
+    if (!box) return;
+    var map = window.PBVC_LIVE_BY_TK || livePricesByTk || {};
+    var rows = Object.keys(map).map(function (tk) {
+      var r = map[tk] || {};
+      return {
+        tk: tk,
+        px: Number(r.price_bs || 0),
+        chg: Number(r.change_pct || 0),
+        volBs: Number(r.volume_bs || 0),
+        volSh: Number(r.volume_shares || 0)
+      };
+    }).filter(function (r) { return r.px > 0; });
+
+    if (!rows.length) {
+      box.innerHTML = '<div class="card-2 rounded-lg px-2.5 py-2 muted text-center">Sin datos de cierre en Supabase.</div>';
+      return;
+    }
+
+    var filtered = [];
+    if (PBVC_TOP5_TAB === 'alzas') {
+      filtered = rows.filter(function (r) { return r.chg > 0.005; }).sort(function (a, b) { return b.chg - a.chg; }).slice(0, 5);
+    } else if (PBVC_TOP5_TAB === 'bajas') {
+      filtered = rows.filter(function (r) { return r.chg < -0.005; }).sort(function (a, b) { return a.chg - b.chg; }).slice(0, 5);
+    } else if (PBVC_TOP5_TAB === 'inmoviles') {
+      filtered = rows.filter(function (r) { return Math.abs(r.chg) <= 0.005; }).sort(function (a, b) { return b.volBs - a.volBs; }).slice(0, 5);
+    } else {
+      filtered = rows.slice().sort(function (a, b) { return b.volBs - a.volBs; }).slice(0, 5);
+    }
+
+    if (!filtered.length) {
+      box.innerHTML = '<div class="card-2 rounded-lg px-2.5 py-2 muted text-center">No hubo emisoras en esta categoría en el último cierre.</div>';
+      return;
+    }
+
+    box.innerHTML = filtered.map(function (r, idx) {
+      var chgCls = r.chg > 0.005 ? 'text-emerald-400' : r.chg < -0.005 ? 'text-rose-400' : 'muted';
+      var rightTxt = PBVC_TOP5_TAB === 'volumen'
+        ? 'Bs. ' + Math.round(r.volBs).toLocaleString('es-VE')
+        : (r.chg >= 0 ? '+' : '') + r.chg.toFixed(2) + '%';
+      return '<div onclick="if(typeof openStockAnalysis===\'function\') openStockAnalysis(\'' + r.tk + '\')" class="bf-row cursor-pointer flex justify-between card-2 rounded-lg px-2.5 py-1.5">' +
+        '<strong>' + (idx + 1) + '. ' + r.tk + '</strong>' +
+        '<span>Bs. ' + r.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>' +
+        '<span class="' + chgCls + ' font-bold">' + rightTxt + '</span>' +
+      '</div>';
+    }).join('');
+  };
+
   async function loadUserReferrals(user, token) {
+    var codeEl = document.getElementById('perfil-ref-code');
+    var linkEl = document.getElementById('perfil-ref-link');
     var cntEl = document.getElementById('perfil-ref-count');
+    var goalEl = document.getElementById('perfil-ref-goal');
     var tktEl = document.getElementById('perfil-ref-tickets');
     var barEl = document.getElementById('perfil-ref-bar');
-    if (!user || !user.id || !token) return;
+    if (!user || !token) return;
     var cfg = getSbCfg();
     try {
-      var res = await fetch(
-        cfg.url + '/rest/v1/referrals?referrer_id=eq.' + encodeURIComponent(user.id) + '&select=id,status',
-        { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + token } }
-      );
+      var res = await fetch(cfg.url + '/functions/v1/referral-engine', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.key,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ action: 'sync_profile' })
+      });
       if (!res.ok) return;
-      var rows = await res.json();
-      if (!Array.isArray(rows)) return;
-      var verified = rows.filter(function (r) {
-        var st = String(r.status || '').toLowerCase();
-        return !st || st === 'verified' || st === 'confirmed' || st === 'active' || st === 'completed';
-      }).length;
+      var data = await res.json();
+      if (!data || !data.ok) return;
+      var refCode = (data.profile && data.profile.ref_code) ? String(data.profile.ref_code) : '';
+      if (refCode && codeEl) codeEl.textContent = refCode;
+      if (refCode && linkEl) linkEl.textContent = 'https://portafoliobvc.com/?ref=' + refCode;
+      var verified = Number(data.stats && data.stats.verified || 0);
+      var goal = verified < 10 ? 10 : verified < 25 ? 25 : 50;
+      var rewards = Array.isArray(data.rewards) ? data.rewards : [];
+      var availTickets = rewards.filter(function (rw) { return rw.status !== 'redeemed'; }).length;
       if (cntEl) cntEl.textContent = String(verified);
-      if (tktEl) tktEl.textContent = verified + (verified === 1 ? ' ticket' : ' tickets');
-      if (barEl) barEl.style.width = Math.min(100, (verified / 5) * 100).toFixed(0) + '%';
+      if (goalEl) goalEl.textContent = String(goal);
+      if (tktEl) tktEl.textContent = availTickets + (availTickets === 1 ? ' ticket' : ' tickets');
+      if (barEl) barEl.style.width = Math.min(100, (verified / goal) * 100).toFixed(0) + '%';
     } catch (_) {}
   }
 
@@ -5420,6 +5593,7 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof window.renderWallets === 'function') window.renderWallets();
     if (typeof initChartsFor === 'function') { initChartsFor('resumen'); }
     if (typeof window.pbvcRebuildResumenCharts === 'function') { window.pbvcRebuildResumenCharts(); }
+    if (typeof window.renderBreakevenCard === 'function') { window.renderBreakevenCard(); }
     if (typeof window.updateGoalSim === 'function') window.updateGoalSim();
     updateUserUi(currentUser, stateObj);
   }
@@ -5509,6 +5683,7 @@ window.runMonteCarlo = window.runStatSimulation;
           if (typeof window.renderPublicMarket === 'function') window.renderPublicMarket();
           if (typeof renderFullSectorTreemap === 'function') renderFullSectorTreemap();
           if (typeof renderFullMarketCards === 'function') renderFullMarketCards();
+          if (typeof window.pbvcRenderTop5Market === 'function') window.pbvcRenderTop5Market();
         }
       }
       if (results[1] && results[1].ok) {
