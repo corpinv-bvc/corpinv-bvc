@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.2')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.2</button>
+            <button onclick="showToast('Novedades v2.9.4')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.4</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.2')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.4')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -3144,166 +3144,221 @@
       return true;
     }
 
+    function pbvcCeibaIssuerOptionsHtml() {
+      var list = (window.PBVC_ALL_ISSUERS && window.PBVC_ALL_ISSUERS.length)
+        ? window.PBVC_ALL_ISSUERS.map(function (x) { return x.tk; })
+        : ['BNC','BPV','BVCC','MVZ.B','RST.B','MPA','TDV.D','DOM','GZL','IVC.B'];
+      return list.map(function (tk) { return '<option value="' + tk + '">' + tk + '</option>'; }).join('');
+    }
+
     function ceibaFreeCmd(kind) {
       if (!consumeCeibaQuery()) return;
+      var w = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet] : { positions: [], usd: 0, bs: 0, costUsd: 0 };
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
       if (kind === 'costos') {
-        const _cw = WALLETS[activeWallet];
-      const _cRows = (_cw && _cw.positions ? _cw.positions : []).map(p =>
-        `<div>• <strong>${p.ticker}</strong>: ${p.qty.toLocaleString('es-VE')} títulos · Prom <strong>Bs. ${p.avgBs.toFixed(2)}</strong> (${p.chg})</div>`
-      ).join('') || '<div class="muted">Sin posiciones registradas.</div>';
-      appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Costos promedio · ${activeWallet}</div>${_cRows}</div>`);
+        var cRows = (w.positions || []).map(function (p) {
+          var livePx = Number((liveMap[p.ticker] && liveMap[p.ticker].price_bs) || p.liveBs || p.avgBs || 0);
+          return '<div>• <strong>' + p.ticker + '</strong>: ' + Number(p.qty || 0).toLocaleString('es-VE') + ' títulos · Prom <strong>Bs. ' + Number(p.avgBs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong> · Hoy Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' (' + (p.chg || '0%') + ')</div>';
+        }).join('') || '<div class="muted">Sin posiciones registradas.</div>';
+        appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Costos promedio · ' + activeWallet + '</div>' + cRows + '</div>');
       } else if (kind === 'cartera') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Mi cartera hoy</div><p>Invertido: <strong>consulta tu Resumen real</strong> · Valor hoy: <strong>$875,79 Par.</strong> (<strong>+$146,85 / +20,15%</strong>). 4 empresas activas y Bs. 6.809 en dividendos cobrados.</p></div>`);
+        var valUsd = Number(w.usd || 0);
+        var invUsd = Number(w.costUsd || 0);
+        var gainUsd = valUsd - invUsd;
+        var gainPct = invUsd > 0 ? ((gainUsd / invUsd) * 100) : 0;
+        var cls = gainUsd >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Mi cartera hoy · ' + activeWallet + '</div><p>Invertido real: <strong>$' + invUsd.toFixed(2) + ' Par.</strong> · Valor actual: <strong>$' + valUsd.toFixed(2) + ' Par.</strong> (Bs. ' + Number(w.bs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ') · Resultado: <strong class="' + cls + '">' + (gainUsd >= 0 ? '+' : '') + '$' + gainUsd.toFixed(2) + ' (' + (gainPct >= 0 ? '+' : '') + gainPct.toFixed(2) + '%)</strong> en ' + (w.positions ? w.positions.length : 0) + ' empresas.</p></div>');
       } else if (kind === 'resumen') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Resumen BVC hoy</div><p>IBC en <strong>9.333,34</strong> · 13 alzas, 2 bajas, 29 iguales. Líderes: <strong>MVZ.B (+12,37%)</strong>, <strong>RST.B (+11,29%)</strong> y <strong>MPA (+11,04%)</strong>.</p></div>`);
+        var rows = Object.keys(liveMap).map(function (tk) { return liveMap[tk]; }).filter(function (r) { return r && Number(r.price_bs) > 0; });
+        var up = rows.filter(function (r) { return Number(r.change_pct || 0) > 0.01; }).length;
+        var dn = rows.filter(function (r) { return Number(r.change_pct || 0) < -0.01; }).length;
+        var eq = rows.length - up - dn;
+        var top3 = rows.slice().sort(function (a, b) { return Number(b.change_pct || 0) - Number(a.change_pct || 0); }).slice(0, 3)
+          .map(function (r) { return '<strong>' + r.ticker + ' (' + (Number(r.change_pct || 0) >= 0 ? '+' : '') + Number(r.change_pct || 0).toFixed(2) + '%)</strong>'; }).join(', ');
+        var ibcRow = rows.find(function (r) { return Number(r.ibc) >= 1000; });
+        var ibcTxt = ibcRow ? Number(ibcRow.ibc).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+        appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-emerald-400">Resumen BVC en vivo</div><p>IBC: <strong>' + ibcTxt + '</strong> · ' + up + ' alzas, ' + dn + ' bajas, ' + eq + ' inmóviles (' + rows.length + ' activas). Líderes: ' + (top3 || 'Sin cierres hoy') + '.</p></div>');
       } else if (kind === 'sma20') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-sky-400">Acciones bajo SMA20</div><p>• <strong>BPV:</strong> Bs. 1.600,00 vs SMA20 Bs. 1.672,06 (<strong>-4,3%</strong>)<br>• <strong>IVC.B:</strong> Bs. 520,00 vs SMA20 Bs. 525,00 (<strong>-1,0%</strong>)<br>• <strong>RST:</strong> Bs. 542,00 vs SMA20 Bs. 548,10 (<strong>-1,1%</strong>)</p></div>`);
+        var below = Object.keys(liveMap).map(function (tk) {
+          var r = liveMap[tk] || {};
+          var px = Number(r.price_bs || 0), sma = Number(r.sma20 || 0);
+          return { tk: tk, px: px, sma: sma, diff: (px > 0 && sma > 0) ? (((px - sma) / sma) * 100) : 0 };
+        }).filter(function (x) { return x.px > 0 && x.sma > 0 && x.px < x.sma; }).sort(function (a, b) { return a.diff - b.diff; }).slice(0, 6);
+        var bHtml = below.length ? below.map(function (x) {
+          return '• <strong>' + x.tk + ':</strong> Bs. ' + x.px.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' vs SMA20 Bs. ' + x.sma.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' (<strong class="text-amber-400">' + x.diff.toFixed(1) + '%</strong>)';
+        }).join('<br>') : '<span class="muted">Ninguna emisora con cierre está por debajo de su SMA20 hoy.</span>';
+        appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 space-y-1"><div class="font-extrabold text-sky-400">Acciones bajo SMA20 (en vivo)</div><p>' + bHtml + '</p></div>');
       }
     }
 
     function ceibaQuickCmd(type) {
-      if (ceibaTier !== 'PRO') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 border border-amber-500/40 space-y-1.5">
-          <div class="font-extrabold" style="color: var(--gold);">Función exclusiva PRO</div>
-          <p class="text-[11px]">Las consultas normales de <strong>Ceiba</strong> (Costos promedio, Mi cartera, Resumen hoy, Bajo SMA20 y chat BVC) siguen disponibles en tu plan <strong>FREE</strong>. Las acciones automáticas (añadir órdenes, agendar calendario, alertas y diagnóstico avanzado) son parte de <strong>PRO</strong>.</p>
-          <button onclick="setView('perfil'); toggleCeibaGlobe(false)" class="rounded-lg px-2.5 py-1 text-[10.5px] font-black" style="background: var(--gold); color: #0E1F38;">Ver PRO Gratis por Referidos</button>
-        </div>`);
-        return;
-      }
       if (!consumeCeibaQuery()) return;
+      var w = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet] : { positions: [], usd: 0, bs: 0, costUsd: 0 };
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
+      var todayIso = new Date().toISOString().slice(0, 10);
+
       if (type === 'diag') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1 border-l-4 border-emerald-400">
-          <div class="font-extrabold text-emerald-400">Diagnóstico · Cartera PRINCIPAL</div>
-          <p>Tu portafolio rinde <strong>+20,15% Par. (+$146,85)</strong>. El efecto precio aporta <strong>+3,40%</strong> hoy y el efecto cambiario resta <strong>-0,56%</strong>. Atención: <strong>BVCC</strong> pesa 27,5% (sobre tu objetivo de 20%) y <strong>BPV</strong> tiene spread caro (8,2%).</p>
-        </div>`);
+        var valUsd = Number(w.usd || 0);
+        var invUsd = Number(w.costUsd || 0);
+        var gainUsd = valUsd - invUsd;
+        var gainPct = invUsd > 0 ? ((gainUsd / invUsd) * 100) : 0;
+        var posList = (w.positions || []).slice().sort(function (a, b) { return Number(b.usd || 0) - Number(a.usd || 0); });
+        var topPos = posList[0];
+        var topWeight = (topPos && valUsd > 0) ? ((Number(topPos.usd || 0) / valUsd) * 100).toFixed(1) : '0';
+        var spreadAlerts = posList.map(function (p) {
+          var lv = liveMap[p.ticker] || {};
+          var bid = Number(lv.bid_price || 0), ask = Number(lv.ask_price || 0);
+          if (bid > 0 && ask > 0 && ask >= bid) {
+            var sp = ((ask - bid) / bid) * 100;
+            if (sp > 5) return '<strong>' + p.ticker + '</strong> (spread ' + sp.toFixed(1) + '%)';
+          }
+          return null;
+        }).filter(Boolean);
+        appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 space-y-1 border-l-4 border-emerald-400">' +
+          '<div class="font-extrabold text-emerald-400">Diagnóstico real · Cartera ' + activeWallet + '</div>' +
+          '<p>Invertido: <strong>$' + invUsd.toFixed(2) + ' Par.</strong> · Valor actual: <strong>$' + valUsd.toFixed(2) + ' Par.</strong> · Resultado real: <strong class="' + (gainUsd >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (gainPct >= 0 ? '+' : '') + gainPct.toFixed(2) + '% (' + (gainUsd >= 0 ? '+' : '') + '$' + gainUsd.toFixed(2) + ')</strong>.</p>' +
+          (topPos ? '<p class="text-[11px] muted">Mayor peso: <strong>' + topPos.ticker + '</strong> (' + topWeight + '% de tu cartera).' + (spreadAlerts.length ? ' Spread elevado en: ' + spreadAlerts.join(', ') + '.' : ' Sin alertas de spread crítico en tu cartera.') + '</p>' : '') +
+        '</div>');
       } else if (type === 'orden') {
         const cid = 'c-ord-' + Date.now();
-        appendCeibaMsg(`<div id="${cid}" class="card-2 rounded-xl p-2.5 space-y-2 border border-amber-500/40">
-          <div class="font-extrabold" style="color: var(--gold);">Nueva Orden · Indica los datos</div>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <select id="${cid}-tk" class="input-field py-1"><option>BNC</option><option>BVCC</option><option>BPV</option><option>RST.B</option><option>MPA</option><option>MVZ.B</option><option>TDV.D</option></select>
-            <select id="${cid}-tp" onchange="syncCeibaOrderFee('${cid}')" class="input-field py-1"><option value="COMPRA">COMPRA</option><option value="VENTA">VENTA</option></select>
-            <input id="${cid}-qty" type="number" placeholder="Cantidad (ej. 100)" class="input-field py-1" />
-            <input id="${cid}-px" type="number" step="0.01" placeholder="Precio Bs." class="input-field py-1" />
-            <select id="${cid}-br" onchange="syncCeibaOrderFee('${cid}')" class="input-field py-1">
-              <option value="4.74|5.74">Mercosur (4,74%)</option>
-              <option value="4.74|5.74">Rendivalores (4,74%)</option>
-              <option value="4.50|5.50">BNC Casa (4,50%)</option>
-              <option value="4.80|5.80">Merinvest (4,80%)</option>
-              <option value="4.60|5.60">Interbono (4,60%)</option>
-            </select>
-            <input id="${cid}-fee" type="number" step="0.01" value="4.74" class="input-field py-1" title="Comisión %" />
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="confirmCeibaCustomOrder('${cid}')" class="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-black text-emerald-950">Confirmar Orden</button>
-            <button onclick="document.getElementById('${cid}').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>
-          </div>
-        </div>`);
+        appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-amber-500/40">' +
+          '<div class="font-extrabold" style="color: var(--gold);">Nueva Orden real · Indica los datos</div>' +
+          '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+            '<select id="' + cid + '-tk" class="input-field py-1">' + pbvcCeibaIssuerOptionsHtml() + '</select>' +
+            '<select id="' + cid + '-tp" onchange="syncCeibaOrderFee(\'' + cid + '\')" class="input-field py-1"><option value="COMPRA">COMPRA</option><option value="VENTA">VENTA</option></select>' +
+            '<input id="' + cid + '-qty" type="number" min="0" step="any" placeholder="Cantidad (ej. 10)" class="input-field py-1" />' +
+            '<input id="' + cid + '-px" type="number" min="0" step="0.01" placeholder="Precio Bs." class="input-field py-1" />' +
+            '<input id="' + cid + '-dt" type="date" value="' + todayIso + '" class="input-field py-1" title="Fecha liquidación / operación" />' +
+            '<input id="' + cid + '-fee" type="number" step="0.01" value="2.42" class="input-field py-1" title="Comisión %" placeholder="Comisión %" />' +
+          '</div>' +
+          '<div class="flex gap-1.5">' +
+            '<button onclick="confirmCeibaCustomOrder(\'' + cid + '\')" class="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-black text-emerald-950">Guardar en Cartera</button>' +
+            '<button onclick="document.getElementById(\'' + cid + '\').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>' +
+          '</div>' +
+        '</div>');
       } else if (type === 'cal') {
         const cid = 'c-cal-' + Date.now();
-        appendCeibaMsg(`<div id="${cid}" class="card-2 rounded-xl p-2.5 space-y-2 border border-sky-500/40">
-          <div class="font-extrabold text-sky-400">Agendar en Calendario · Indica fecha y evento</div>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <input id="${cid}-dt" type="date" value="2027-01-15" class="input-field py-1" />
-            <input id="${cid}-tx" type="text" placeholder="Ej: Dividendo BPV / Revisar MPA" class="input-field py-1" />
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="confirmCeibaCalCustom('${cid}')" class="rounded-lg bg-sky-500 px-2.5 py-1 text-[11px] font-black text-slate-950">Agendar Fecha</button>
-            <button onclick="document.getElementById('${cid}').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>
-          </div>
-        </div>`);
+        appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-sky-500/40">' +
+          '<div class="font-extrabold text-sky-400">Agendar en Calendario · Indica fecha y evento</div>' +
+          '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+            '<input id="' + cid + '-dt" type="date" value="' + todayIso + '" class="input-field py-1" />' +
+            '<input id="' + cid + '-tx" type="text" placeholder="Ej: Dividendo BPV / Revisar MPA" class="input-field py-1" />' +
+          '</div>' +
+          '<div class="flex gap-1.5">' +
+            '<button onclick="confirmCeibaCalCustom(\'' + cid + '\')" class="rounded-lg bg-sky-500 px-2.5 py-1 text-[11px] font-black text-slate-950">Agendar Fecha</button>' +
+            '<button onclick="document.getElementById(\'' + cid + '\').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>' +
+          '</div>' +
+        '</div>');
       } else if (type === 'alerta') {
         const cid = 'c-al-' + Date.now();
-        appendCeibaMsg(`<div id="${cid}" class="card-2 rounded-xl p-2.5 space-y-2 border border-violet-500/40">
-          <div class="font-extrabold text-violet-400">Crear Alerta de Precio · Indica acción y objetivo</div>
-          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <select id="${cid}-tk" class="input-field py-1"><option>MPA</option><option>BNC</option><option>BVCC</option><option>BPV</option><option>RST.B</option><option>MVZ.B</option></select>
-            <input id="${cid}-px" type="number" step="0.01" placeholder="Avisar si baja a (Bs.)" class="input-field py-1" />
-          </div>
-          <div class="flex gap-1.5">
-            <button onclick="confirmCeibaAlertCustom('${cid}')" class="rounded-lg bg-violet-500 px-2.5 py-1 text-[11px] font-black text-white">Crear Alerta</button>
-            <button onclick="document.getElementById('${cid}').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>
-          </div>
-        </div>`);
-      } else if (type === 'mpa') {
-        appendCeibaMsg(`<div class="card-2 rounded-xl p-2.5 space-y-1">
-          <div class="font-extrabold text-emerald-400">Lectura rápida · MPA (Manpa)</div>
-          <p>Precio hoy <strong>Bs. 280,00 (+11,04%)</strong>, en el <strong>100%</strong> de su rango de 20 sesiones (+20,16% sobre SMA20). Spread actual <strong>9,40% (Caro)</strong>: evita órdenes a mercado.</p>
-          <button onclick="openStockAnalysis('MPA'); toggleCeibaGlobe(false)" class="text-[11px] font-extrabold underline" style="color: var(--gold);">Abrir Análisis Completo (PRO) →</button>
-        </div>`);
+        appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 space-y-2 border border-violet-500/40">' +
+          '<div class="font-extrabold text-violet-400">Alerta de Precio o Favorito</div>' +
+          '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+            '<select id="' + cid + '-tk" class="input-field py-1">' + pbvcCeibaIssuerOptionsHtml() + '</select>' +
+            '<input id="' + cid + '-px" type="number" step="0.01" placeholder="Precio objetivo Bs. (opcional)" class="input-field py-1" />' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-1.5">' +
+            '<button onclick="confirmCeibaAlertCustom(\'' + cid + '\')" class="rounded-lg bg-violet-500 px-2.5 py-1 text-[11px] font-black text-white">Guardar Alerta + Fav</button>' +
+            '<button onclick="document.getElementById(\'' + cid + '\').remove()" class="card rounded-lg px-2.5 py-1 text-[11px] font-bold">Cancelar</button>' +
+          '</div>' +
+        '</div>');
       }
-    }
-
-    
-    function updateOrderBrokerFee(manualFee) {
-      const br = document.getElementById('ord-broker')?.value || '4.74|5.74';
-      const tp = document.getElementById('ord-type')?.value || 'COMPRA';
-      const feeInp = document.getElementById('ord-fee-pct');
-      if (!manualFee && br !== 'custom' && feeInp) {
-        const [buyF, sellF] = br.split('|');
-        feeInp.value = tp.includes('VENTA') ? sellF : buyF;
-      }
-      const qty = parseFloat(document.getElementById('ord-qty')?.value) || 0;
-      const px = parseFloat(document.getElementById('ord-px')?.value) || 0;
-      const pct = parseFloat(feeInp?.value) || 0;
-      const feeBs = qty * px * (pct / 100);
-      const out = document.getElementById('ord-fee-bs');
-      if (out) out.value = 'Bs. ' + feeBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function syncBuyCalcBroker() {
-      const val = document.getElementById('buy-calc-broker')?.value;
-      const feeInp = document.getElementById('buy-calc-fee');
-      if (val && val !== 'custom' && feeInp) { feeInp.value = val; }
-      calcBuyBs();
     }
 
     function syncCeibaOrderFee(cid) {
-      const br = document.getElementById(cid + '-br')?.value || '4.74|5.74';
       const tp = document.getElementById(cid + '-tp')?.value || 'COMPRA';
-      const [buyF, sellF] = br.split('|');
-      const f = document.getElementById(cid + '-fee');
-      if (f) f.value = tp === 'VENTA' ? sellF : buyF;
+      const feeInp = document.getElementById(cid + '-fee');
+      if (feeInp) feeInp.value = (tp === 'VENTA') ? '3.42' : '2.42';
     }
 
     function confirmCeibaCustomOrder(cid) {
-      const tk = document.getElementById(cid + '-tk')?.value || 'BNC';
-      const tp = document.getElementById(cid + '-tp')?.value || 'COMPRA';
+      const tk = String(document.getElementById(cid + '-tk')?.value || '').trim().toUpperCase();
+      const tp = String(document.getElementById(cid + '-tp')?.value || 'COMPRA').toUpperCase();
+      const type = tp === 'VENTA' ? 'SELL' : 'BUY';
       const qty = parseFloat(document.getElementById(cid + '-qty')?.value);
       const px = parseFloat(document.getElementById(cid + '-px')?.value);
-      const fee = parseFloat(document.getElementById(cid + '-fee')?.value) || 4.74;
-      const brSel = document.getElementById(cid + '-br');
-      const brName = brSel ? brSel.options[brSel.selectedIndex].text.split(' (')[0] : 'Casa de Bolsa';
-      if (!qty || !px) { showToast('Indica cantidad y precio en Bs.'); return; }
+      const dt = String(document.getElementById(cid + '-dt')?.value || '').trim() || new Date().toISOString().slice(0, 10);
+      const rawFee = document.getElementById(cid + '-fee')?.value;
+      const feePct = (rawFee === '' || isNaN(parseFloat(rawFee))) ? 0 : Math.max(0, parseFloat(rawFee));
+      if (!tk || !(qty > 0) || !(px > 0)) { showToast('Indica empresa, cantidad y precio en Bs.'); return; }
+
+      const grossBs = qty * px;
+      const feeBs = Number((grossBs * feePct / 100).toFixed(2));
+      const totalBs = type === 'SELL' ? Math.max(0, grossBs - feeBs) : (grossBs + feeBs);
+      const fxPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+      const totalUsd = fxPar > 0 ? Number((totalBs / fxPar).toFixed(2)) : 0;
+
+      if (typeof window.pbvcAddRealTrade === 'function') {
+        window.pbvcAddRealTrade({
+          id: 'tr_ceiba_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date: dt,
+          tradeDate: dt,
+          settleDate: dt,
+          type: type,
+          ticker: tk,
+          shares: qty,
+          qty: qty,
+          price: px,
+          priceBs: px,
+          fee: feeBs,
+          feeBs: feeBs,
+          feePct: feePct,
+          totalBs: Number(totalBs.toFixed(2)),
+          totalUsd: totalUsd,
+          fxParallel: fxPar
+        });
+      }
       const el = document.getElementById(cid);
-      if (el) el.innerHTML = `<div class="text-emerald-400 font-bold">✅ ${tp} registrada: ${qty} títulos de ${tk} a Bs. ${px.toLocaleString('es-VE')} · ${brName} (comisión ${fee}%).</div>`;
-      showToast(`Orden ${tk} registrada desde Ceiba`);
+      if (el) el.innerHTML = '<div class="text-emerald-400 font-bold">✅ ' + tp + ' guardada en tu cartera: ' + qty + ' títulos de ' + tk + ' a Bs. ' + px.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' (' + dt + ' · comisión ' + feePct + '%).</div>';
+      showToast('Orden ' + tk + ' guardada en tu cartera (' + dt + ')');
     }
 
     function confirmCeibaCalCustom(cid) {
-      const dt = document.getElementById(cid + '-dt')?.value || '2027-01-15';
+      const dt = document.getElementById(cid + '-dt')?.value || new Date().toISOString().slice(0, 10);
       const tx = (document.getElementById(cid + '-tx')?.value || '').trim() || 'Recordatorio BVC';
-      confirmCeibaCalEvent(cid, dt, tx + ' (Ceiba)');
+      confirmCeibaCalEvent(cid, dt, tx);
     }
 
     function confirmCeibaAlertCustom(cid) {
-      const tk = document.getElementById(cid + '-tk')?.value || 'MPA';
+      const tk = String(document.getElementById(cid + '-tk')?.value || '').trim().toUpperCase();
       const px = parseFloat(document.getElementById(cid + '-px')?.value);
-      if (!px) { showToast('Indica el precio objetivo en Bs.'); return; }
+      if (!tk) { showToast('Selecciona una empresa'); return; }
+      // 1. Guardar en Favoritos reales
+      try {
+        var favs = JSON.parse(localStorage.getItem('pbvc_fav_tickers_v2') || '["MVZ.B","BNC"]');
+        if (!Array.isArray(favs)) favs = [];
+        if (favs.indexOf(tk) === -1) favs.push(tk);
+        localStorage.setItem('pbvc_fav_tickers_v2', JSON.stringify(favs));
+        if (typeof window.renderFullMarketCards === 'function') window.renderFullMarketCards();
+      } catch (_) {}
+      // 2. Guardar alerta real en localStorage (pbvc_beta_be_alerts_v2) si indicó precio
+      var msg = '⭐ ' + tk + ' añadido a Favoritos en Mercado Vivo.';
+      if (isFinite(px) && px > 0) {
+        try {
+          var alerts = JSON.parse(localStorage.getItem('pbvc_beta_be_alerts_v2') || '{}');
+          alerts[tk] = { targetBs: px, createdAt: new Date().toISOString() };
+          localStorage.setItem('pbvc_beta_be_alerts_v2', JSON.stringify(alerts));
+        } catch (_) {}
+        msg = '🔔 Alerta guardada para ' + tk + ' en Bs. ' + px.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' y marcado como Favorito.';
+      }
       const el = document.getElementById(cid);
-      if (el) el.innerHTML = `<div class="text-emerald-400 font-bold">🔔 Alerta Push creada: avisar si ${tk} baja a Bs. ${px.toLocaleString('es-VE')}.</div>`;
-      showToast(`Alerta ${tk} creada desde Ceiba`);
+      if (el) el.innerHTML = '<div class="text-emerald-400 font-bold">' + msg + '</div>';
+      showToast(msg);
     }
 
     function confirmCeibaCalEvent(cardId, dateStr, title) {
-      if (typeof calendarEvents !== 'undefined') {
-        calendarEvents.push({ date: dateStr, text: title });
+      if (typeof window.pbvcAddCalendarEvent === 'function') {
+        window.pbvcAddCalendarEvent(dateStr, title);
+      } else {
+        if (typeof CAL_EVENTS !== 'undefined') CAL_EVENTS.push({ date: dateStr, text: title });
+        if (typeof renderCalendarEvents === 'function') renderCalendarEvents();
       }
-      renderCalendarEvents();
-      if (typeof toggleCalendar === 'function') toggleCalendar(true);
+      // Abrir el panel del calendario lateral si está colapsado
+      var calBody = document.getElementById('cal-body');
+      if (calBody && calBody.classList.contains('hidden') && typeof toggleCal === 'function') toggleCal();
       const el = document.getElementById(cardId);
-      if (el) el.innerHTML = `<div class="text-emerald-400 font-bold">📅 Agendado en Calendario: ${dateStr} · ${title}</div>`;
-      showToast('Fecha agendada en tu Calendario');
+      if (el) el.innerHTML = '<div class="text-emerald-400 font-bold">📅 Agendado y guardado en tu Calendario: ' + dateStr + ' · ' + title + '</div>';
+      showToast('Fecha agendada en tu Calendario (' + dateStr + ')');
     }
 
     function sendCeibaChat(ev) {
@@ -3312,12 +3367,50 @@
       const txt = (inp?.value || '').trim();
       if (!txt) return;
       inp.value = '';
-      appendCeibaMsg(`<div class="rounded-xl p-2.5 ml-8 text-right font-semibold" style="background: rgba(212,167,67,0.16);">${txt.replace(/</g,'&lt;')}</div>`);
+      appendCeibaMsg('<div class="rounded-xl p-2.5 ml-8 text-right font-semibold" style="background: rgba(212,167,67,0.16);">' + txt.replace(/</g, '&lt;') + '</div>');
       const low = txt.toLowerCase();
+
+      // 1. Comando directo de calendario: "agendar 2027-01-15 Dividendo BPV"
+      const mCal = txt.match(/(?:agend\w*|recorda\w*|calendario)\s+(\d{4}-\d{2}-\d{2})\s+(.+)/i);
+      if (mCal) {
+        const cid = 'c-cal-dir-' + Date.now();
+        appendCeibaMsg('<div id="' + cid + '" class="card-2 rounded-xl p-2.5 text-xs">Agendando...</div>');
+        confirmCeibaCalEvent(cid, mCal[1], mCal[2].trim());
+        return;
+      }
+      // 2. Comando directo de orden: "comprar 10 BVCC a 950" o "vender 5 MVZ.B a 11500"
+      const mOrd = txt.match(/(compr\w*|vend\w*)\s+([0-9]+(?:[.,][0-9]+)?)\s+([A-Z]{2,5}(?:\.[A-Z])?)\s+(?:a|@)\s*(?:bs\.?\s*)?([0-9.,]+)/i);
+      if (mOrd && typeof window.pbvcAddRealTrade === 'function') {
+        const isSell = /^vend/i.test(mOrd[1]);
+        const qty = parseFloat(mOrd[2].replace(',', '.'));
+        const tk = mOrd[3].toUpperCase();
+        const px = typeof parseVeNum === 'function' ? parseVeNum(mOrd[4]) : parseFloat(mOrd[4].replace(',', '.'));
+        const dt = new Date().toISOString().slice(0, 10);
+        if (qty > 0 && px > 0) {
+          const feePct = isSell ? 3.42 : 2.42;
+          const gross = qty * px;
+          const feeBs = Number((gross * feePct / 100).toFixed(2));
+          const totalBs = isSell ? Math.max(0, gross - feeBs) : (gross + feeBs);
+          const fxPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+          window.pbvcAddRealTrade({
+            id: 'tr_ceiba_' + Date.now(), date: dt, tradeDate: dt, settleDate: dt,
+            type: isSell ? 'SELL' : 'BUY', ticker: tk, shares: qty, qty: qty,
+            price: px, priceBs: px, fee: feeBs, feeBs: feeBs, feePct: feePct,
+            totalBs: Number(totalBs.toFixed(2)), totalUsd: fxPar > 0 ? Number((totalBs / fxPar).toFixed(2)) : 0, fxParallel: fxPar
+          });
+          appendCeibaMsg('<div class="card-2 rounded-xl p-2.5 text-emerald-400 font-bold">✅ ' + (isSell ? 'VENTA' : 'COMPRA') + ' ejecutada y guardada: ' + qty + ' ' + tk + ' a Bs. ' + px.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' (' + dt + ').</div>');
+          showToast('Orden ' + tk + ' guardada desde Ceiba');
+          return;
+        }
+      }
+      // 3. Rutas rápidas por intención
       if (low.includes('agend') || low.includes('calendario') || low.includes('recorda')) ceibaQuickCmd('cal');
       else if (low.includes('compr') || low.includes('vend') || low.includes('orden')) ceibaQuickCmd('orden');
-      else if (low.includes('alert') || low.includes('avis')) ceibaQuickCmd('alerta');
-      else if (low.includes('mpa') || low.includes('manpa')) ceibaQuickCmd('mpa');
+      else if (low.includes('alert') || low.includes('avis') || low.includes('fav')) ceibaQuickCmd('alerta');
+      else if (low.includes('diag')) ceibaQuickCmd('diag');
+      else if (low.includes('costo') || low.includes('prom')) ceibaFreeCmd('costos');
+      else if (low.includes('sma')) ceibaFreeCmd('sma20');
+      else if (low.includes('resumen') || low.includes('ibc') || low.includes('mercado')) ceibaFreeCmd('resumen');
       else ceibaFreeCmd('cartera');
     }
 
@@ -4732,6 +4825,28 @@
   function saveCalEvents(list) {
     try { localStorage.setItem(CAL_STORE_KEY, JSON.stringify(list)); } catch (_) {}
   }
+  window.pbvcAddCalendarEvent = function (dateStr, text) {
+    var d = String(dateStr || '').trim();
+    var m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    var shortM = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    var yr, mo, day, key, lbl;
+    if (m) {
+      yr = Number(m[1]); mo = Number(m[2]) - 1; day = Number(m[3]);
+      key = d;
+      lbl = String(day).padStart(2, '0') + ' ' + shortM[mo];
+    } else {
+      var now = new Date();
+      yr = now.getFullYear(); mo = now.getMonth(); day = now.getDate();
+      key = yr + '-' + String(mo + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+      lbl = String(day).padStart(2, '0') + ' ' + shortM[mo];
+    }
+    var list = getCalEvents();
+    list.push({ id: 'ceiba_' + Date.now(), key: key, label: lbl, time: '09:00', text: String(text || 'Evento BVC').trim(), fired: false });
+    saveCalEvents(list);
+    CAL_YEAR = yr; CAL_MONTH = mo; CAL_SEL_DAY = day;
+    renderInteractiveCalendar();
+    return { key: key, label: lbl };
+  };
   function renderInteractiveCalendar() {
     var months = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
     var shortM = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -4751,10 +4866,22 @@
     for (var i = 0; i < offset; i++) cells.push('<span></span>');
     for (var d = 1; d <= daysInMonth; d++) {
       var k = CAL_YEAR + '-' + String(CAL_MONTH + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      var hasEv = events.some(function (e) { return e.key === k; });
+      var dayEvs = events.filter(function (e) { return e.key === k; });
+      var hasEv = dayEvs.length > 0;
+      var hasAlarm = dayEvs.some(function (e) { return Boolean(e.time); });
       var isSel = (d === CAL_SEL_DAY);
-      cells.push('<button type="button" onclick="window.pbvcPickCalDay(' + d + ')" class="rounded py-0.5 font-bold transition ' +
-        (isSel ? 'bg-amber-400 text-slate-950' : hasEv ? 'bg-emerald-500/25 text-emerald-300' : 'hover:bg-slate-700/60') + '">' + d + '</button>');
+      var tip = hasEv ? dayEvs.map(function (e) { return (e.time ? ('⏰ ' + e.time + ' · ') : '') + e.text; }).join(' | ').replace(/"/g, '&quot;') : '';
+      var cls = isSel
+        ? ('bg-amber-400 text-slate-950' + (hasEv ? ' ring-2 ring-emerald-400' : ''))
+        : (hasAlarm
+            ? 'bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/70'
+            : hasEv
+              ? 'bg-emerald-500/25 text-emerald-300 ring-1 ring-emerald-400/50'
+              : 'hover:bg-slate-700/60');
+      var dot = hasEv
+        ? '<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ' + (isSel ? 'bg-slate-950' : (hasAlarm ? 'bg-amber-400' : 'bg-emerald-400')) + '"></span>'
+        : '';
+      cells.push('<button type="button" title="' + tip + '" onclick="window.pbvcPickCalDay(' + d + ')" class="relative rounded py-0.5 font-bold transition ' + cls + '">' + d + dot + '</button>');
     }
     gridEl.innerHTML = cells.join('');
 
@@ -4791,12 +4918,72 @@
     var k = CAL_YEAR + '-' + String(CAL_MONTH + 1).padStart(2, '0') + '-' + String(CAL_SEL_DAY).padStart(2, '0');
     var lbl = String(CAL_SEL_DAY).padStart(2, '0') + ' ' + shortM[CAL_MONTH];
     var evs = getCalEvents();
-    evs.unshift({ id: 'ev_' + Date.now(), key: k, label: lbl, time: tm, text: txt });
+    evs.unshift({ id: 'ev_' + Date.now(), key: k, label: lbl, time: tm, text: txt, fired: false });
     saveCalEvents(evs);
     inp.value = '';
     renderInteractiveCalendar();
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try { Notification.requestPermission(); } catch (_) {}
+    }
     if (typeof showToast === 'function') showToast('Alarma guardada: ' + lbl + ' a las ' + tm);
   };
+
+  // Motor real de notificaciones y alarmas del Calendario (verifica cada 15 segundos)
+  function pbvcPlayAlarmChime() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.45);
+    } catch (_) {}
+  }
+
+  function pbvcCheckCalendarAlarms() {
+    var notifyBtn = document.getElementById('cal-notify-btn');
+    if (notifyBtn && /OFF/i.test(notifyBtn.textContent || '')) return;
+    var now = new Date();
+    var todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    var evs = getCalEvents();
+    var changed = false;
+    evs.forEach(function (ev) {
+      if (!ev || !ev.time || ev.fired) return;
+      var isDue = (ev.key < todayKey) || (ev.key === todayKey && String(ev.time) <= nowHHMM);
+      if (!isDue) return;
+      ev.fired = true;
+      changed = true;
+      var title = '⏰ PORTAFOLIO.BVC · Recordatorio';
+      var body = (ev.label || ev.key) + ' ' + ev.time + ' — ' + (ev.text || 'Evento bursátil');
+      pbvcPlayAlarmChime();
+      if (typeof showToast === 'function') showToast('⏰ ' + body);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then(function (reg) {
+              if (reg && reg.showNotification) reg.showNotification(title, { body: body, icon: 'favicon.png' });
+              else new Notification(title, { body: body, icon: 'favicon.png' });
+            }).catch(function () { try { new Notification(title, { body: body, icon: 'favicon.png' }); } catch (_) {} });
+          } else {
+            new Notification(title, { body: body, icon: 'favicon.png' });
+          }
+        } catch (_) {}
+      }
+    });
+    if (changed) saveCalEvents(evs);
+  }
+  if (!window.__pbvcCalAlarmTimer) {
+    window.__pbvcCalAlarmTimer = setInterval(pbvcCheckCalendarAlarms, 15000);
+    setTimeout(pbvcCheckCalendarAlarms, 2500);
+  }
   window.pbvcDelCalEvent = function (id) {
     var evs = getCalEvents().filter(function (e) { return e.id !== id; });
     saveCalEvents(evs);
