@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.6')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.6</button>
+            <button onclick="showToast('Novedades v2.9.7')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.7</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.6')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.7')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2271,7 +2271,7 @@
     };
     const PBVC_DUEL_SLOTS_KEY = 'pbvc_duel_slots_v2';
     const PBVC_DUEL_MODE_KEY = 'pbvc_duel_mode_v2';
-    const DEFAULT_DUEL_SLOTS = { 1: ['BNC', 'BVCC'], 2: ['MPA', 'BPV'], 3: ['MPA', 'BNC', 'BVCC', 'RST'] };
+    const DEFAULT_DUEL_SLOTS = { 1: [], 2: [], 3: [] };
 
     function pbvcLoadDuelSlots() {
       try {
@@ -2422,10 +2422,29 @@
       const conc = document.getElementById('duel-conclusion');
       if (!chips) return;
       if (!activeDuelTickers.length) {
-        chips.innerHTML = '<span class="text-xs muted">Sin acciones seleccionadas · Elige acciones arriba y pulsa <strong>+ Añadir al VS</strong> para armar tu duelo desde cero.</span>';
+        chips.innerHTML = '<span class="text-xs muted">Sin acciones seleccionadas · Elige acciones arriba y pulsa <strong>+ Añadir al VS</strong> para armar tu duelo.</span>';
         if (cards) cards.innerHTML = '';
-        if (conc) conc.innerHTML = '<strong>Duelo vacío:</strong> añade al menos 2 acciones para comparar su desempeño diario.';
-        if (charts.duelo) { charts.duelo.destroy(); charts.duelo = null; }
+        if (conc) conc.innerHTML = '<strong>Duelo sin acciones aún:</strong> añade 2 o más empresas arriba para graficar su desempeño diario.';
+        const tickColor = document.body.classList.contains('theme-light') ? '#334155' : '#94a3b8';
+        const gridColor = document.body.classList.contains('theme-light') ? 'rgba(16,35,63,0.1)' : 'rgba(148,163,184,0.14)';
+        if (charts.duelo) { try { charts.duelo.destroy(); } catch (_) {} charts.duelo = null; }
+        const dCanvas = document.getElementById('chart-duelo-multi');
+        if (dCanvas && typeof Chart !== 'undefined') {
+          const dLabels = Array.from({ length: 20 }, (_, i) => 'D' + (i + 1));
+          charts.duelo = new Chart(dCanvas, {
+            type: 'line',
+            data: { labels: dLabels, datasets: [] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+                y: { suggestedMin: -5, suggestedMax: 5, ticks: { color: tickColor, font: { size: 10 }, callback: function (v) { return v + '%'; } }, grid: { color: gridColor } }
+              }
+            }
+          });
+        }
         return;
       }
       chips.innerHTML = activeDuelTickers.map(tk => {
@@ -3597,9 +3616,9 @@
       activeDuelModeNum = num;
       try { localStorage.setItem(PBVC_DUEL_MODE_KEY, String(num)); } catch (_) {}
       const cfg = {
-        1: { tickers: ['BNC', 'BVCC'], title: 'Duelo #1 · Cara a Cara (2 Acciones)', pro: false },
-        2: { tickers: ['MPA', 'BPV'], title: 'Duelo #2 · Cara a Cara (2 Acciones)', pro: false },
-        3: { tickers: ['MPA', 'BNC', 'BVCC', 'RST'], title: 'Duelo #3 · Batalla Multi-Acción BVC (Comportamiento Diario)', pro: true }
+        1: { tickers: [], title: 'Duelo #1 · Cara a Cara (2 Acciones)', pro: false },
+        2: { tickers: [], title: 'Duelo #2 · Cara a Cara (2 Acciones)', pro: false },
+        3: { tickers: [], title: 'Duelo #3 · Batalla Multi-Acción BVC (Comportamiento Diario)', pro: true }
       }[num];
       [1, 2, 3].forEach(n => {
         const b = document.getElementById('duel-btn-' + n);
@@ -5822,24 +5841,52 @@ window.runMonteCarlo = window.runStatSimulation;
       var totValUsd = Number((w.usd || 0).toFixed(2));
       var totGainUsd = Number((totValUsd - totInvUsd).toFixed(2));
       if ((totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
+        var isGain = totGainUsd >= 0;
+        var baseActual = isGain ? totInvUsd : totValUsd;
+        var diffAbs = Number(Math.abs(totGainUsd).toFixed(2));
+        var diffLabel = isGain
+          ? ('Ganancia Neta (+$' + diffAbs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')')
+          : ('Pérdida Neta (-$' + diffAbs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')');
+        var invLabel = 'Capital Invertido ($' + totInvUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
         charts.contrast = new Chart(cCanvas, {
           type: 'bar',
           data: {
-            labels: ['Capital Invertido ($)', 'Valor Actual ($)', 'Ganancia / Pérdida Neta ($)'],
-            datasets: [{
-              label: 'USD Reales (Paralelo)',
-              data: [totInvUsd, totValUsd, totGainUsd],
-              backgroundColor: ['#64748B', '#F59E0B', totGainUsd >= 0 ? '#10B981' : '#F43F5E'],
-              borderRadius: 6
-            }]
+            labels: ['Capital Invertido ($)', 'Valor Actual ($' + totValUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')'],
+            datasets: [
+              {
+                label: invLabel,
+                data: [totInvUsd, baseActual],
+                backgroundColor: '#3B82F6',
+                borderRadius: { topLeft: isGain ? 0 : 6, topRight: isGain ? 0 : 6, bottomLeft: 6, bottomRight: 6 },
+                barPercentage: 0.55
+              },
+              {
+                label: diffLabel,
+                data: [0, diffAbs],
+                backgroundColor: isGain ? '#10B981' : '#F43F5E',
+                borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+                barPercentage: 0.55
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } } },
+            plugins: {
+              legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    var v = Number(ctx.parsed.y || 0);
+                    if (ctx.dataIndex === 0 && ctx.datasetIndex === 1) return null;
+                    return ctx.dataset.label.split(' (')[0] + ': $' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                  }
+                }
+              }
+            },
             scales: {
-              x: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } },
-              y: { beginAtZero: true, ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } }
+              x: { stacked: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y: { stacked: true, ticks: { color: tickColor, font: { size: 10 }, callback: function (v) { return '$' + v; } }, grid: { color: gridColor } }
             }
           }
         });
