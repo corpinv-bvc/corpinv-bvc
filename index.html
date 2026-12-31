@@ -493,11 +493,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.5.0')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.5.0</button>
+            <button onclick="showToast('Novedades v2.5.1')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.5.1</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.5.0')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.5.1')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -4707,6 +4707,79 @@ window.runMonteCarlo = window.runStatSimulation;
     } catch (_) {}
   }
 
+  window.pbvcRebuildResumenCharts = function () {
+    if (!window.Chart || typeof WALLETS === 'undefined' || typeof activeWallet === 'undefined') return;
+    var w = WALLETS[activeWallet] || { positions: [], usd: 0, costBs: 0 };
+    var pList = Array.isArray(w.positions) ? w.positions : [];
+    var fx = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+    var tc = document.body.classList.contains('theme-light') ? '#52637A' : '#94A3B8';
+    var gc = document.body.classList.contains('theme-light') ? 'rgba(16,35,63,0.1)' : 'rgba(148,163,184,0.14)';
+
+    // 1. Contraste: Invertido ($) vs. Valor Actual ($) — SIEMPRE en USD reales con la misma tasa
+    var cCanvas = document.getElementById('chart-contrast');
+    if (cCanvas) {
+      if (typeof charts !== 'undefined' && charts.contrast) {
+        try { charts.contrast.destroy(); } catch (_) {}
+        charts.contrast = null;
+      }
+      var labels = pList.map(function (p) { return p.ticker; });
+      var invData = pList.map(function (p) {
+        var cBs = Number(p.costBs || (p.qty * p.avgBs) || 0);
+        return Number((cBs / fx).toFixed(2));
+      });
+      var valData = pList.map(function (p) { return Number((p.usd || 0).toFixed(2)); });
+      if (labels.length && typeof charts !== 'undefined') {
+        charts.contrast = new Chart(cCanvas, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [
+              { label: 'Invertido ($)', data: invData, backgroundColor: '#38BDF8', borderRadius: 4 },
+              { label: 'Valor Actual ($)', data: valData, backgroundColor: '#10B981', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } } },
+            scales: {
+              x: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } },
+              y: { beginAtZero: true, ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } }
+            }
+          }
+        });
+      }
+    }
+
+    // 2. Mi Inversión vs. IBC e Inflación (3 Líneas) — recalcula con valores reales en USD
+    var l3Canvas = document.getElementById('chart-3lines');
+    if (l3Canvas && typeof charts !== 'undefined') {
+      if (!charts.lines3) {
+        charts.lines3 = new Chart(l3Canvas, {
+          type: 'line',
+          data: {
+            labels: ['Inicio', 'Hoy'],
+            datasets: [
+              { label: 'Mi Cartera (USD)', data: [100, 100], borderColor: '#10B981', tension: 0.25 },
+              { label: 'IBC Ref.', data: [100, 100], borderColor: '#C89B4F', tension: 0.25 },
+              { label: 'Inflación USD Est.', data: [100, 100], borderColor: '#F43F5E', borderDash: [4, 4], tension: 0.25 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } } },
+            scales: {
+              x: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } },
+              y: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } }
+            }
+          }
+        });
+      }
+      if (typeof window.setLines3Range === 'function') window.setLines3Range('1A');
+    }
+  };
+
   window.pbvcSaveManualPrices = function () {
     var inputs = document.querySelectorAll('input[data-pos-price-tk]');
     var changed = 0;
@@ -5091,7 +5164,7 @@ window.runMonteCarlo = window.runStatSimulation;
     if (typeof charts !== 'undefined') { ['dist','contrast'].forEach(function(k){ if(charts[k]){ try{charts[k].destroy();}catch(_){} charts[k]=null; } }); }
     if (typeof window.renderWallets === 'function') window.renderWallets();
     if (typeof initChartsFor === 'function') { initChartsFor('resumen'); }
-    if (typeof window.setLines3Range === 'function') { window.setLines3Range('1A'); }
+    if (typeof window.pbvcRebuildResumenCharts === 'function') { window.pbvcRebuildResumenCharts(); }
     if (typeof window.updateGoalSim === 'function') window.updateGoalSim();
     updateUserUi(currentUser, stateObj);
   }
@@ -5334,6 +5407,7 @@ window.runMonteCarlo = window.runStatSimulation;
       if (app) app.classList.add('hidden');
       if (typeof window.renderPublicMarket === 'function') window.renderPublicMarket();
     }
+    setTimeout(function () { if (typeof window.pbvcRebuildResumenCharts === 'function') window.pbvcRebuildResumenCharts(); }, 180);
     if (window.lucide) lucide.createIcons();
   }
 
