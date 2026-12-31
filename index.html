@@ -43,8 +43,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Portafolio BVC" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.0.8" />
-<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.0.8" />
+<link rel="icon" type="image/png" sizes="64x64" href="./favicon.png?v=20261231-2.0.9" />
+<link rel="shortcut icon" type="image/png" href="./favicon.png?v=20261231-2.0.9" />
 <link id="pwa-manifest" rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261231-2.0.0" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -599,20 +599,28 @@ body.theme-light #pbvc-v2-sidebar-footer { background: #F8F6F1; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   border: 1px solid var(--pbvc-border);
   background: var(--pbvc-bg-card);
   color: var(--pbvc-text);
-  font-size: 14px;
-  line-height: 1;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: transform 0.15s cubic-bezier(0.22,1,0.36,1), border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 .pbvc-v2-icon-btn:hover {
+  transform: translateY(-1px);
   border-color: var(--pbvc-gold);
-  background: var(--pbvc-gold-soft);
+  background: var(--pbvc-bg-card-2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.pbvc-v2-icon-btn.is-active {
+  border-color: #10B981;
+  background: rgba(16, 185, 129, 0.14);
+}
+.pbvc-v2-icon-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Account / Settings Dropdown */
@@ -2093,33 +2101,41 @@ Sin sesión en nube: inicia sesión en "Entrar" para sincronizar con tu PC.
 <button id="btn-auth-mobile" type="button" title="Iniciar sesión o registrarse" class="hidden">
 <i data-lucide="cloud" class="h-3.5 w-3.5"></i> <span id="lbl-auth-btn-mobile">Entrar</span>
 </button>
-<div class="relative flex items-center gap-1.5 shrink-0">
-  <button id="pbvc-v2-btn-search" type="button" class="pbvc-v2-icon-btn" title="Buscar emisoras o secciones (Ctrl+K)" aria-label="Buscar">🔍</button>
-  <button id="pbvc-v2-btn-theme" type="button" class="pbvc-v2-icon-btn" title="Cambiar tema claro/oscuro" aria-label="Tema">🌙</button>
-  <button id="pbvc-v2-btn-privacy" type="button" data-privacy-toggle="1" aria-pressed="false" class="pbvc-v2-icon-btn pbvc-privacy-btn" title="Ocultar o mostrar montos (****)" aria-label="Privacidad">👁️</button>
-  <button id="pbvc-v2-btn-acct" type="button" class="pbvc-v2-icon-btn" title="Cuenta y Ajustes" aria-label="Cuenta y Ajustes" aria-expanded="false">⚙️</button>
+<div id="topbar-mag-dock" class="relative flex items-center gap-1.5 shrink-0">
+  <button id="pbvc-v2-btn-search" type="button" class="pbvc-v2-icon-btn" title="Buscador Universal (Ctrl+K)" aria-label="Buscar">
+    <i data-lucide="search" class="w-4 h-4 text-sky-400"></i>
+  </button>
+  <button id="pbvc-v2-btn-theme" type="button" class="pbvc-v2-icon-btn" title="Cambiar tema (Oscuro / Claro)" aria-label="Tema">
+    <i id="pbvc-v2-theme-ico" data-lucide="moon" class="w-4 h-4 text-amber-400"></i>
+  </button>
+  <button id="pbvc-v2-btn-privacy" type="button" data-privacy-toggle="1" aria-pressed="false" class="pbvc-v2-icon-btn pbvc-privacy-btn" title="Ocultar saldos (Modo privacidad ****)" aria-label="Privacidad">
+    <i id="pbvc-v2-priv-ico" data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
+  </button>
+  <button id="pbvc-v2-btn-acct" type="button" class="pbvc-v2-icon-btn" title="Cuenta, Ajustes, PDF y Respaldos" aria-label="Cuenta y Ajustes" aria-expanded="false">
+    <i data-lucide="sliders-horizontal" class="w-4 h-4" style="color:var(--pbvc-gold)"></i>
+  </button>
   <div id="pbvc-v2-acct-menu" role="menu">
-    <div class="px-2.5 py-2 border-b border-slate-700/40 mb-1">
-      <div id="pbvc-v2-menu-user" class="text-xs font-extrabold truncate" style="color:var(--pbvc-text)">Invitado</div>
-      <div id="pbvc-v2-menu-plan" class="text-[10px] font-bold" style="color:var(--pbvc-gold)">Prueba PRO · 30d</div>
+    <div class="px-2.5 py-2 border-b mb-1 flex items-center justify-between gap-2" style="border-color:var(--pbvc-border)">
+      <span id="pbvc-v2-menu-user" class="text-xs font-extrabold truncate text-emerald-400">Invitado</span>
+      <span id="pbvc-v2-menu-plan" class="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold" style="background:var(--pbvc-gold-soft);color:var(--pbvc-gold)">PRO</span>
     </div>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-auth-open">☁️ Cuenta / Iniciar Sesión</button>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-pro-open">👑 Plan PRO y Renovación</button>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-mode-badge">🎛️ Modalidad (DCA / Libre)</button>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-auth-open"><i data-lucide="cloud" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Cuenta / Cerrar Sesión</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-pro-open"><i data-lucide="crown" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i><span>Plan PRO y Renovación</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-mode-badge"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i><span>Modalidad (DCA / Libre)</span></button>
     <div class="pbvc-v2-menu-sep"></div>
-    <a class="pbvc-v2-menu-item" href="./manual-portafolio-bvc.pdf" target="_blank" rel="noopener">📘 Manual PDF Oficial</a>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-ticket-open">🛟 Soporte y Sugerencias</button>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-sync-open">🔄 Sincronizar Otra PC</button>
-    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-export-summary-pdf">📄 Exportar Resumen PDF</button>
+    <a class="pbvc-v2-menu-item" href="./manual-portafolio-bvc.pdf" target="_blank" rel="noopener"><i data-lucide="book-open" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Manual con Fotos (PDF)</span></a>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-ticket-open"><i data-lucide="life-buoy" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i><span>Soporte y Sugerencias</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-sync-open"><i data-lucide="share-2" class="w-3.5 h-3.5 text-sky-300 shrink-0"></i><span>Sincronizar Otra PC</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-delegate-id="btn-export-summary-pdf"><i data-lucide="file-down" class="w-3.5 h-3.5 text-slate-300 shrink-0"></i><span>Exportar Resumen PDF</span></button>
     <div class="pbvc-v2-menu-sep"></div>
-    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="template">📊 Plantilla Excel BVC (.xlsx)</button>
-    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="import">📥 Importar Excel / CSV</button>
-    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="export">📤 Exportar Órdenes (.xlsx)</button>
+    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="template"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Plantilla Excel BVC (.xlsx)</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="import"><i data-lucide="upload" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i><span>Importar Excel / CSV</span></button>
+    <button type="button" class="pbvc-v2-menu-item" data-pbvc-excel="export"><i data-lucide="download" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i><span>Exportar Órdenes (.xlsx)</span></button>
     <div class="pbvc-v2-menu-sep"></div>
-    <button type="button" class="pbvc-v2-menu-item" data-pbvc-ceiba-open="1">🌳 Abrir Ceiba IA</button>
-    <label class="pbvc-v2-menu-item cursor-pointer" for="input-import">📥 Importar Respaldo JSON</label>
+    <button type="button" class="pbvc-v2-menu-item" data-pbvc-ceiba-open="1"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Abrir Ceiba IA</span></button>
+    <label class="pbvc-v2-menu-item cursor-pointer" for="input-import"><i data-lucide="folder-up" class="w-3.5 h-3.5 text-slate-300 shrink-0"></i><span>Importar Respaldo JSON</span></label>
     <div class="pbvc-v2-menu-sep"></div>
-    <button type="button" class="pbvc-v2-menu-item danger" data-delegate-id="btn-reset">🗑️ Vaciar Cartera</button>
+    <button type="button" class="pbvc-v2-menu-item danger" data-delegate-id="btn-reset"><i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i><span>Vaciar Cartera</span></button>
   </div>
 </div>
 </div>
@@ -6858,9 +6874,25 @@ if (!sbUser && !window._sbRecoveryToken) {
   var acctMenu = document.getElementById('pbvc-v2-acct-menu');
   var sideFooter = document.getElementById('pbvc-v2-sidebar-footer');
 
+  function refreshLucide() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      try { window.lucide.createIcons(); } catch (_) {}
+    }
+  }
   function syncThemeIcon() {
     if (!btnTheme) return;
-    btnTheme.textContent = document.body.classList.contains('theme-light') ? '☀️' : '🌙';
+    var isLight = document.body.classList.contains('theme-light');
+    btnTheme.innerHTML = isLight
+      ? '<i id="pbvc-v2-theme-ico" data-lucide="sun" class="w-4 h-4 text-amber-500"></i>'
+      : '<i id="pbvc-v2-theme-ico" data-lucide="moon" class="w-4 h-4 text-amber-400"></i>';
+    refreshLucide();
+  }
+  function syncPrivacyIcon(isOn) {
+    if (!btnPrivacy) return;
+    btnPrivacy.innerHTML = isOn
+      ? '<i id="pbvc-v2-priv-ico" data-lucide="eye-off" class="w-4 h-4 text-emerald-400"></i>'
+      : '<i id="pbvc-v2-priv-ico" data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>';
+    refreshLucide();
   }
   syncThemeIcon();
   if (btnTheme) {
@@ -6882,7 +6914,10 @@ if (!sbUser && !window._sbRecoveryToken) {
   var PRIV_KEY = 'pbvc_v2_privacy_on';
   function applyPrivacy(on) {
     document.body.classList.toggle('pbvc-privacy-on', !!on);
-    if (btnPrivacy) btnPrivacy.textContent = on ? '🙈' : '👁️';
+    if (btnPrivacy) {
+      btnPrivacy.classList.toggle('is-active', !!on);
+      syncPrivacyIcon(!!on);
+    }
   }
   try { applyPrivacy(localStorage.getItem(PRIV_KEY) === '1'); } catch (_) {}
   if (btnPrivacy) {
@@ -6892,7 +6927,7 @@ if (!sbUser && !window._sbRecoveryToken) {
         document.body.classList.remove('pbvc-privacy-on');
         btnPrivacy.setAttribute('aria-pressed', isNow ? 'true' : 'false');
         btnPrivacy.classList.toggle('is-active', !!isNow);
-        btnPrivacy.textContent = isNow ? '🙈' : '👁️';
+        syncPrivacyIcon(!!isNow);
         return;
       }
       var next = !document.body.classList.contains('pbvc-privacy-on');
@@ -6948,6 +6983,7 @@ if (!sbUser && !window._sbRecoveryToken) {
     if (mPlan) mPlan.textContent = planText;
   }
   syncAuthLabels();
+  refreshLucide();
   try {
     var mo = new MutationObserver(syncAuthLabels);
     var aEl = document.getElementById('lbl-auth-btn');
