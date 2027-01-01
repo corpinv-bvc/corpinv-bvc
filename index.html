@@ -539,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.32')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.32</button>
+            <button onclick="showToast('Novedades v2.9.33')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.33</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.32')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.33')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -5601,8 +5601,10 @@
     PBVC_TM_HIST_LOADING[period] = true;
     var fromIso = pbvcTreemapFromIso(period);
     var byTk = {};
+    var okStatus = false;
+
+    // 1. Vía rápida: RPC get_treemap_baseline (devuelve 1 fila por emisora)
     try {
-      // 1. Vía rápida: RPC get_treemap_baseline (devuelve exactamente 47 filas en <15ms)
       var rpcRes = await fetch(url + '/rest/v1/rpc/get_treemap_baseline', {
         method: 'POST',
         headers: {
@@ -5613,6 +5615,7 @@
         body: JSON.stringify({ p_from_date: fromIso })
       });
       if (rpcRes && rpcRes.ok) {
+        okStatus = true;
         var rows = await rpcRes.json();
         if (Array.isArray(rows)) {
           rows.forEach(function (r) {
@@ -5631,7 +5634,41 @@
         }
       }
     } catch (_) {}
-    PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length };
+
+    // 2. Respaldo directo automático sobre GET /rest/v1/price_history (order=trade_date.asc)
+    //    Captura el primer cierre >= fromIso para las 47 emisoras en 1 sola consulta rápida
+    if (Object.keys(byTk).length === 0) {
+      try {
+        var dirRes = await fetch(
+          url + '/rest/v1/price_history?select=ticker,trade_date,close_bs&trade_date=gte.' + fromIso + '&order=trade_date.asc&limit=1000',
+          { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } }
+        );
+        if (dirRes && dirRes.ok) {
+          okStatus = true;
+          var dRows = await dirRes.json();
+          if (Array.isArray(dRows)) {
+            dRows.forEach(function (r) {
+              var tk = String(r.ticker || '').toUpperCase().trim();
+              var px = Number(r.close_bs || 0);
+              var dt = String(r.trade_date || '').slice(0, 10);
+              if (!tk || !(px > 0) || !dt) return;
+              if (!byTk[tk]) {
+                byTk[tk] = { first: px, last: px, firstDate: dt, lastDate: dt, points: 1 };
+              } else {
+                byTk[tk].last = px;
+                byTk[tk].lastDate = dt;
+                byTk[tk].points++;
+              }
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Solo cachear si respondió OK (o si trajo datos), evitando bloquear reintentos tras errores transitorios
+    if (okStatus || Object.keys(byTk).length > 0) {
+      PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length };
+    }
     PBVC_TM_HIST_LOADING[period] = false;
   }
 
