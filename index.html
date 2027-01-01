@@ -547,11 +547,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.35')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.35</button>
+            <button onclick="showToast('Novedades v2.9.36')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.36</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.35')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.36')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -4902,16 +4902,8 @@
 <script>
 /* Parche Integral Beta v2.0 (13 puntos verificados) */
 (function initPbvcBeta13Fixes() {
-  var SB_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
-  var SB_KEY = '';
-  // Lee la misma publishable key del bloque puente existente
-  try {
-    var allScripts = document.querySelectorAll('script');
-    allScripts.forEach(function (s) {
-      var m = (s.textContent || '').match(/var SB_KEY = '([^']+)'/);
-      if (m && m[1]) SB_KEY = m[1];
-    });
-  } catch (_) {}
+  var SB_URL = window.DEFAULT_SUPABASE_URL || 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
+  var SB_KEY = window.DEFAULT_SUPABASE_ANON_KEY || 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
 
   var ALL_ISSUERS = window.PBVC_ALL_ISSUERS = window.PBVC_ALL_ISSUERS || [];
   var LIVE_BY_TK = window.PBVC_LIVE_BY_TK = window.PBVC_LIVE_BY_TK || {};
@@ -5690,9 +5682,7 @@
       } catch (_) {}
     }
 
-    if (okStatus || Object.keys(byTk).length > 0) {
-      PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length };
-    }
+    PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length, failed: !okStatus && Object.keys(byTk).length === 0 };
     PBVC_TM_HIST_LOADING[period] = false;
   }
 
