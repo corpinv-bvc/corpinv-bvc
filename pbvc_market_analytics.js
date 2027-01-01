@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_market_analytics.js | Versión: v2.0.1 (2027-01-01)
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.2 (2027-01-01)
  * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
@@ -447,16 +447,36 @@
   }
   window.pbvcLoadParallelHist = loadRealParallelHistoryOnce;
 
+  // Ancla histórica verificada de cierre dic 2025 (USDT P2P / Paralelo Venezuela) para ventanas 1A/Todo cuando DolarAPI inicia en feb 2026
+  var PBVC_PAR_ANCHORS = {
+    '2025-12-30': 570.78
+  };
+
   function getRealParallelRateAt(dateStr, fallbackRate, tradesByDateRate) {
-    if (PBVC_PAR_HIST_MAP) {
-      if (PBVC_PAR_HIST_MAP[dateStr]) return PBVC_PAR_HIST_MAP[dateStr];
-      var keys = Object.keys(PBVC_PAR_HIST_MAP).sort();
-      var best = 0;
+    var merged = Object.assign({}, PBVC_PAR_ANCHORS, PBVC_PAR_HIST_MAP || {});
+    var keys = Object.keys(merged).sort();
+    if (keys.length) {
+      if (merged[dateStr] > 0) return merged[dateStr];
+      var prevKey = '', nextKey = '';
       for (var i = 0; i < keys.length; i++) {
-        if (keys[i] <= dateStr) best = PBVC_PAR_HIST_MAP[keys[i]];
-        else break;
+        if (keys[i] <= dateStr) prevKey = keys[i];
+        else { nextKey = keys[i]; break; }
       }
-      if (best > 0) return best;
+      if (prevKey) {
+        // Si hay brecha >4 días entre el ancla dic 2025 y el inicio de DolarAPI, interpola linealmente en vez de dejar meseta plana
+        if (nextKey) {
+          var msPrev = Date.parse(prevKey + 'T00:00:00');
+          var msNext = Date.parse(nextKey + 'T00:00:00');
+          var msCur = Date.parse(dateStr + 'T00:00:00');
+          if ((msNext - msPrev) / 86400000 > 4 && msCur > msPrev && msCur < msNext) {
+            return merged[prevKey] + (merged[nextKey] - merged[prevKey]) * ((msCur - msPrev) / (msNext - msPrev));
+          }
+        }
+        return merged[prevKey];
+      }
+      // Fecha anterior al primer dato histórico real: jamás sustituir con fxToday (evita caídas falsas de -50% en 1A)
+      if (tradesByDateRate && tradesByDateRate[dateStr] > 0) return tradesByDateRate[dateStr];
+      return 0;
     }
     if (tradesByDateRate && tradesByDateRate[dateStr] > 0) return tradesByDateRate[dateStr];
     return fallbackRate;
@@ -777,10 +797,6 @@
         holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
         cfSell = sold * (mktPxAtDay > 0 ? mktPxAtDay : (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0)));
       } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES' || tp === 'BONUS') {
-        var oldShDiv = holdingsSh[tk] || 0;
-        if (oldShDiv > 0 && sh > 0 && lastBuyPx[tk] > 0) {
-          lastBuyPx[tk] = lastBuyPx[tk] * (oldShDiv / (oldShDiv + sh));
-        }
         holdingsSh[tk] += sh;
         return { cfBuy: 0, cfSell: 0, isStockDiv: true, tk: tk, addedSh: sh };
       } else if (tp === 'SPLIT') {
@@ -813,8 +829,9 @@
     var hasStartedPort = false;
     var prevVal = 0;
 
-    var snaps = allDates.map(function (d) {
+    var snaps = allDates.map(function (d, dIdx) {
       var dayTrades = tradesByDate[d] || [];
+      var prevDateStr = dIdx > 0 ? allDates[dIdx - 1] : '';
       var cfBuy = 0, cfSell = 0;
       dayTrades.forEach(function (t) {
         var res = applyTradeToHoldings(t, d);
@@ -823,7 +840,11 @@
         if (res.isStockDiv && res.tk && res.addedSh > 0) {
           var pmTk = priceMapsByTk[res.tk];
           var hasExactClose = pmTk && pmTk[d] > 0;
-          if (!hasExactClose) {
+          var prevPx = prevDateStr ? getRealStockPriceAt(res.tk, prevDateStr, lastBuyPx[res.tk] || 0) : 0;
+          var isTrueExDateDrop = hasExactClose && prevPx > 0 && (pmTk[d] < prevPx * 0.92);
+          // Solo si el cierre oficial cayó ex-dividendo (>8%) se compensa contra las nuevas acciones (cfBuy=0);
+          // si se registró en fecha de abono CVV sin caída ex-dividendo, neutraliza el salto/caída artificial en TWR
+          if (!isTrueExDateDrop) {
             var refPx = getRealStockPriceAt(res.tk, d, lastBuyPx[res.tk] || 0);
             if (refPx > 0) cfBuy += res.addedSh * refPx;
           }
@@ -888,83 +909,41 @@
 
     var isFlatOverlap = (activeRange === 'YTD' && snaps.length <= 3);
 
-    var ptRadius = labels.length <= 15 ? 2.5 : 0;
-
     charts.lines3.data.labels = labels;
-    charts.lines3.data.datasets = [
-      {
-        label: 'Mi Inversión (%)',
-        data: portSeries,
-        borderColor: '#10B981',
-        backgroundColor: '#10B981',
-        pointBorderColor: '#10B981',
-        pointBackgroundColor: '#10B981',
-        pointHoverBackgroundColor: '#10B981',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
-        borderWidth: 2.4,
-        borderDash: [],
-        tension: 0.25,
-        fill: false,
-        order: 1,
-        pointRadius: ptRadius,
-        pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
-        spanGaps: false
-      },
-      {
-        label: 'IBC Caracas (%)',
-        data: ibcSeries,
-        borderColor: '#38BDF8',
-        backgroundColor: '#38BDF8',
-        pointBorderColor: '#38BDF8',
-        pointBackgroundColor: '#38BDF8',
-        pointHoverBackgroundColor: '#38BDF8',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
-        borderWidth: isFlatOverlap ? 3.2 : 2.2,
-        borderDash: isFlatOverlap ? [6, 4] : [],
-        tension: 0.25,
-        fill: false,
-        order: 2,
-        pointRadius: ptRadius,
-        pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
-        spanGaps: false
-      },
-      {
-        label: 'Inflación / Paralelo (%)',
-        data: infSeries,
-        borderColor: '#F59E0B',
-        backgroundColor: '#F59E0B',
-        pointBorderColor: '#F59E0B',
-        pointBackgroundColor: '#F59E0B',
-        pointHoverBackgroundColor: '#F59E0B',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
-        borderWidth: 2,
-        borderDash: [5, 4],
-        tension: 0.25,
-        fill: false,
-        order: 3,
-        pointRadius: ptRadius,
-        pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
-        spanGaps: false
-      }
-    ];
+    charts.lines3.data.datasets[0].label = 'Mi Inversión (%)';
+    charts.lines3.data.datasets[0].borderColor = '#10B981';
+    charts.lines3.data.datasets[0].borderWidth = 2.2;
+    charts.lines3.data.datasets[0].borderDash = [];
+    charts.lines3.data.datasets[0].order = 1;
+    charts.lines3.data.datasets[0].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[0].data = portSeries;
+
+    charts.lines3.data.datasets[1].label = 'IBC Caracas (%)';
+    charts.lines3.data.datasets[1].borderColor = '#38BDF8';
+    charts.lines3.data.datasets[1].borderWidth = isFlatOverlap ? 3.2 : 2;
+    charts.lines3.data.datasets[1].borderDash = isFlatOverlap ? [6, 4] : [];
+    charts.lines3.data.datasets[1].order = 2;
+    charts.lines3.data.datasets[1].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[1].data = ibcSeries;
+
+    charts.lines3.data.datasets[2].label = 'Inflación / Paralelo (%)';
+    charts.lines3.data.datasets[2].borderColor = '#F59E0B';
+    charts.lines3.data.datasets[2].borderWidth = 2;
+    charts.lines3.data.datasets[2].borderDash = [5, 4];
+    charts.lines3.data.datasets[2].order = 3;
+    charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[2].data = infSeries;
+
+    charts.lines3.data.datasets.forEach(function (ds) {
+      ds.pointHoverRadius = 4.5;
+      ds.pointHitRadius = 16;
+      ds.spanGaps = false;
+    });
     if (!charts.lines3.options) charts.lines3.options = {};
     charts.lines3.options.animation = { duration: 150 };
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
-    charts.lines3.options.elements = {
-      point: { radius: ptRadius, hoverRadius: 4.5, hitRadius: 16, borderWidth: 0 }
-    };
     if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
     if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
-    charts.lines3.options.scales.x.grid = { display: false };
     if (!charts.lines3.options.scales.x.ticks) charts.lines3.options.scales.x.ticks = {};
     // Fuerza que el primer punto y el último ("Hoy") aparezcan SIEMPRE en el eje X en todos los rangos
     charts.lines3.options.scales.x.ticks.autoSkip = false;
