@@ -537,11 +537,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.25')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.25</button>
+            <button onclick="showToast('Novedades v2.9.26')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.26</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.25')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.26')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2265,11 +2265,11 @@
                 costMap[tk].usd = Math.max(0, costMap[tk].usd * (1 - ratio));
               }
             } else if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') {
-              const rFact = Number(t.ratio || qty || px || 0);
+              const rFact = Number(t.ratio || px || qty || 0);
               if (rFact > 1 && costMap[tk].qty > 0) costMap[tk].qty = costMap[tk].qty / rFact;
               else if (qty > 0 && costMap[tk].qty > 0 && qty < costMap[tk].qty) costMap[tk].qty = qty;
             } else if (tp === 'SPLIT') {
-              const sFact = Number(t.ratio || qty || px || 0);
+              const sFact = Number(t.ratio || px || qty || 0);
               if (sFact > 0 && costMap[tk].qty > 0) costMap[tk].qty *= sFact;
             } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
               if (qty > 0) costMap[tk].qty += qty;
@@ -2989,7 +2989,7 @@
           const isSplit = (tEs === 'SPLIT' || tEs === 'SPLIT_INVERSO');
           const rawQty = Number(t.shares || t.qty || t.Titulos || 0);
           const rawPx = Number(t.price || t.priceBs || t.Precio || 0);
-          const splitFactor = isSplit ? Number(t.ratio || rawQty || rawPx || 1) : 0;
+          const splitFactor = isSplit ? Number(t.ratio || rawPx || rawQty || 1) : 0;
           const qty = isSplit ? Number(splitFactor.toFixed(6)) : rawQty;
           const px = isSplit ? 0 : rawPx;
           const feeBs = isSplit ? 0 : Number(t.fee || t.feeBs || 0);
@@ -3411,7 +3411,7 @@
       const notes = String(pick('notas', 'nota', 'notes', 'observaciones') || '').trim();
 
       const isSplitRow = (type === 'SPLIT' || type === 'REVERSE_SPLIT');
-      const splitRatio = isSplitRow ? (qty > 0 ? qty : (px > 0 ? px : 1)) : 0;
+      const splitRatio = isSplitRow ? ((px > 0 && px !== qty) ? px : (qty > 0 ? qty : (px > 0 ? px : 1))) : 0;
       return {
         id: 'tr_xlsx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         date: effDate,
@@ -5311,9 +5311,9 @@
         var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
         if (!dt || !tk) return;
         var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
-        var f = Math.max(1, Number(t.price || t.ratio || 1));
+        var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
         if (dt > dStr) {
-          if (tp === 'REVERSE_SPLIT') futureSplit[tk] = (futureSplit[tk] || 1) / f;
+          if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') futureSplit[tk] = (futureSplit[tk] || 1) / f;
           else if (tp === 'SPLIT') futureSplit[tk] = (futureSplit[tk] || 1) * f;
           return;
         }
@@ -5329,7 +5329,7 @@
           lotsByTk[tk].push({ sh: sh, buyPrice: 0, ms: Date.parse(dt + 'T00:00:00'), isDiv: true });
         } else if (tp === 'SPLIT') {
           lotsByTk[tk].forEach(function (l) { l.sh *= f; l.buyPrice /= f; });
-        } else if (tp === 'REVERSE_SPLIT') {
+        } else if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') {
           lotsByTk[tk].forEach(function (l) { l.sh /= f; l.buyPrice *= f; });
         } else if (tp === 'SELL' || tp === 'VENTA') {
           var totSh = lotsByTk[tk].reduce(function (s, l) { return s + l.sh; }, 0);
@@ -7524,14 +7524,14 @@ window.runMonteCarlo = window.runStatSimulation;
       } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES' || type === 'BONUS') {
         map[tk].qty += qty;
       } else if (type === 'REVERSE_SPLIT' || type === 'CONTRASPLIT' || type === 'SPLIT_INVERSO') {
-        var ratio = Number(t.ratio || qty || px || 0);
+        var ratio = Number(t.ratio || px || qty || 0);
         if (ratio > 1 && map[tk].qty > 0) {
           map[tk].qty = map[tk].qty / ratio;
         } else if (qty > 0 && map[tk].qty > 0 && qty < map[tk].qty) {
           map[tk].qty = qty;
         }
       } else if (type === 'SPLIT') {
-        var sRatio = Number(t.ratio || qty || px || 2);
+        var sRatio = Number(t.ratio || px || qty || 2);
         if (sRatio > 0 && map[tk].qty > 0) map[tk].qty *= sRatio;
       }
       map[tk].avgBs = map[tk].qty > 0 ? map[tk].costBs / map[tk].qty : 0;
@@ -7601,11 +7601,14 @@ window.runMonteCarlo = window.runStatSimulation;
       else if (rawType === 'STOCK_DIV' || rawType === 'DIV_ACCIONES') { typeLabel = 'DIV. ACC'; badgeCls = 'rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-400'; }
       else if (rawType === 'REVERSE_SPLIT' || rawType === 'SPLIT') { typeLabel = rawType === 'SPLIT' ? 'SPLIT' : 'REV. SPLIT'; badgeCls = 'badge-pro'; }
       var tk = escapeHtml(String(t.ticker || t.Ticker || '').toUpperCase());
+      var isSplitHist = (rawType === 'REVERSE_SPLIT' || rawType === 'SPLIT' || rawType === 'CONTRASPLIT' || rawType === 'SPLIT_INVERSO');
       var qty = Number(t.shares || t.qty || t.Titulos || 0);
       var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
-      var totBs = Number(t.totalBs || t.Total_Bs || (qty * px) || 0);
-      var totUsd = Number(t.totalUsd || 0);
-      if (!totUsd && totBs > 0 && fxRate > 0) totUsd = totBs / fxRate;
+      var splitF = isSplitHist ? Number(t.ratio || px || qty || 1) : 0;
+      if (isSplitHist) { qty = splitF; px = 0; }
+      var totBs = isSplitHist ? 0 : Number(t.totalBs || t.Total_Bs || (qty * px) || 0);
+      var totUsd = isSplitHist ? 0 : Number(t.totalUsd || 0);
+      if (!isSplitHist && !totUsd && totBs > 0 && fxRate > 0) totUsd = totBs / fxRate;
       return '<tr>' +
         '<td class="px-2 py-1.5 whitespace-nowrap">' + dt + '</td>' +
         '<td class="px-2 py-1.5"><span class="' + badgeCls + '">' + typeLabel + '</span></td>' +
