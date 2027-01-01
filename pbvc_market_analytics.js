@@ -456,6 +456,42 @@
     return getRealParallelRateAt(String(dateStr || '').slice(0, 10), fallbackRate || 0, null);
   };
 
+  var PBVC_PORT_PRICE_HIST = { byTk: {}, loadedKey: '', loadingKey: '' };
+
+  function loadPortfolioPriceHistoryOnce(tickers, fromDate) {
+    if (!Array.isArray(tickers) || !tickers.length || !fromDate) return;
+    var url = SB_URL || window.DEFAULT_SUPABASE_URL || '';
+    var key = SB_KEY || window.DEFAULT_SUPABASE_ANON_KEY || '';
+    if (!url || !key) return;
+    var uniq = Array.from(new Set(tickers.map(function (t) { return String(t || '').toUpperCase().trim(); }).filter(Boolean))).sort();
+    if (!uniq.length) return;
+    var reqKey = uniq.join(',') + '|' + fromDate;
+    if (PBVC_PORT_PRICE_HIST.loadedKey === reqKey || PBVC_PORT_PRICE_HIST.loadingKey === reqKey) return;
+    PBVC_PORT_PRICE_HIST.loadingKey = reqKey;
+
+    var inList = uniq.map(function (t) { return '"' + t.replace(/"/g, '') + '"'; }).join(',');
+    var endpoint = url + '/rest/v1/price_history?select=ticker,trade_date,close_bs&ticker=in.(' + encodeURIComponent(inList) + ')&trade_date=gte.' + encodeURIComponent(fromDate) + '&order=trade_date.asc&limit=5000';
+    fetch(endpoint, { headers: { 'apikey': key } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        PBVC_PORT_PRICE_HIST.loadingKey = '';
+        PBVC_PORT_PRICE_HIST.loadedKey = reqKey;
+        if (!Array.isArray(rows) || !rows.length) return;
+        rows.forEach(function (r) {
+          var tk = String(r.ticker || '').toUpperCase().trim();
+          var dt = String(r.trade_date || '').slice(0, 10);
+          var px = Number(r.close_bs || 0);
+          if (!tk || !dt || !(px > 0)) return;
+          if (!PBVC_PORT_PRICE_HIST.byTk[tk]) PBVC_PORT_PRICE_HIST.byTk[tk] = {};
+          PBVC_PORT_PRICE_HIST.byTk[tk][dt] = px;
+        });
+        if (typeof window.setLines3Range === 'function') {
+          try { window.setLines3Range(PBVC_LAST_RANGE); } catch (_) {}
+        }
+      })
+      .catch(function () { PBVC_PORT_PRICE_HIST.loadingKey = ''; });
+  }
+
   window.setLines3Range = function (range, btnEl) {
     if (btnEl) {
       PBVC_USER_PICKED_RANGE = true;
@@ -537,6 +573,7 @@
     if (liveIbc >= 1000) ibcByDate[todayStr] = liveIbc;
 
     var ibcKeys = Object.keys(ibcByDate).sort();
+    var earliestIbcDate = ibcKeys[0] || '2026-06-09';
     function getIbcAt(d) {
       if (ibcByDate[d]) return ibcByDate[d];
       var best = 0;
@@ -550,16 +587,29 @@
     // 2. Fechas reales combinadas según el rango seleccionado
     // Usa fecha de pacto (tradeDate) como fecha real de inicio de la cartera
     var firstTradeDate = String(trades[0].tradeDate || trades[0].date || trades[0].Fecha || '').slice(0, 10);
+    var walletTickers = [];
     var tradeRateByDate = {};
     var lastTrRate = 0;
     var allKnownDates = {};
     trades.forEach(function (t) {
       var d = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
+      var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+      if (tk) walletTickers.push(tk);
       if (!d) return;
       allKnownDates[d] = true;
       var rp = Number(t.rateParallel || t.rate || 0);
       if (rp > 0) lastTrRate = rp;
       if (lastTrRate > 0) tradeRateByDate[d] = lastTrRate;
+    });
+    // Carga cierres diarios reales de Supabase price_history para las emisoras de la cartera
+    loadPortfolioPriceHistoryOnce(walletTickers, firstTradeDate || earliestIbcDate);
+
+    // También incorpora fechas de cierres reales de price_history de la cartera
+    walletTickers.forEach(function (tk) {
+      var m = PBVC_PORT_PRICE_HIST.byTk[tk];
+      if (m) {
+        Object.keys(m).forEach(function (d) { if (d <= todayStr) allKnownDates[d] = true; });
+      }
     });
     ibcKeys.forEach(function (d) { if (d <= todayStr) allKnownDates[d] = true; });
     if (PBVC_PAR_HIST_MAP) {
@@ -585,10 +635,13 @@
       }
       minDateStr = ytdBase || (String(curYear) + '-01-01');
     } else if (activeRange === 'Todo') {
-      minDateStr = sortedKnown[0];
+      // Alinea el inicio al primer punto con IBC real (o 1er trade si fue anterior) para que IBC y Paralelo compartan base 0%
+      minDateStr = (firstTradeDate && firstTradeDate < earliestIbcDate) ? firstTradeDate : earliestIbcDate;
     } else {
       var cutDays = { '1M': 31, '3M': 92, '6M': 185, '1A': 366 }[activeRange] || 366;
-      minDateStr = new Date(todayMs - cutDays * 86400000).toISOString().slice(0, 10);
+      var rawMin = new Date(todayMs - cutDays * 86400000).toISOString().slice(0, 10);
+      // En 1A no arrancar antes del primer dato real de IBC para evitar desfases de base 0% entre IBC y Paralelo
+      minDateStr = (rawMin < earliestIbcDate) ? earliestIbcDate : rawMin;
     }
 
     var allDates = sortedKnown.filter(function (d) {
@@ -604,98 +657,151 @@
       else allDates = sortedKnown.slice(-2);
     }
 
-    // Precios actuales en Bs. de cada posición
+    // 3. Precios diarios REALES por emisora (Supabase price_history + history_20 + precio vivo)
     var curPrices = {};
-    w.positions.forEach(function (p) { curPrices[p.ticker] = Number(p.liveBs || p.avgBs || 0); });
+    w.positions.forEach(function (p) { curPrices[String(p.ticker || '').toUpperCase().trim()] = Number(p.liveBs || p.avgBs || 0); });
+    var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
+    var priceMapsByTk = {};
+    var priceKeysByTk = {};
 
-    // Reconstruye valor diario de las inversiones realizadas (Bs.) vs capital invertido acumulado (Bs.)
-    function computePortfolioAtDate(dStr) {
-      if (dStr === todayStr) {
-        return { currentBs: Number(w.bs || 0), investedBs: Number(w.costBs || 0) };
-      }
-      var dMs = Date.parse(dStr + 'T00:00:00');
-      var lotsByTk = {};
-      var invBsByTk = {};
-      var futureSplit = {};
-
-      trades.forEach(function (t) {
-        var dt = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
-        var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
-        if (!dt || !tk) return;
-        var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
-        var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
-        if (dt > dStr) {
-          if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') futureSplit[tk] = (futureSplit[tk] || 1) / f;
-          else if (tp === 'SPLIT') futureSplit[tk] = (futureSplit[tk] || 1) * f;
-          return;
-        }
-        if (!lotsByTk[tk]) { lotsByTk[tk] = []; invBsByTk[tk] = 0; }
-        var sh = Number(t.shares || t.qty || t.Titulos || 0);
-        var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
-        var bs = Number(t.totalBs || t.Total_Bs || (sh * px) || 0);
-
-        if (tp === 'BUY' || tp === 'COMPRA') {
-          lotsByTk[tk].push({ sh: sh, buyPrice: px, ms: Date.parse(dt + 'T00:00:00') });
-          invBsByTk[tk] += bs;
-        } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
-          lotsByTk[tk].push({ sh: sh, buyPrice: 0, ms: Date.parse(dt + 'T00:00:00'), isDiv: true });
-        } else if (tp === 'SPLIT') {
-          lotsByTk[tk].forEach(function (l) { l.sh *= f; l.buyPrice /= f; });
-        } else if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') {
-          lotsByTk[tk].forEach(function (l) { l.sh /= f; l.buyPrice *= f; });
-        } else if (tp === 'SELL' || tp === 'VENTA') {
-          var totSh = lotsByTk[tk].reduce(function (s, l) { return s + l.sh; }, 0);
-          var ratio = totSh > 0 ? Math.min(1, sh / totSh) : 1;
-          lotsByTk[tk].forEach(function (l) { l.sh *= (1 - ratio); });
-          invBsByTk[tk] = Math.max(0, invBsByTk[tk] * (1 - ratio));
-        }
-      });
-
-      var curBs = 0, invBs = 0;
-      Object.keys(lotsByTk).forEach(function (tk) {
-        var lots = lotsByTk[tk];
-        var totSh = lots.reduce(function (s, l) { return s + l.sh; }, 0);
-        if (totSh <= 0.0001) return;
-        invBs += invBsByTk[tk] || 0;
-        var liveP = (curPrices[tk] || 0) * (futureSplit[tk] || 1);
-        lots.forEach(function (l) {
-          if (l.sh <= 0) return;
-          var endP = (l.isDiv || l.buyPrice <= 0) ? liveP : (liveP > 0 ? liveP : l.buyPrice);
-          var startP = (l.isDiv || l.buyPrice <= 0) ? 0 : l.buyPrice;
-          var span = Math.max(1, todayMs - l.ms);
-          var prog = Math.min(1, Math.max(0, (dMs - l.ms) / span));
-          curBs += l.sh * (startP + (endP - startP) * prog);
+    walletTickers.forEach(function (tk) {
+      if (priceMapsByTk[tk]) return;
+      var pm = Object.assign({}, PBVC_PORT_PRICE_HIST.byTk[tk] || {});
+      var lv = liveMap[tk];
+      if (lv && Array.isArray(lv.history_20)) {
+        lv.history_20.forEach(function (h) {
+          if (h && typeof h === 'object' && h.date && Number(h.close || h.price || 0) > 0) {
+            var hd = String(h.date).slice(0, 10);
+            if (!pm[hd]) pm[hd] = Number(h.close || h.price);
+          }
         });
-      });
-      return { currentBs: curBs, investedBs: invBs };
+      }
+      var curP = Number(curPrices[tk] || (lv && lv.price_bs) || 0);
+      if (curP > 0) pm[todayStr] = curP;
+      priceMapsByTk[tk] = pm;
+      priceKeysByTk[tk] = Object.keys(pm).sort();
+    });
+
+    function getRealStockPriceAt(tk, dStr, fallbackPx) {
+      var pm = priceMapsByTk[tk];
+      if (pm && pm[dStr] > 0) return pm[dStr];
+      var keys = priceKeysByTk[tk] || [];
+      var best = 0;
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i] <= dStr) best = pm[keys[i]];
+        else break;
+      }
+      if (best > 0) return best;
+      return fallbackPx > 0 ? fallbackPx : (curPrices[tk] || 0);
     }
 
+    // 4. Reconstrucción diaria con Retorno Ponderado por Tiempo (TWR) sobre precios reales de cierre
+    // Elimina caídas falsas por comisiones en Día 2, escalones falsos por nuevos aportes y movimientos ficticios en feriados
+    var tradesByDate = {};
+    trades.forEach(function (t) {
+      var dt = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
+      if (!dt) return;
+      if (!tradesByDate[dt]) tradesByDate[dt] = [];
+      tradesByDate[dt].push(t);
+    });
+
+    var holdingsSh = {};
+    var lastBuyPx = {};
+    function applyTradeToHoldings(t) {
+      var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+      if (!tk) return { cfBuy: 0, cfSell: 0 };
+      var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
+      var sh = Number(t.shares || t.qty || t.Titulos || 0);
+      var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
+      var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
+      if (!holdingsSh[tk]) holdingsSh[tk] = 0;
+      var cfBuy = 0, cfSell = 0;
+      if (tp === 'BUY' || tp === 'COMPRA') {
+        holdingsSh[tk] += sh;
+        if (px > 0) lastBuyPx[tk] = px;
+        cfBuy = sh * (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
+      } else if (tp === 'SELL' || tp === 'VENTA') {
+        var sold = Math.min(holdingsSh[tk], sh);
+        holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
+        cfSell = sold * (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
+      } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
+        holdingsSh[tk] += sh;
+      } else if (tp === 'SPLIT') {
+        holdingsSh[tk] *= f;
+        if (lastBuyPx[tk]) lastBuyPx[tk] /= f;
+      } else if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') {
+        holdingsSh[tk] /= f;
+        if (lastBuyPx[tk]) lastBuyPx[tk] *= f;
+      }
+      return { cfBuy: cfBuy, cfSell: cfSell };
+    }
+
+    function markPortfolioToMarket(dStr) {
+      var total = 0;
+      Object.keys(holdingsSh).forEach(function (tk) {
+        var sh = holdingsSh[tk] || 0;
+        if (sh <= 0.0001) return;
+        total += sh * getRealStockPriceAt(tk, dStr, lastBuyPx[tk] || 0);
+      });
+      return total;
+    }
+
+    // Precarga operaciones anteriores al inicio de la ventana (p. ej. cartera antigua vista en 1M o YTD)
+    var winStart = allDates[0];
+    trades.forEach(function (t) {
+      var dt = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
+      if (dt && dt < winStart) applyTradeToHoldings(t);
+    });
+
+    var twrFactor = 1.0;
+    var hasStartedPort = false;
+    var prevVal = 0;
+
     var snaps = allDates.map(function (d) {
-      var stD = computePortfolioAtDate(d);
+      var dayTrades = tradesByDate[d] || [];
+      var cfBuy = 0, cfSell = 0;
+      dayTrades.forEach(function (t) {
+        var res = applyTradeToHoldings(t);
+        cfBuy += res.cfBuy;
+        cfSell += res.cfSell;
+      });
+      var curVal = markPortfolioToMarket(d);
+      var portPct = null;
+
+      if (!hasStartedPort) {
+        if (curVal > 0) {
+          hasStartedPort = true;
+          twrFactor = 1.0;
+          portPct = 0;
+          prevVal = curVal;
+        }
+      } else {
+        var denom = prevVal + cfBuy;
+        if (denom > 0) {
+          var dayRet = (curVal - prevVal - cfBuy + cfSell) / denom;
+          if (!isFinite(dayRet)) dayRet = 0;
+          if (dayRet < -0.5) dayRet = -0.5;
+          if (dayRet > 1.0) dayRet = 1.0;
+          twrFactor *= (1 + dayRet);
+        }
+        portPct = Number(((twrFactor - 1) * 100).toFixed(2));
+        prevVal = curVal;
+      }
+
       return {
         date: d,
-        curBs: stD.currentBs,
-        invBs: stD.investedBs,
+        portPct: portPct,
         ibc: getIbcAt(d),
         par: getRealParallelRateAt(d, fxToday, tradeRateByDate)
       };
     });
 
-    // Bases independientes: en D1 las 3 líneas arrancan juntas en 0% el día 1 de la cartera;
-    // en 1M/3M/6M/YTD/1A/Todo el IBC y Paralelo muestran toda la ventana calendario y
-    // "Mi Inversión" arranca limpia desde firstTradeDate (null antes de que la cartera existiera).
-    var basePortIdx = snaps.findIndex(function (s) { return s.invBs > 0 && s.curBs > 0; });
+    var basePortIdx = snaps.findIndex(function (s) { return s.portPct !== null; });
     var baseIbcIdx = snaps.findIndex(function (s) { return s.ibc > 0; });
     var baseParIdx = snaps.findIndex(function (s) { return s.par > 0; });
 
-    var basePortSnap = basePortIdx >= 0 ? snaps[basePortIdx] : null;
     var baseIbcSnap = baseIbcIdx >= 0 ? snaps[baseIbcIdx] : null;
     var baseParSnap = baseParIdx >= 0 ? snaps[baseParIdx] : null;
-
-    var isPortfolioFromDay1 = basePortSnap && (!firstTradeDate || basePortSnap.date <= firstTradeDate);
-    var basePortRatio = (basePortSnap && basePortSnap.invBs > 0 && basePortSnap.curBs > 0)
-      ? (isPortfolioFromDay1 ? 1 : (basePortSnap.curBs / basePortSnap.invBs))
-      : 1;
 
     var spansMultiYear = allDates.length > 40 && allDates[0].slice(0, 4) !== todayStr.slice(0, 4);
     var labels = snaps.map(function (s) {
@@ -703,12 +809,7 @@
       return spansMultiYear ? s.date.slice(2) : s.date.slice(5);
     });
 
-    var portSeries = snaps.map(function (s, idx) {
-      if (basePortIdx < 0 || idx < basePortIdx || s.invBs <= 0 || s.curBs <= 0) return null;
-      if (idx === basePortIdx) return 0;
-      var ratio = s.curBs / s.invBs;
-      return Number((((ratio / basePortRatio) - 1) * 100).toFixed(2));
-    });
+    var portSeries = snaps.map(function (s) { return s.portPct; });
     var ibcSeries = snaps.map(function (s, idx) {
       if (!baseIbcSnap || idx < baseIbcIdx || !s.ibc) return null;
       if (idx === baseIbcIdx) return 0;
@@ -757,32 +858,43 @@
         'Todo': 'todo el historial'
       };
       var rangeLbl = rangeLblMap[activeRange] || activeRange;
-      var startNote = (activeRange !== 'D1' && basePortIdx > 0 && firstTradeDate)
-        ? ' <span class="muted">(tu cartera inició el ' + firstTradeDate + '; usa <strong>D1</strong> para ver solo tu tramo en base 0% común)</span>'
-        : '';
-
       var verdictHtml = '';
-      if (pVal !== null && fVal !== null && iVal !== null) {
+
+      if (activeRange !== 'D1' && basePortIdx > 0 && pVal !== null) {
+        // Comparación justa cuando la cartera empezó DESPUÉS del inicio de la ventana seleccionada
+        var pStartSnap = snaps[basePortIdx];
+        var lastSnap = snaps[snaps.length - 1];
+        var ibcActive = (pStartSnap && pStartSnap.ibc > 0 && lastSnap && lastSnap.ibc > 0)
+          ? ((lastSnap.ibc - pStartSnap.ibc) / pStartSnap.ibc) * 100 : null;
+        var parActive = (pStartSnap && pStartSnap.par > 0 && lastSnap && lastSnap.par > 0)
+          ? ((lastSnap.par - pStartSnap.par) / pStartSnap.par) * 100 : null;
+        verdictHtml =
+          '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> ' +
+          'En toda esta ventana el IBC acumula <strong>' + fmtP(iVal) + '</strong> y el paralelo <strong>' + fmtP(fVal) + '</strong>. ' +
+          'Desde tu 1er día (<strong>' + firstTradeDate + '</strong>), tu cartera rinde <strong>' + fmtP(pVal) + '</strong> ' +
+          'frente a <strong>' + fmtP(ibcActive) + '</strong> del IBC y <strong>' + fmtP(parActive) + '</strong> del paralelo en ese mismo tramo ' +
+          '<span class="muted">(pulsa <strong>D1</strong> para ver ese tramo en base 0% común)</span>.';
+      } else if (pVal !== null && fVal !== null && iVal !== null) {
         var diffInf = pVal - fVal;
         var diffIbc = pVal - iVal;
         if (diffInf >= 0 && diffIbc >= 0) {
-          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera tanto a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) como al IBC (<strong>' + fmtP(iVal) + '</strong>): estás protegiendo tu poder adquisitivo y batiendo al mercado.' + startNote;
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera tanto a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) como al IBC (<strong>' + fmtP(iVal) + '</strong>): estás protegiendo tu poder adquisitivo y batiendo al mercado.';
         } else if (diffInf >= 0) {
-          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) le gana a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts), aunque avanza por debajo del IBC (<strong>' + fmtP(iVal) + '</strong>).' + startNote;
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) le gana a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts), aunque avanza por debajo del IBC (<strong>' + fmtP(iVal) + '</strong>).';
         } else if (diffIbc >= 0) {
-          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera al IBC (<strong>' + fmtP(iVal) + '</strong>), pero aún queda ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>).' + startNote;
+          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera al IBC (<strong>' + fmtP(iVal) + '</strong>), pero aún queda ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>).';
         } else {
           var closeNote = Math.abs(diffInf) <= 8 ? ' — estás muy cerca de empatar la devaluación.' : '.';
-          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> En este tramo tu cartera (<strong>' + fmtP(pVal) + '</strong>) va ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) y detrás del IBC (<strong>' + fmtP(iVal) + '</strong>)' + closeNote + startNote;
+          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> En este tramo tu cartera (<strong>' + fmtP(pVal) + '</strong>) va ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) y detrás del IBC (<strong>' + fmtP(iVal) + '</strong>)' + closeNote;
         }
       } else {
-        verdictHtml = '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> Compara el crecimiento acumulado de tu cartera frente a la Bolsa de Valores de Caracas y el dólar paralelo desde un punto base común de 0%.' + startNote;
+        verdictHtml = '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> Compara el rendimiento real ponderado por tiempo (TWR) de tus acciones frente al IBC y el dólar paralelo.';
       }
 
       interpEl.innerHTML =
         '<div>' + verdictHtml + '</div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1 border-t text-[10.5px]" style="border-color: var(--border);">' +
-          '<div><span class="font-extrabold text-emerald-400">● Mi Inversión:</span> Tu ganancia % acumulada en Bs. desde tu fecha de pacto. Si baja en escalón un día, suele ser por un nuevo aporte.</div>' +
+          '<div><span class="font-extrabold text-emerald-400">● Mi Inversión:</span> Rendimiento real diario (TWR) en Bs. según los cierres históricos de tus acciones, sin distorsión por nuevos aportes.</div>' +
           '<div><span class="font-extrabold text-sky-400">● IBC Caracas:</span> Rendimiento promedio del mercado BVC. Si tu línea verde va arriba, bates al índice.</div>' +
           '<div><span class="font-extrabold text-amber-400">● Inflación / Paralelo:</span> Referencia de devaluación. Superar esta línea significa ganar poder de compra real.</div>' +
         '</div>';
