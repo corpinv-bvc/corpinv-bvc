@@ -539,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.29')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.29</button>
+            <button onclick="showToast('Novedades v2.9.30')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.30</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.29')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.30')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2392,12 +2392,12 @@
           const secTotals = {};
           let totU = 0;
           const secFallback = {
-            'BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVC':'Banca y Finanzas','BVL':'Banca y Finanzas','MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas','ABC.A':'Banca y Finanzas',
-            'BVCC':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores','IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores','ICP.B':'Mercado de Valores','PIV.A':'Mercado de Valores','PIV.B':'Mercado de Valores','MTC.B':'Mercado de Valores','PCP.B':'Mercado de Valores','GMC.B':'Mercado de Valores',
-            'RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas','PTN':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','ALZ.B':'Alimentos y Bebidas','RFM':'Alimentos y Bebidas','ARC.A':'Alimentos y Bebidas','ARC.B':'Alimentos y Bebidas',
-            'MPA':'Industria y Manufactura','DOM':'Industria y Manufactura','ENV':'Industria y Manufactura','FNC':'Industria y Manufactura','GZL':'Industria y Manufactura','SVS':'Industria y Manufactura','CRM.A':'Industria y Manufactura','CGQ':'Industria y Manufactura','CCR':'Industria y Manufactura','TPG':'Industria y Manufactura','CCP.B':'Industria y Manufactura','CIE':'Industria y Manufactura','PER':'Industria y Manufactura','VNA.B':'Industria y Manufactura','VMV.B':'Industria y Manufactura',
-            'IVC.A':'Inmobiliario','IVC.B':'Inmobiliario','FNV':'Inmobiliario',
-            'TDV.D':'Telecomunicaciones y Servicios'
+            'ABC.A':'Banca y Finanzas','BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVC':'Banca y Finanzas','BVL':'Banca y Finanzas','MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas',
+            'BVCC':'Mercado de Valores','CCP.B':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores','GMC.B':'Mercado de Valores','ICP.B':'Mercado de Valores','IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores','MTC.B':'Mercado de Valores','PCP.B':'Mercado de Valores','PER':'Mercado de Valores','PIV.A':'Mercado de Valores','PIV.B':'Mercado de Valores','RFM':'Mercado de Valores','VNA.B':'Mercado de Valores',
+            'ALZ.B':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas','PTN':'Alimentos y Bebidas','RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas',
+            'CCR':'Industria y Manufactura','CGQ':'Industria y Manufactura','CRM.A':'Industria y Manufactura','DOM':'Industria y Manufactura','ENV':'Industria y Manufactura','FNC':'Industria y Manufactura','FNV':'Industria y Manufactura','GZL':'Industria y Manufactura','GZL.A':'Industria y Manufactura','GZL.B':'Industria y Manufactura','MPA':'Industria y Manufactura','SVS':'Industria y Manufactura','TPG':'Industria y Manufactura',
+            'ARC.A':'Inmobiliario','ARC.B':'Inmobiliario','IVC.A':'Inmobiliario','IVC.B':'Inmobiliario',
+            'CIE':'Telecomunicaciones y Servicios','TDV.D':'Telecomunicaciones y Servicios','VMV.B':'Telecomunicaciones y Servicios'
           };
           posList.forEach(p => {
             const tk = String(p.ticker || '').toUpperCase();
@@ -4947,30 +4947,83 @@
   var CAL_STORE_KEY = 'pbvc_beta_cal_events_v2';
   var BE_ALERTS_KEY = 'pbvc_beta_be_alerts_v2';
 
-  var PBVC_SECTOR_FALLBACK = {
-    'BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVC':'Banca y Finanzas','BVL':'Banca y Finanzas',
-    'MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas','ABC.A':'Banca y Finanzas',
-    'BVCC':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores',
-    'IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores','ICP.B':'Mercado de Valores',
-    'PIV.A':'Mercado de Valores','PIV.B':'Mercado de Valores','MTC.B':'Mercado de Valores',
-    'PCP.B':'Mercado de Valores','GMC.B':'Mercado de Valores',
-    'RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas',
-    'PTN':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','ALZ.B':'Alimentos y Bebidas',
-    'RFM':'Alimentos y Bebidas','ARC.A':'Alimentos y Bebidas','ARC.B':'Alimentos y Bebidas',
-    'MPA':'Industria y Manufactura','DOM':'Industria y Manufactura','ENV':'Industria y Manufactura',
-    'FNC':'Industria y Manufactura','GZL':'Industria y Manufactura','SVS':'Industria y Manufactura',
-    'CRM.A':'Industria y Manufactura','CGQ':'Industria y Manufactura','CCR':'Industria y Manufactura',
-    'TPG':'Industria y Manufactura','CCP.B':'Industria y Manufactura','CIE':'Industria y Manufactura',
-    'PER':'Industria y Manufactura','VNA.B':'Industria y Manufactura','VMV.B':'Industria y Manufactura',
-    'IVC.A':'Inmobiliario','IVC.B':'Inmobiliario','FNV':'Inmobiliario',
-    'TDV.D':'Telecomunicaciones y Servicios'
+  // Catálogo oficial completo de Renta Variable BVC / Mercosur360 (47 emisoras activas en pizarra BVC)
+  var PBVC_OFFICIAL_RV_NAMES = {
+    'ABC.A': 'Bancaribe Clase A',
+    'ALZ.B': 'Alalza Inversiones Clase B',
+    'ARC.A': 'Arca Inmuebles y Valores Clase A',
+    'ARC.B': 'Arca Inmuebles y Valores Clase B',
+    'BNC': 'Banco Nacional de Crédito',
+    'BPV': 'Banco Provincial',
+    'BVCC': 'Bolsa de Valores de Caracas',
+    'BVL': 'Banco de Venezuela',
+    'CCP.B': 'Clabe Capital Clase B',
+    'CCR': 'Cerámica Carabobo',
+    'CGQ': 'Corp. Grupo Químico',
+    'CIE': 'Corp. Industrial de Energía',
+    'CRM.A': 'Corimon',
+    'DOM': 'Domínguez & Cía.',
+    'EFE': 'Productos EFE',
+    'ENV': 'Envases Venezolanos',
+    'FFV.A': 'Fivenca Fondo Capital Privado A',
+    'FFV.B': 'Fivenca Fondo Capital Privado B',
+    'FNC': 'Fábrica Nacional de Cementos',
+    'FNV': 'Fábrica Nacional de Vidrio',
+    'GMC.B': 'Grupo Mantra Corp. Clase B',
+    'GZL': 'Grupo Zuliano',
+    'GZL.A': 'Grupo Zuliano Pref. Clase A',
+    'GZL.B': 'Grupo Zuliano Pref. Clase B',
+    'ICP.B': 'Inversiones Crecepymes Clase B',
+    'IMP.A': 'Impulsa Venture Capital Clase A',
+    'IMP.B': 'Impulsa Venture Capital Clase B',
+    'IVC.A': 'Invaca Investment Company Clase A',
+    'IVC.B': 'Invaca Investment Company Clase B',
+    'MPA': 'Manufacturas de Papel (MANPA)',
+    'MTC.B': 'Montesco Capital Global Clase B',
+    'MVZ.A': 'Mercantil Serv. Financieros Clase A',
+    'MVZ.B': 'Mercantil Serv. Financieros Clase B',
+    'PCP.B': 'Fondo Petrolia Clase B',
+    'PER': 'PC-IBC Fondo Mutual (Per Capital)',
+    'PGR': 'Proagro',
+    'PIV.A': 'PIVCA Promotora Inv. y Valores A',
+    'PIV.B': 'PIVCA Promotora Inv. y Valores B',
+    'PTN': 'Protinal',
+    'RFM': 'Rendivalores Fondo Mutual',
+    'RST': 'C.A. Ron Santa Teresa',
+    'RST.B': 'C.A. Ron Santa Teresa Clase B',
+    'SVS': 'Sivensa',
+    'TDV.D': 'CANTV Clase D',
+    'TPG': 'Telares de Palo Grande',
+    'VMV.B': 'Venezuela Mobility Ventures Clase B',
+    'VNA.B': 'Venealternative Clase B'
   };
 
+  var PBVC_SECTOR_FALLBACK = {
+    'ABC.A':'Banca y Finanzas','BNC':'Banca y Finanzas','BPV':'Banca y Finanzas','BVL':'Banca y Finanzas',
+    'MVZ.A':'Banca y Finanzas','MVZ.B':'Banca y Finanzas',
+    'BVCC':'Mercado de Valores','CCP.B':'Mercado de Valores','FFV.A':'Mercado de Valores','FFV.B':'Mercado de Valores',
+    'GMC.B':'Mercado de Valores','ICP.B':'Mercado de Valores','IMP.A':'Mercado de Valores','IMP.B':'Mercado de Valores',
+    'MTC.B':'Mercado de Valores','PCP.B':'Mercado de Valores','PER':'Mercado de Valores','PIV.A':'Mercado de Valores',
+    'PIV.B':'Mercado de Valores','RFM':'Mercado de Valores','VNA.B':'Mercado de Valores',
+    'ALZ.B':'Alimentos y Bebidas','EFE':'Alimentos y Bebidas','PGR':'Alimentos y Bebidas',
+    'PTN':'Alimentos y Bebidas','RST':'Alimentos y Bebidas','RST.B':'Alimentos y Bebidas',
+    'CCR':'Industria y Manufactura','CGQ':'Industria y Manufactura','CRM.A':'Industria y Manufactura',
+    'DOM':'Industria y Manufactura','ENV':'Industria y Manufactura','FNC':'Industria y Manufactura',
+    'FNV':'Industria y Manufactura','GZL':'Industria y Manufactura','GZL.A':'Industria y Manufactura',
+    'GZL.B':'Industria y Manufactura','MPA':'Industria y Manufactura','SVS':'Industria y Manufactura',
+    'TPG':'Industria y Manufactura',
+    'ARC.A':'Inmobiliario','ARC.B':'Inmobiliario','IVC.A':'Inmobiliario','IVC.B':'Inmobiliario',
+    'CIE':'Telecomunicaciones y Servicios','TDV.D':'Telecomunicaciones y Servicios','VMV.B':'Telecomunicaciones y Servicios'
+  };
+
+  // Emisoras retiradas/unificadas (no se muestran en pizarra activa, pero se respetan en historiales guardados)
+  var PBVC_INACTIVE_RV = { 'ABC.B': true, 'FVI.A': true, 'FVI.B': true, 'BVC': true };
+
   function pbvcResolveSector(tk, hint) {
+    if (PBVC_SECTOR_FALLBACK[tk]) return PBVC_SECTOR_FALLBACK[tk];
     if (typeof TICKER_SECTORS !== 'undefined' && TICKER_SECTORS && TICKER_SECTORS[tk]) {
       return TICKER_SECTORS[tk];
     }
-    if (PBVC_SECTOR_FALLBACK[tk]) return PBVC_SECTOR_FALLBACK[tk];
     var h = String(hint || '').trim();
     if (h && h.toUpperCase() !== 'BVC' && h.toUpperCase() !== 'OTROS') return h;
     return 'Otros / Servicios';
@@ -4978,11 +5031,33 @@
 
   function loadCatalog45() {
     var map = {};
+    // Sincronizar nombres, sectores y logos hermanos con el catálogo base si existen
+    try {
+      if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && typeof KNOWN_NAMES === 'object') {
+        Object.keys(PBVC_OFFICIAL_RV_NAMES).forEach(function (tk) {
+          if (!KNOWN_NAMES[tk]) KNOWN_NAMES[tk] = PBVC_OFFICIAL_RV_NAMES[tk];
+        });
+      }
+      if (typeof TICKER_SECTORS !== 'undefined' && TICKER_SECTORS && typeof TICKER_SECTORS === 'object') {
+        Object.keys(PBVC_SECTOR_FALLBACK).forEach(function (tk) {
+          TICKER_SECTORS[tk] = PBVC_SECTOR_FALLBACK[tk];
+        });
+      }
+      if (typeof COMPANY_LOGOS !== 'undefined' && COMPANY_LOGOS && typeof COMPANY_LOGOS === 'object') {
+        var logoSiblings = { 'GZL.A': 'GZL', 'GZL.B': 'GZL', 'ARC.A': 'ARC.B', 'PIV.A': 'PIV.B', 'FFV.A': 'FFV.B', 'IMP.A': 'IMP.B' };
+        Object.keys(logoSiblings).forEach(function (tk) {
+          var sib = logoSiblings[tk];
+          if (!COMPANY_LOGOS[tk] && COMPANY_LOGOS[sib]) COMPANY_LOGOS[tk] = COMPANY_LOGOS[sib];
+        });
+      }
+    } catch (_) {}
+
     var addItem = function (tkRaw, nameRaw, sectorHint, logoRaw) {
       var tk = String(tkRaw || '').toUpperCase().trim();
-      if (!tk) return;
+      if (!tk || PBVC_INACTIVE_RV[tk]) return;
+      if (Array.isArray(window.PBVC_RETIRED_TICKERS) && window.PBVC_RETIRED_TICKERS.indexOf(tk) !== -1) return;
       var prev = map[tk] || {};
-      var bestName = (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && KNOWN_NAMES[tk]) || nameRaw || prev.name || tk;
+      var bestName = PBVC_OFFICIAL_RV_NAMES[tk] || (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES && KNOWN_NAMES[tk]) || (nameRaw && nameRaw !== tk ? nameRaw : '') || prev.name || tk;
       var bestSec = pbvcResolveSector(tk, sectorHint || prev.sector);
       var bestLogo = logoRaw || prev.logo || '';
       map[tk] = { tk: tk, name: bestName, sector: bestSec, logo: bestLogo };
@@ -5009,9 +5084,9 @@
         addItem(k, r.name || '', r.sector || '', '');
       });
     }
-    // Garantiza al menos las emisoras base si algún script externo aún no cargó
-    Object.keys(PBVC_SECTOR_FALLBACK).forEach(function (tk) {
-      if (!map[tk]) addItem(tk, tk, PBVC_SECTOR_FALLBACK[tk], '');
+    // Garantiza siempre las 47 emisoras oficiales de Renta Variable BVC / Mercosur360
+    Object.keys(PBVC_OFFICIAL_RV_NAMES).forEach(function (tk) {
+      addItem(tk, PBVC_OFFICIAL_RV_NAMES[tk], PBVC_SECTOR_FALLBACK[tk] || '', '');
     });
     ALL_ISSUERS = window.PBVC_ALL_ISSUERS = Object.values(map).sort(function (a, b) { return a.tk.localeCompare(b.tk); });
   }
@@ -5030,7 +5105,7 @@
   window.pbvcIssuerBadgeHtml = issuerBadgeHtml;
 
   function populateAllIssuerSelectors() {
-    var ids = ['ficha-select', 'buy-calc-ticker', 'ord-ticker', 'duel-add-select'];
+    var ids = ['ficha-select', 'buy-calc-ticker', 'ord-ticker', 'duel-add-select', 'pbvc-split-ticker', 'bt-ticker'];
     ids.forEach(function (id) {
       var sel = document.getElementById(id);
       if (!sel) return;
@@ -5039,7 +5114,8 @@
         return '<option value="' + it.tk + '">' + it.tk + ' — ' + it.name + '</option>';
       }).join('');
       if (prev && Array.from(sel.options).some(function (o) { return o.value === prev; })) sel.value = prev;
-      else if (id === 'buy-calc-ticker' || id === 'ord-ticker') sel.value = 'BVCC';
+      else if (id === 'buy-calc-ticker' || id === 'ord-ticker' || id === 'bt-ticker') sel.value = 'BVCC';
+      else if (id === 'pbvc-split-ticker') sel.value = 'BPV';
     });
   }
 
