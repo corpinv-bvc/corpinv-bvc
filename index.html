@@ -280,11 +280,16 @@
       }
     }
 
+  
+    /* === VISTA ESENCIAL / VISTA TERMINAL (Divulgación Progresiva v2.9.37) === */
+    body.pbvc-essential-mode .pbvc-terminal-only { display: none !important; }
+    body.pbvc-essential-mode .pbvc-essential-expand { grid-column: 1 / -1 !important; }
+    .pbvc-essential-only { display: none; }
+    body.pbvc-essential-mode .pbvc-essential-only { display: flex; }
+
   </style>
   <script src="bvc-catalog.js"></script>
   <script src="bvc_catalog_ext.js?v=20261226-1.0.0"></script>
-<script src="bvc-privacy-mask.js?v=20261231-2.0.0" defer></script>
-<script src="bvc-onboarding-mode.js?v=20261231-2.0.0" defer></script>
 <script src="bvc-portfolio-core.js?v=20261231-2.3.0" defer></script>
 <script src="bvc-cloud-sync.js?v=20261229-1.2.3" defer></script>
 <script src="bvc-email-guard.js?v=20261231-1.1.3" defer></script>
@@ -328,19 +333,7 @@
       </div>
     </div>
 
-    <!-- CINTILLO 2: Santa Claus / Futuros Mantenimientos (MÓVIL / MARQUEE en Landing) -->
-    <div id="xmas-santa-bar-landing" class="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold border-b overflow-hidden" style="background: linear-gradient(90deg, #7f1d1d, #991b1b, #065f46); color: #fef3c7; border-color: rgba(254,243,199,0.2);">
-      <div class="ticker-wrap flex-1 min-w-0">
-        <div class="ticker-track" style="animation-duration: 24s;">
-          <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong> al crear tu cuenta</span>
-          <span>🛠️ Este cintillo móvil también notificará futuros mantenimientos y avisos importantes</span>
-          <span>🎅 Especial Navidad 2026: <strong>PRO GRATIS hasta el 15 Feb 2027</strong> al crear tu cuenta</span>
-        </div>
-      </div>
-      <button onclick="document.getElementById('xmas-santa-bar-landing').classList.add('hidden')" class="opacity-80 hover:opacity-100 shrink-0 text-xs pl-2">✕</button>
-    </div>
-
-    <!-- NAVBAR PÚBLICO -->
+<!-- NAVBAR PÚBLICO -->
     <header class="border-b px-4 py-3" style="background: var(--bg-sidebar); border-color: var(--border);">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
@@ -363,7 +356,7 @@
     </header>
 
     <!-- CONTENIDO PÚBLICO (SIN REGISTRO) -->
-    <div class="flex-1 max-w-6xl mx-auto w-full p-4 md:p-6 space-y-6">
+    <div class="flex-1 max-w-6xl mx-auto w-full px-4 py-7 md:px-8 md:py-10 space-y-10 md:space-y-12">
       <!-- HERO -->
       <section class="card rounded-2xl p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div class="lg:col-span-7 space-y-3">
@@ -403,7 +396,7 @@
       </section>
 
       <!-- DASHBOARD PÚBLICO VIVO SIN REGISTRO -->
-      <section id="pub-mercado" class="card rounded-2xl p-4 md:p-5 space-y-4">
+      <section id="pub-mercado" class="card rounded-2xl p-6 md:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-black">Mercado BVC en Vivo (Acceso Público sin Registro)</h2>
@@ -449,7 +442,7 @@
       </section>
 
       <!-- CALCULADORAS GRATUITAS + SEO PÚBLICO -->
-      <section id="pub-calculadoras" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <section id="pub-calculadoras" class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div class="card rounded-2xl p-4 space-y-2">
           <div class="flex items-center justify-between"><h3 class="text-sm font-black">Calculadora de Interés Compuesto</h3><span class="badge-free">GRATIS</span></div>
           <p class="text-xs muted">Proyecta tu crecimiento en dólares con aportes mensuales sin necesidad de crear cuenta.</p>
@@ -468,7 +461,7 @@
       </section>
 
       <!-- PLANES GRATIS VS PRO -->
-      <section id="pub-planes" class="card rounded-2xl p-5 space-y-3">
+      <section id="pub-planes" class="card rounded-2xl p-6 md:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-black">Empieza Gratis y desbloquea PRO cuando quieras</h2>
@@ -547,11 +540,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.36')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.36</button>
+            <button onclick="showToast('Novedades v2.9.37')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.37</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.36')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.37')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -605,10 +598,10 @@
         </button>
         <div id="grp-mercado" class="space-y-0.5 mt-1">
           <button class="nav-btn" data-view="cierre" onclick="setView('cierre', this)"><i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Mercado Vivo y Cierre</span></button>
-          <button class="nav-btn" data-view="ficha" onclick="setView('ficha', this)"><i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Análisis de Acción</span><span class="sb-hide badge-pro">PRO</span></button>
-          <button class="nav-btn" data-view="treemap" onclick="setView('treemap', this)"><i data-lucide="grid-2x2" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Mapa Calor Treemap</span><span class="sb-hide badge-pro">PRO</span></button>
-          <button class="nav-btn" data-view="duelos" onclick="setView('duelos', this)"><i data-lucide="swords" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Duelos VS · Multi-Acción</span><span class="sb-hide badge-free">FREE / PRO</span></button>
-          <button class="nav-btn" data-view="finanzas" onclick="setView('finanzas', this)"><i data-lucide="landmark" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Finanzas y Dividendos</span><span class="sb-hide badge-pro">PRO</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="ficha" onclick="setView('ficha', this)"><i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Análisis de Acción</span><span class="sb-hide badge-pro">PRO</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="treemap" onclick="setView('treemap', this)"><i data-lucide="grid-2x2" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Mapa Calor Treemap</span><span class="sb-hide badge-pro">PRO</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="duelos" onclick="setView('duelos', this)"><i data-lucide="swords" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Duelos VS · Multi-Acción</span><span class="sb-hide badge-free">FREE / PRO</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="finanzas" onclick="setView('finanzas', this)"><i data-lucide="landmark" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Finanzas y Dividendos</span><span class="sb-hide badge-pro">PRO</span></button>
           <button class="nav-btn" data-view="noticias" onclick="setView('noticias', this)"><i data-lucide="newspaper" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Noticias y Alertas</span><span class="sb-hide badge-pro">🔔</span></button>
         </div>
       </div>
@@ -619,8 +612,8 @@
           <span>3 · Herramientas e IA</span><i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform"></i>
         </button>
         <div id="grp-tools" class="space-y-0.5 mt-1">
-          <button class="nav-btn" data-view="montecarlo" onclick="setView('montecarlo', this)"><i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Simulación Monte Carlo</span><span class="sb-hide badge-pro">PRO</span></button>
-          <button class="nav-btn" data-view="calculadoras" onclick="setView('calculadoras', this)"><i data-lucide="calculator" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Calculadoras y BCV</span><span class="sb-hide badge-free">FREE</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="montecarlo" onclick="setView('montecarlo', this)"><i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Simulación Monte Carlo</span><span class="sb-hide badge-pro">PRO</span></button>
+          <button class="nav-btn pbvc-terminal-only" data-view="calculadoras" onclick="setView('calculadoras', this)"><i data-lucide="calculator" class="w-4 h-4 shrink-0"></i> <span class="sb-hide flex-1 truncate">Calculadoras y BCV</span><span class="sb-hide badge-free">FREE</span></button>
           <!-- Calendario colapsable con eventos agendados por Ceiba IA -->
           <div class="sb-hide card-2 rounded-xl overflow-hidden mt-1.5">
             <div class="px-2.5 py-1.5 flex items-center justify-between gap-1.5">
@@ -684,39 +677,7 @@
         </div>
       </div>
 
-      <!-- CINTILLO 2: Santa Claus / Mantenimientos exacto de producción -->
-      <div id="xmas-santa-bar-app" class="xmas-santa-bar" role="region" aria-label="Promoción navideña PORTAFOLIO.BVC">
-  <div class="xmas-santa-runner">
-    <svg class="xmas-sleigh-svg" viewBox="0 0 118 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <!-- Reno líder (mirando a la izquierda) -->
-  <circle cx="8" cy="14" r="2.2" fill="#EF4444"/>
-  <ellipse cx="14" cy="15" rx="5.5" ry="3.4" fill="#92400E"/>
-  <ellipse cx="23" cy="19" rx="7.5" ry="4.5" fill="#B45309"/>
-  <path d="M13 11L11 6M13 11L15 7M16 11L18 6" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round"/>
-  <path d="M18 23L16 30M21 23L22 30M26 23L28 30M29 22L32 29" stroke="#78350F" stroke-width="1.7" stroke-linecap="round"/>
-  <!-- Riendas doradas -->
-  <path d="M29 17C38 19 46 20 55 18" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="2 1.5"/>
-  <!-- Trineo rojo y patín dorado -->
-  <path d="M52 28C56 31 86 31 94 27C98 25 100 22 97 20" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M56 17H92C95 17 97 20 95 24C93 27 88 28 82 28H62C57 28 54 24 56 17Z" fill="#DC2626" stroke="#FDE047" stroke-width="1.2"/>
-  <!-- Bolsa de regalos -->
-  <circle cx="86" cy="14" r="6" fill="#15803D"/>
-  <path d="M83 10L89 10" stroke="#FDE047" stroke-width="1.6" stroke-linecap="round"/>
-  <!-- Santa Claus -->
-  <circle cx="71" cy="13" r="5.5" fill="#DC2626"/>
-  <circle cx="70" cy="9" r="3.6" fill="#FDE68A"/>
-  <path d="M66.5 10.5C67 14 72.5 14 73.5 10.5Z" fill="#FFFFFF"/>
-  <path d="M66.5 7.5C68 3 74 3.5 76.5 7.5Z" fill="#DC2626"/>
-  <circle cx="77" cy="7.5" r="1.5" fill="#FFFFFF"/>
-  <rect x="66.2" y="7" width="7.8" height="1.6" rx="0.8" fill="#FFFFFF"/>
-</svg>
-    <span class="xmas-rope" aria-hidden="true"></span>
-    <span class="xmas-banner-pill">🎄 ¡Feliz Navidad! Regístrate hasta el <strong>31/12/2026</strong> y disfruta <strong>PRO gratis hasta el 15 de febrero</strong> 🎁</span>
-  </div>
-  <button type="button" class="xmas-close-btn" data-close-xmas-bar="1" title="Ocultar aviso navideño" aria-label="Ocultar aviso navideño">×</button>
-</div>
-
-      <!-- Cabecera fija con los 4 iconos de la esquina superior derecha -->
+<!-- Cabecera fija con los 4 iconos de la esquina superior derecha -->
       <div class="border-b px-3.5 md:px-5 py-2 max-w-6xl mx-auto w-full" style="border-color: var(--border); background: var(--bg-main);">
         <!-- Cabecera + Controles reubicados del pie anterior (Tema + Ojo + Menú Cuenta/Ajustes con TODO) -->
       <div class="flex items-center justify-between gap-2">
@@ -726,6 +687,12 @@
         </div>
 
         <div id="topbar-mag-dock" class="mag-dock flex items-center gap-1.5 shrink-0">
+          <!-- Switch Vista Esencial / Vista Terminal (v2.9.37) -->
+          <button id="pbvc-density-btn" type="button" onclick="window.pbvcToggleViewDensity && window.pbvcToggleViewDensity()" data-tip="Alterna entre Vista Esencial (limpia) y Vista Terminal (completa)" class="card h-9 px-2.5 rounded-xl flex items-center gap-1.5 text-[11px] font-extrabold hover:border-amber-400 transition shrink-0">
+            <span id="pbvc-density-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="pbvc-density-lbl" class="hidden sm:inline">Terminal</span>
+          </button>
+
           <!-- Lupa Universal (Ctrl+K): SOLO ICONO + tooltip -->
           <button id="universal-search-btn" onclick="openUniversalSearch()" data-tip="Buscador Universal (Ctrl+K): busca acciones BVC o salta a cualquier apartado" class="card w-9 h-9 rounded-xl flex items-center justify-center hover:border-sky-400/70 transition" aria-label="Buscador Universal">
             <i data-lucide="search" class="w-4 h-4 text-sky-400"></i>
@@ -818,13 +785,13 @@
         </div>
 
         <!-- Lectura de Puntas / Liquidez en tu Cartera -->
-        <div id="pbvc-spread-bar" class="card rounded-xl p-3 flex flex-wrap items-center gap-2 text-[11px]">
+        <div id="pbvc-spread-bar" class="pbvc-terminal-only card rounded-xl p-3 flex flex-wrap items-center gap-2 text-[11px]">
           <span class="font-extrabold flex items-center gap-1.5 text-amber-400"><i data-lucide="droplets" class="w-3.5 h-3.5"></i> Lectura de Puntas / Liquidez en tu Cartera:</span>
           <span id="pbvc-spread-pills" class="flex flex-wrap items-center gap-2"><span class="muted">Sin posiciones activas en esta cartera.</span></span>
         </div>
 
         <!-- Asesor Automático de Cartera + Capital Disponible + Termómetro de Rebalanceo -->
-        <div class="card rounded-xl p-3.5 space-y-2.5">
+        <div class="pbvc-terminal-only card rounded-xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-0.5 flex-1 min-w-[240px]">
               <div class="text-xs font-extrabold flex flex-wrap items-center gap-1.5">
@@ -848,7 +815,7 @@
 
         <!-- Distribución por Acción + Mi Inversión vs IBC e Inflación + Contraste Invertido -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div class="card rounded-xl p-3.5 space-y-2.5">
+          <div class="pbvc-essential-expand card rounded-xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between">
               <div><h2 class="text-xs font-extrabold">Distribución por Acción</h2><p class="text-[10.5px] muted">Peso de cada empresa, títulos, SMA20 y rendimiento</p></div>
               <div class="flex gap-1 text-[10px] font-bold"><button onclick="showToast('Editar pesos objetivo')" class="card-2 rounded-lg px-2 py-1">Pesos Obj.</button><span id="dist-assets-badge" class="card-2 rounded-lg px-2 py-1">0 Activos</span></div>
@@ -857,7 +824,7 @@
             <div class="hidden"><canvas id="chart-dist"></canvas></div>
           </div>
 
-          <div class="space-y-3">
+          <div class="pbvc-terminal-only space-y-3">
             <div class="card rounded-xl p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
                 <h2 class="text-xs font-extrabold">Mi Inversión vs. IBC e Inflación (3 Líneas)</h2>
@@ -876,7 +843,7 @@
         </div>
 
         <!-- Balance por Sectores + Mapa de Calor de tu Cartera (Resumen más limpio y enfocado en tu cartera) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="pbvc-terminal-only grid grid-cols-1 lg:grid-cols-2 gap-3">
           <div class="card rounded-xl p-3.5">
             <div class="flex items-center justify-between mb-2">
               <h2 class="text-xs font-extrabold">Balance por Sectores (Tu portafolio)</h2>
@@ -898,6 +865,17 @@
               <button onclick="setView('inversion'); switchInvTab('salida')" class="font-extrabold hover:underline" style="color: var(--gold);">Abrir en Inversión →</button>
             </div>
           </div>
+        </div>
+
+        <!-- Acceso rápido Vista Esencial (solo visible en modo Esencial) -->
+        <div class="pbvc-essential-only card rounded-xl p-3 flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 text-[10.5px] font-extrabold">Vista Esencial</span>
+            <button type="button" onclick="setView('inversion'); switchInvTab('salida')" class="card-2 rounded-lg px-2.5 py-1 font-bold hover:border-amber-400" style="color: var(--gold);">Precio de Salida →</button>
+            <button type="button" onclick="setView('cierre')" class="card-2 rounded-lg px-2.5 py-1 font-bold text-sky-400 hover:border-sky-400">Pizarra BVC →</button>
+            <button type="button" onclick="setView('inversion'); switchInvTab('ord')" class="card-2 rounded-lg px-2.5 py-1 font-bold text-emerald-400 hover:border-emerald-400">+ Registrar Movimiento</button>
+          </div>
+          <button type="button" onclick="window.pbvcSetViewDensity && window.pbvcSetViewDensity('terminal')" class="text-[11px] font-extrabold hover:underline" style="color: var(--gold);">Activar Vista Terminal (Treemap, Duelos, Simuladores) →</button>
         </div>
 
         <!-- Top 5 del Mercado BVC con filtros -->
@@ -935,7 +913,14 @@
         <div id="inv-pane-ord" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
           <div class="lg:col-span-5 card rounded-xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-black">Añadir o Vender Acción</h2>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <h2 class="text-sm font-black">Registrar Movimiento</h2>
+                <div class="flex gap-1 text-[10.5px] font-extrabold">
+                  <button type="button" onclick="switchInvTab('ord')" class="rounded-lg px-2 py-1" style="background: var(--gold); color: #0E1F38;">Compra / Venta</button>
+                  <button type="button" onclick="switchInvTab('div')" class="card-2 rounded-lg px-2 py-1 hover:border-amber-400">Dividendo</button>
+                  <button type="button" onclick="switchInvTab('div'); setTimeout(function(){ var el=document.getElementById('pbvc-split-ticker'); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 80)" class="card-2 rounded-lg px-2 py-1 hover:border-amber-400">Split</button>
+                </div>
+              </div>
               <span class="badge-free">Splits automáticos ON</span>
             </div>
             <div class="card-2 rounded-xl p-2.5 space-y-1.5">
@@ -1089,7 +1074,7 @@
             <div><h3 class="text-sm font-black">Eventos Corporativos: Split y Split Inverso</h3><p class="text-[11px] muted">Multiplica tus títulos y divide el precio (Split), o agrupa títulos y multiplica el precio (Split Inverso) sin alterar tu capital invertido.</p></div>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-center">
               <select id="pbvc-split-type" class="input-field"><option value="SPLIT">Split (Multiplica)</option><option value="REVERSE_SPLIT">Split Inverso (Agrupa)</option></select>
-              <select id="pbvc-split-ticker" class="input-field"><option value="BPV">BPV — Banco Provincial</option><option value="BVCC">BVCC — Bolsa de Valores</option><option value="BNC">BNC — Banco Nacional</option><option value="RST.B">RST.B — Ron Santa Teresa</option><option value="MVZ.B">MVZ.B — Mercantil</option></select>
+              <select id="pbvc-split-ticker" class="input-field"><option value="">Cargando emisoras...</option></select>
               <div class="flex items-center gap-1"><span class="muted">Proporción:</span><input id="pbvc-split-num" type="number" min="1" step="any" value="2" class="input-field w-14 text-center" /><span>:</span><input id="pbvc-split-den" type="number" min="1" step="any" value="1" class="input-field w-14 text-center" /></div>
               <input id="pbvc-split-date" type="date" class="input-field" />
               <button type="button" onclick="window.pbvcApplyCorporateSplit()" class="rounded-xl py-2 font-extrabold" style="background: var(--gold); color: #0E1F38;">Aplicar Split</button>
@@ -1160,7 +1145,7 @@
             <div class="card-2 rounded-xl p-3 space-y-1.5 border-emerald-500/40">
               <span class="badge-free">GRATIS · REGISTRO</span>
               <div class="font-black text-sm">30 días PRO sin tarjeta</div>
-              <p class="muted text-[11px]">Todo usuario nuevo que confirme su correo recibe 30 días PRO completos (y promo Navidad 2026 hasta 15 Feb 2027).</p>
+              <p class="muted text-[11px]">Todo usuario nuevo que confirme su correo recibe 30 días PRO completos para probar la terminal sin restricciones.</p>
             </div>
             <div class="card-2 rounded-xl p-3 space-y-1.5 border-amber-500/40">
               <span class="badge-pro">GRATIS · REFERIDOS</span>
@@ -1501,7 +1486,7 @@
             </div>
             <div class="flex gap-1.5 text-[11px] font-bold">
               <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D (Últ. rueda)</option><option value="1S">1S (5 ses.)</option><option value="1M" selected>1M</option><option value="3M">3M</option><option value="6M">6M</option><option value="YTD">YTD (Año en curso)</option><option value="1A">1A (12 meses)</option></select>
-              <select id="tm-ccy" onchange="renderTreemap()" class="input-field w-auto"><option value="USD">USD</option><option value="Bs">Bs.</option></select>
+              <select id="tm-ccy" onchange="renderTreemap()" class="input-field w-auto"><option value="USD">USD (Paralelo)</option><option value="USD_BCV">USD (BCV)</option><option value="Bs">Bs.</option></select>
             </div>
           </div>
           <div id="treemap-grid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
@@ -1795,7 +1780,7 @@
               <p class="text-[11px] muted">Prueba histórica sobre precios reales BVC vs. Comprar y Mantener (descontando 0,5% de slippage).</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-xs">
-              <select id="bt-ticker" onchange="window.updateBacktestSim && window.updateBacktestSim()" class="input-field w-28 py-1 text-xs"><option value="BVCC">BVCC</option><option value="BPV">BPV</option><option value="RST.B">RST.B</option><option value="MVZ.B">MVZ.B</option><option value="BNC">BNC</option><option value="MPA">MPA</option></select>
+              <select id="bt-ticker" onchange="window.updateBacktestSim && window.updateBacktestSim()" class="input-field w-28 py-1 text-xs"><option value="">Cargando emisoras...</option></select>
               <select id="bt-strategy" onchange="window.updateBacktestSim && window.updateBacktestSim()" class="input-field w-44 py-1 text-xs"><option value="sma_rsi">SMA20/50 + RSI</option><option value="macd">Cruce MACD</option><option value="bollinger">Bandas Bollinger</option></select>
             </div>
           </div>
@@ -4807,9 +4792,6 @@
 
   </script>
 
-  <script src="bvc-broker-fees.js?v=20261231-2.0.0"></script>
-  <script src="bvc-excel-free.js?v=20261231-2.0.0"></script>
-  <script src="bvc-pro-analytics.js?v=20261231-2.0.0"></script>
   <script>
   /* Puente Beta v2.0: hidrata precios BVC y noticias reales desde Supabase en modo seguro (solo lectura) */
   (function initPbvcBetaLiveBridge() {
@@ -5542,42 +5524,52 @@
   var PBVC_TM_HIST_CACHE = {};
   var PBVC_TM_HIST_LOADING = {};
   var PBVC_TM_FX_HIST = null;
+  var PBVC_TM_FX_BCV_HIST = null;
 
-  async function pbvcEnsureTreemapFxHist() {
-    if (PBVC_TM_FX_HIST) return PBVC_TM_FX_HIST;
+  async function pbvcEnsureTreemapFxHist(kind) {
+    var isBcv = (kind === 'bcv');
+    if (isBcv && PBVC_TM_FX_BCV_HIST) return PBVC_TM_FX_BCV_HIST;
+    if (!isBcv && PBVC_TM_FX_HIST) return PBVC_TM_FX_HIST;
     try {
-      var res = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/paralelo');
+      var url = isBcv
+        ? 'https://ve.dolarapi.com/v1/historicos/dolares/oficial'
+        : 'https://ve.dolarapi.com/v1/historicos/dolares/paralelo';
+      var res = await fetch(url);
       if (res && res.ok) {
         var arr = await res.json();
         if (Array.isArray(arr) && arr.length) {
-          PBVC_TM_FX_HIST = arr
+          var norm = arr
             .filter(function (x) { return x && x.fecha && Number(x.promedio) > 0; })
             .map(function (x) { return { date: String(x.fecha).slice(0, 10), rate: Number(x.promedio) }; })
             .sort(function (a, b) { return a.date.localeCompare(b.date); });
-          return PBVC_TM_FX_HIST;
+          if (isBcv) PBVC_TM_FX_BCV_HIST = norm;
+          else PBVC_TM_FX_HIST = norm;
+          return norm;
         }
       }
     } catch (_) {}
     return [];
   }
 
-  function pbvcFxRatioFromDate(isoDate) {
-    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2 || !isoDate) return 1;
-    var latest = PBVC_TM_FX_HIST[PBVC_TM_FX_HIST.length - 1];
-    var base = PBVC_TM_FX_HIST[0];
-    for (var i = 0; i < PBVC_TM_FX_HIST.length; i++) {
-      if (PBVC_TM_FX_HIST[i].date <= isoDate) base = PBVC_TM_FX_HIST[i];
+  function pbvcFxRatioFromDate(isoDate, kind) {
+    var arr = (kind === 'bcv') ? PBVC_TM_FX_BCV_HIST : PBVC_TM_FX_HIST;
+    if (!arr || arr.length < 2 || !isoDate) return 1;
+    var latest = arr[arr.length - 1];
+    var base = arr[0];
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].date <= isoDate) base = arr[i];
       else break;
     }
     if (!base || !(base.rate > 0) || !(latest.rate > 0)) return 1;
     return latest.rate / base.rate;
   }
 
-  function pbvcFxRatioForDays(days) {
-    if (!PBVC_TM_FX_HIST || PBVC_TM_FX_HIST.length < 2) return 1;
-    var latest = PBVC_TM_FX_HIST[PBVC_TM_FX_HIST.length - 1];
+  function pbvcFxRatioForDays(days, kind) {
+    var arr = (kind === 'bcv') ? PBVC_TM_FX_BCV_HIST : PBVC_TM_FX_HIST;
+    if (!arr || arr.length < 2) return 1;
+    var latest = arr[arr.length - 1];
     var targetIso = new Date(new Date(latest.date + 'T12:00:00Z').getTime() - (days * 86400000)).toISOString().slice(0, 10);
-    return pbvcFxRatioFromDate(targetIso);
+    return pbvcFxRatioFromDate(targetIso, kind);
   }
 
   function pbvcTreemapFromIso(period) {
@@ -5696,9 +5688,14 @@
     var ccy = document.getElementById('tm-ccy')?.value || 'USD';
     var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
 
-    // Cargar histórico de FX paralelo y serie larga de Supabase en caché, re-renderizando al llegar
+    var isUsdMode = (ccy === 'USD' || ccy === 'USD_BCV');
+    var fxKind = (ccy === 'USD_BCV') ? 'bcv' : 'paralelo';
+    var fxLbl = (ccy === 'USD_BCV') ? 'BCV' : 'Paralelo';
+    // Cargar histórico de FX (Paralelo o BCV) y serie larga de Supabase en caché, re-renderizando al llegar
     if (ccy === 'USD' && !PBVC_TM_FX_HIST) {
-      pbvcEnsureTreemapFxHist().then(function () { window.renderFullSectorTreemap(); });
+      pbvcEnsureTreemapFxHist('paralelo').then(function () { window.renderFullSectorTreemap(); });
+    } else if (ccy === 'USD_BCV' && !PBVC_TM_FX_BCV_HIST) {
+      pbvcEnsureTreemapFxHist('bcv').then(function () { window.renderFullSectorTreemap(); });
     }
     if (period !== '1D' && period !== '1S' && !PBVC_TM_HIST_CACHE[period] && !PBVC_TM_HIST_LOADING[period]) {
       pbvcEnsureTreemapHistory(period).then(function () { window.renderFullSectorTreemap(); });
@@ -5745,16 +5742,16 @@
 
       if (period === '1D') {
         chgBs = Number(live.change_pct || 0);
-        stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
+        stockFxRatio = isUsdMode ? pbvcFxRatioForDays(1, fxKind) : 1;
       } else if (period === '1S') {
         if (h20Pts.length >= 2) {
           var baseIdx5 = Math.max(0, h20Pts.length - 5);
           var base5 = h20Pts[baseIdx5];
           var cur5 = px > 0 ? px : h20Pts[h20Pts.length - 1].px;
           if (base5 && base5.px > 0 && cur5 > 0) chgBs = ((cur5 - base5.px) / base5.px) * 100;
-          stockFxRatio = (ccy === 'USD') ? (base5 && base5.date ? pbvcFxRatioFromDate(base5.date) : pbvcFxRatioForDays(7)) : 1;
+          stockFxRatio = isUsdMode ? (base5 && base5.date ? pbvcFxRatioFromDate(base5.date, fxKind) : pbvcFxRatioForDays(7, fxKind)) : 1;
         } else {
-          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
+          stockFxRatio = isUsdMode ? pbvcFxRatioForDays(1, fxKind) : 1;
         }
       } else if (isYtdEmpty) {
         // Primer día del año sin sesiones bursátiles operadas todavía en el año en curso
@@ -5765,20 +5762,20 @@
         if (hp && hp.first > 0 && hp.firstDate) {
           var curP = px > 0 ? px : hp.last;
           chgBs = ((curP - hp.first) / hp.first) * 100;
-          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioFromDate(hp.firstDate) : 1;
+          stockFxRatio = isUsdMode ? pbvcFxRatioFromDate(hp.firstDate, fxKind) : 1;
         } else if (h20Pts.length >= 2) {
           var baseH = h20Pts[0];
           var curH = px > 0 ? px : h20Pts[h20Pts.length - 1].px;
           if (baseH && baseH.px > 0 && curH > 0) chgBs = ((curH - baseH.px) / baseH.px) * 100;
-          stockFxRatio = (ccy === 'USD') ? (baseH && baseH.date ? pbvcFxRatioFromDate(baseH.date) : pbvcFxRatioForDays(28)) : 1;
+          stockFxRatio = isUsdMode ? (baseH && baseH.date ? pbvcFxRatioFromDate(baseH.date, fxKind) : pbvcFxRatioForDays(28, fxKind)) : 1;
         } else {
-          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
+          stockFxRatio = isUsdMode ? pbvcFxRatioForDays(1, fxKind) : 1;
         }
       }
 
-      // Si la moneda es USD real, deflactar EXACTAMENTE por la variación del paralelo en la misma ventana de fechas
+      // Si la moneda es USD (Paralelo o BCV), deflactar EXACTAMENTE por la variación cambiaria en la misma ventana
       var chgFinal = chgBs;
-      if (ccy === 'USD' && stockFxRatio > 0 && stockFxRatio !== 1) {
+      if (isUsdMode && stockFxRatio > 0 && stockFxRatio !== 1) {
         chgFinal = (((1 + (chgBs / 100)) / stockFxRatio) - 1) * 100;
       }
 
@@ -5803,22 +5800,25 @@
         var curYear = new Date(Date.now() - 4 * 3600 * 1000).getUTCFullYear();
         noteHtml = ' · Sin sesiones operadas aún en ' + curYear + ' (YTD arranca con la primera rueda del año)';
       } else if (period === '1D') {
-        var fx1d = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
-        noteHtml = ' · Última rueda operada' + ((ccy === 'USD' && fx1d !== 1) ? (' · Paralelo (1D): ' + ((fx1d - 1) * 100 >= 0 ? '+' : '') + ((fx1d - 1) * 100).toFixed(1) + '%') : '');
+        var fx1d = isUsdMode ? pbvcFxRatioForDays(1, fxKind) : 1;
+        noteHtml = ' · Última rueda operada' + ((isUsdMode && fx1d !== 1) ? (' · ' + fxLbl + ' (1D): ' + ((fx1d - 1) * 100 >= 0 ? '+' : '') + ((fx1d - 1) * 100).toFixed(1) + '%') : '');
       } else if (period === '1S') {
-        var fx1s = (ccy === 'USD') ? pbvcFxRatioForDays(7) : 1;
-        noteHtml = (ccy === 'USD' && fx1s !== 1) ? (' · Paralelo (5 ses.): ' + ((fx1s - 1) * 100 >= 0 ? '+' : '') + ((fx1s - 1) * 100).toFixed(1) + '%') : ' · Ventana: 5 sesiones';
+        var fx1s = isUsdMode ? pbvcFxRatioForDays(7, fxKind) : 1;
+        noteHtml = (isUsdMode && fx1s !== 1) ? (' · ' + fxLbl + ' (5 ses.): ' + ((fx1s - 1) * 100 >= 0 ? '+' : '') + ((fx1s - 1) * 100).toFixed(1) + '%') : ' · Ventana: 5 sesiones';
       } else if (hasLongHist && earliestHist) {
-        var fxLong = (ccy === 'USD') ? pbvcFxRatioFromDate(earliestHist) : 1;
-        noteHtml = ' · Serie oficial desde ' + earliestHist + ((ccy === 'USD' && fxLong !== 1) ? (' · Paralelo: ' + ((fxLong - 1) * 100 >= 0 ? '+' : '') + ((fxLong - 1) * 100).toFixed(1) + '%') : '');
+        var fxLong = isUsdMode ? pbvcFxRatioFromDate(earliestHist, fxKind) : 1;
+        noteHtml = ' · Serie oficial desde ' + earliestHist + ((isUsdMode && fxLong !== 1) ? (' · ' + fxLbl + ': ' + ((fxLong - 1) * 100 >= 0 ? '+' : '') + ((fxLong - 1) * 100).toFixed(1) + '%') : '');
       } else {
-        var fx20 = (ccy === 'USD') ? pbvcFxRatioForDays(28) : 1;
-        noteHtml = ' · Respaldo 20 sesiones' + (PBVC_TM_LAST_ERR ? ' [' + PBVC_TM_LAST_ERR + ']' : '') + ((ccy === 'USD' && fx20 !== 1) ? (' · Paralelo: ' + ((fx20 - 1) * 100 >= 0 ? '+' : '') + ((fx20 - 1) * 100).toFixed(1) + '%') : '');
+        var fx20 = isUsdMode ? pbvcFxRatioForDays(28, fxKind) : 1;
+        noteHtml = ' · Respaldo 20 sesiones' + (PBVC_TM_LAST_ERR ? ' [' + PBVC_TM_LAST_ERR + ']' : '') + ((isUsdMode && fx20 !== 1) ? (' · ' + fxLbl + ': ' + ((fx20 - 1) * 100 >= 0 ? '+' : '') + ((fx20 - 1) * 100).toFixed(1) + '%') : '');
       }
-      pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + noteHtml;
+      var ccyTitle = (ccy === 'USD') ? 'USD Paralelo' : (ccy === 'USD_BCV' ? 'USD BCV' : 'Bs. nominal');
+      pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + ccyTitle + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + noteHtml;
     }
 
-    var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
+    var usdDivisor = (ccy === 'USD_BCV')
+      ? ((window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('bcv') : 1) || 1)
+      : ((window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1);
     box.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3';
     box.innerHTML = Object.keys(groups).sort(function (a, b) { return groups[b].length - groups[a].length; }).map(function (sec) {
       var sortedSec = groups[sec].sort(function (a, b) {
@@ -5841,7 +5841,7 @@
         var bg = c.px <= 0 ? 'bg-slate-800/80 text-slate-300' : (c.chg > 0.05 ? (c.chg > 10 ? 'bg-emerald-600 text-white' : 'bg-emerald-500/85 text-white') : (c.chg < -0.05 ? (c.chg < -10 ? 'bg-rose-600 text-white' : 'bg-rose-500/85 text-white') : 'bg-slate-700/80 text-slate-100'));
         var chgStr = c.px > 0 ? ((c.chg >= 0 ? '+' : '') + c.chg.toFixed(2) + '%') : 'Sin cierre';
         var pxTxt = c.px > 0
-          ? (ccy === 'USD' && usdPar > 1 ? ('$' + (c.px / usdPar).toFixed(2)) : ('Bs. ' + c.px.toLocaleString('es-VE', { maximumFractionDigits: 2 })))
+          ? (isUsdMode && usdDivisor > 1 ? ('$' + (c.px / usdDivisor).toFixed(2)) : ('Bs. ' + c.px.toLocaleString('es-VE', { maximumFractionDigits: 2 })))
           : '—';
         return '<button type="button" onclick="openStockAnalysis(\'' + c.tk + '\')" title="' + c.name + ' · ' + chgStr + '" style="flex:' + weight + ' 1 ' + basisPx + 'px; min-height:' + minH + 'px;" class="rounded-lg p-2 text-left flex flex-col justify-between transition hover:scale-[1.02] ' + bg + '">' +
           '<div class="font-black ' + tkSize + ' truncate">' + c.tk + '</div>' +
@@ -5852,6 +5852,41 @@
       return '<div class="card-2 rounded-xl p-3 space-y-2"><div class="flex items-center justify-between"><div class="text-[10px] font-extrabold uppercase tracking-wider muted">' + sec + '</div><span class="text-[9.5px] muted font-bold">' + sortedSec.length + ' emisoras</span></div><div class="flex flex-wrap gap-1.5 items-stretch">' + cells + '</div></div>';
     }).join('');
   };
+
+
+  // === CONTROLADOR VISTA ESENCIAL / VISTA TERMINAL (v2.9.37, 100% no destructivo) ===
+  window.pbvcSetViewDensity = function pbvcSetViewDensity(mode, silent) {
+    var m = (mode === 'essential') ? 'essential' : 'terminal';
+    try { localStorage.setItem('pbvc_view_density_v1', m); } catch (_) {}
+    if (m === 'essential') {
+      document.body.classList.add('pbvc-essential-mode');
+    } else {
+      document.body.classList.remove('pbvc-essential-mode');
+    }
+    var lbl = document.getElementById('pbvc-density-lbl');
+    var dot = document.getElementById('pbvc-density-dot');
+    if (lbl) lbl.textContent = (m === 'essential') ? 'Esencial' : 'Terminal';
+    if (dot) {
+      dot.className = 'w-2 h-2 rounded-full ' + (m === 'essential' ? 'bg-emerald-400' : 'bg-amber-400');
+    }
+    if (m === 'terminal') {
+      setTimeout(function () {
+        try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+      }, 60);
+    }
+    if (!silent && typeof window.showToast === 'function') {
+      window.showToast(m === 'essential' ? 'Vista Esencial activada (interfaz limpia)' : 'Vista Terminal activada (todas las herramientas)');
+    }
+  };
+  window.pbvcToggleViewDensity = function pbvcToggleViewDensity() {
+    var isEss = document.body.classList.contains('pbvc-essential-mode');
+    window.pbvcSetViewDensity(isEss ? 'terminal' : 'essential', false);
+  };
+  (function initViewDensity() {
+    var saved = null;
+    try { saved = localStorage.getItem('pbvc_view_density_v1'); } catch (_) {}
+    window.pbvcSetViewDensity(saved === 'essential' ? 'essential' : 'terminal', true);
+  })();
 
   window.renderFullMarketCards = function renderFullMarketCards() {
     var grid = document.getElementById('market-cards-grid');
