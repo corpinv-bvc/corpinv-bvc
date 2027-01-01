@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_market_analytics.js | Versión: v2.0.3 (2027-01-01)
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.4 (2027-01-01)
  * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
@@ -908,7 +908,7 @@
     charts.lines3.data.datasets[0].borderWidth = 2.2;
     charts.lines3.data.datasets[0].borderDash = [];
     charts.lines3.data.datasets[0].order = 1;
-    charts.lines3.data.datasets[0].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[0].pointRadius = 0;
     charts.lines3.data.datasets[0].data = portSeries;
 
     charts.lines3.data.datasets[1].label = 'IBC Caracas (%)';
@@ -916,7 +916,7 @@
     charts.lines3.data.datasets[1].borderWidth = isFlatOverlap ? 3.2 : 2;
     charts.lines3.data.datasets[1].borderDash = isFlatOverlap ? [6, 4] : [];
     charts.lines3.data.datasets[1].order = 2;
-    charts.lines3.data.datasets[1].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[1].pointRadius = 0;
     charts.lines3.data.datasets[1].data = ibcSeries;
 
     charts.lines3.data.datasets[2].label = 'Inflación / Paralelo (%)';
@@ -924,12 +924,18 @@
     charts.lines3.data.datasets[2].borderWidth = 2;
     charts.lines3.data.datasets[2].borderDash = [5, 4];
     charts.lines3.data.datasets[2].order = 3;
-    charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
+    charts.lines3.data.datasets[2].pointRadius = 0;
     charts.lines3.data.datasets[2].data = infSeries;
 
+    var isLightTheme = document.body && document.body.classList.contains('theme-light');
     charts.lines3.data.datasets.forEach(function (ds) {
-      ds.pointHoverRadius = 4.5;
-      ds.pointHitRadius = 16;
+      ds.tension = 0.25;
+      ds.pointRadius = 0;
+      ds.pointHoverRadius = 5;
+      ds.pointHoverBorderWidth = 2;
+      ds.pointHoverBorderColor = isLightTheme ? '#FFFFFF' : '#0F172A';
+      ds.pointHoverBackgroundColor = ds.borderColor;
+      ds.pointHitRadius = 18;
       ds.spanGaps = false;
     });
     if (!charts.lines3.options) charts.lines3.options = {};
@@ -937,7 +943,12 @@
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
     if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
     if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
+    charts.lines3.options.scales.x.grid = { display: false };
+    charts.lines3.options.scales.x.border = { display: false };
     if (!charts.lines3.options.scales.x.ticks) charts.lines3.options.scales.x.ticks = {};
+    if (!charts.lines3.options.scales.y) charts.lines3.options.scales.y = {};
+    charts.lines3.options.scales.y.grid = { color: isLightTheme ? 'rgba(16,35,63,0.08)' : 'rgba(148,163,184,0.10)', drawBorder: false };
+    charts.lines3.options.scales.y.border = { display: false };
     // Fuerza que el primer punto y el último ("Hoy") aparezcan SIEMPRE en el eje X en todos los rangos
     charts.lines3.options.scales.x.ticks.autoSkip = false;
     charts.lines3.options.scales.x.ticks.maxRotation = 0;
