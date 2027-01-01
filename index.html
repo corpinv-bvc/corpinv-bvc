@@ -575,7 +575,7 @@
             <div class="card rounded-xl p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
                 <h2 class="text-xs font-extrabold">Mi Inversión vs. IBC e Inflación (3 Líneas)</h2>
-                <div id="lines3-tf-btns" class="flex gap-1 text-[10px] font-bold"><button type="button" onclick="setLines3Range('1M', this)" class="card-2 rounded px-1.5 py-0.5">1M</button><button type="button" onclick="setLines3Range('3M', this)" class="card-2 rounded px-1.5 py-0.5">3M</button><button type="button" onclick="setLines3Range('6M', this)" class="card-2 rounded px-1.5 py-0.5">6M</button><button type="button" onclick="setLines3Range('1A', this)" class="rounded px-1.5 py-0.5 bg-sky-500/20 text-sky-400">1A</button><button type="button" onclick="setLines3Range('Inicio', this)" class="card-2 rounded px-1.5 py-0.5" title="Seguimiento desde el primer día de tu cartera">1er Día</button><button type="button" onclick="setLines3Range('Todo', this)" class="card-2 rounded px-1.5 py-0.5">Todo</button></div>
+                <div id="lines3-tf-btns" class="flex flex-wrap gap-1 text-[10px] font-bold"><button type="button" data-range="D1" onclick="setLines3Range('D1', this)" class="rounded px-1.5 py-0.5 bg-sky-500/20 text-sky-400" title="Seguimiento desde el 1er día de tu cartera">D1</button><button type="button" data-range="1M" onclick="setLines3Range('1M', this)" class="card-2 rounded px-1.5 py-0.5">1M</button><button type="button" data-range="3M" onclick="setLines3Range('3M', this)" class="card-2 rounded px-1.5 py-0.5">3M</button><button type="button" data-range="6M" onclick="setLines3Range('6M', this)" class="card-2 rounded px-1.5 py-0.5">6M</button><button type="button" data-range="YTD" onclick="setLines3Range('YTD', this)" class="card-2 rounded px-1.5 py-0.5" title="Año en curso (desde cierre del año anterior)">YTD</button><button type="button" data-range="1A" onclick="setLines3Range('1A', this)" class="card-2 rounded px-1.5 py-0.5">1A</button><button type="button" data-range="Todo" onclick="setLines3Range('Todo', this)" class="card-2 rounded px-1.5 py-0.5">Todo</button></div>
               </div>
               <div class="chart-box-sm"><canvas id="chart-3lines"></canvas></div>
               <div id="lines3-interpretation" class="mt-2.5 card-2 rounded-lg p-2.5 text-[11px] leading-relaxed space-y-1.5">
@@ -1831,7 +1831,7 @@
 
   <script src="pbvc_ui_core.js?v=2.0.0"></script>
 
-  <script src="pbvc_market_analytics.js?v=2.0.1"></script>
+  <script src="pbvc_market_analytics.js?v=2.0.2"></script>
 
 <script src="pbvc_simulators.js?v=2.0.0"></script>
 
