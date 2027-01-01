@@ -539,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.31')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.31</button>
+            <button onclick="showToast('Novedades v2.9.32')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.32</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.31')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.32')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1492,7 +1492,7 @@
               <p id="tm-pulse-lbl" class="text-[11px] muted">Pulso BVC: calculando emisoras en vivo...</p>
             </div>
             <div class="flex gap-1.5 text-[11px] font-bold">
-              <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D (Hoy)</option><option value="1S">1S (5 ses.)</option><option value="2S">2S (10 ses.)</option><option value="1M" selected>1M (20 ses.)</option></select>
+              <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D (Hoy)</option><option value="1S">1S (5 ses.)</option><option value="1M" selected>1M</option><option value="3M">3M</option><option value="6M">6M</option><option value="YTD">YTD (Año en curso)</option><option value="1A">1A (12 meses)</option></select>
               <select id="tm-ccy" onchange="renderTreemap()" class="input-field w-auto"><option value="USD">USD</option><option value="Bs">Bs.</option></select>
             </div>
           </div>
@@ -5538,7 +5538,9 @@
     }
   };
 
-  // 3. Treemap de TODAS las emisoras oficiales BVC divididas por sector (ventanas reales 1D / 1S / 2S / 1M)
+  // 3. Treemap de TODAS las emisoras oficiales BVC divididas por sector (1D / 1S / 1M / 3M / 6M / YTD / 1A)
+  var PBVC_TM_HIST_CACHE = {};
+  var PBVC_TM_HIST_LOADING = {};
   var PBVC_TM_FX_HIST = null;
 
   async function pbvcEnsureTreemapFxHist() {
@@ -5578,6 +5580,61 @@
     return pbvcFxRatioFromDate(targetIso);
   }
 
+  function pbvcTreemapFromIso(period) {
+    var nowVe = new Date(Date.now() - 4 * 3600 * 1000);
+    var y = nowVe.getUTCFullYear();
+    if (period === 'YTD') return y + '-01-01';
+    var d = new Date(nowVe.getTime());
+    if (period === '1M') d.setUTCDate(d.getUTCDate() - 32);
+    else if (period === '3M') d.setUTCDate(d.getUTCDate() - 92);
+    else if (period === '6M') d.setUTCDate(d.getUTCDate() - 183);
+    else d.setUTCDate(d.getUTCDate() - 365);
+    return d.toISOString().slice(0, 10);
+  }
+
+  async function pbvcEnsureTreemapHistory(period) {
+    if (period === '1D' || period === '1S') return;
+    if (PBVC_TM_HIST_CACHE[period] || PBVC_TM_HIST_LOADING[period]) return;
+    var url = SB_URL || window.DEFAULT_SUPABASE_URL || '';
+    var key = SB_KEY || window.DEFAULT_SUPABASE_ANON_KEY || '';
+    if (!url || !key) return;
+    PBVC_TM_HIST_LOADING[period] = true;
+    var fromIso = pbvcTreemapFromIso(period);
+    var byTk = {};
+    try {
+      // 1. Vía rápida: RPC get_treemap_baseline (devuelve exactamente 47 filas en <15ms)
+      var rpcRes = await fetch(url + '/rest/v1/rpc/get_treemap_baseline', {
+        method: 'POST',
+        headers: {
+          'apikey': key,
+          'Authorization': 'Bearer ' + key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_from_date: fromIso })
+      });
+      if (rpcRes && rpcRes.ok) {
+        var rows = await rpcRes.json();
+        if (Array.isArray(rows)) {
+          rows.forEach(function (r) {
+            var tk = String(r.ticker || '').toUpperCase().trim();
+            var bPx = Number(r.base_close_bs || 0);
+            var lPx = Number(r.last_close_bs || 0);
+            if (!tk || !(bPx > 0)) return;
+            byTk[tk] = {
+              first: bPx,
+              last: lPx > 0 ? lPx : bPx,
+              firstDate: String(r.base_date || '').slice(0, 10),
+              lastDate: String(r.last_date || '').slice(0, 10),
+              points: Number(r.points_count || 1)
+            };
+          });
+        }
+      }
+    } catch (_) {}
+    PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length };
+    PBVC_TM_HIST_LOADING[period] = false;
+  }
+
   window.renderFullSectorTreemap = function renderFullSectorTreemap() {
     var box = document.getElementById('treemap-grid');
     if (!box) return;
@@ -5588,10 +5645,18 @@
     var ccy = document.getElementById('tm-ccy')?.value || 'USD';
     var liveMap = window.PBVC_LIVE_BY_TK || LIVE_BY_TK || {};
 
-    // Cargar histórico de FX paralelo si aún no está en caché y re-renderizar al llegar
+    // Cargar histórico de FX paralelo y serie larga de Supabase en caché, re-renderizando al llegar
     if (ccy === 'USD' && !PBVC_TM_FX_HIST) {
       pbvcEnsureTreemapFxHist().then(function () { window.renderFullSectorTreemap(); });
     }
+    if (period !== '1D' && period !== '1S' && !PBVC_TM_HIST_CACHE[period] && !PBVC_TM_HIST_LOADING[period]) {
+      pbvcEnsureTreemapHistory(period).then(function () { window.renderFullSectorTreemap(); });
+    }
+
+    var cacheEntry = PBVC_TM_HIST_CACHE[period] || null;
+    var histByTk = (cacheEntry && cacheEntry.byTk) ? cacheEntry.byTk : {};
+    var hasLongHist = cacheEntry && cacheEntry.count > 0;
+    var isYtdEmpty = (period === 'YTD' && cacheEntry && cacheEntry.count === 0);
 
     var groups = {};
     var aboveSma = 0, withSma = 0, upCnt = 0, activeCnt = 0;
@@ -5607,7 +5672,7 @@
         if (px >= sma) aboveSma++;
       }
 
-      // Normalizar history_20 (soporta números u objetos {price_bs, date})
+      // Normalizar history_20 (soporta números u objetos {close, date})
       var h20Raw = live.history_20;
       if (typeof h20Raw === 'string') {
         try { h20Raw = JSON.parse(h20Raw); } catch (_) { h20Raw = []; }
@@ -5630,27 +5695,37 @@
       if (period === '1D') {
         chgBs = Number(live.change_pct || 0);
         stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
-      } else {
-        var lookbackSessions = period === '1S' ? 5 : (period === '2S' ? 10 : 20);
-        var defaultDays = period === '1S' ? 7 : (period === '2S' ? 14 : 28);
+      } else if (period === '1S') {
         if (h20Pts.length >= 2) {
-          var baseIdx = period === '1M' ? 0 : Math.max(0, h20Pts.length - lookbackSessions);
-          var basePt = h20Pts[baseIdx];
-          var curP = px > 0 ? px : h20Pts[h20Pts.length - 1].px;
-          if (basePt && basePt.px > 0 && curP > 0) {
-            chgBs = ((curP - basePt.px) / basePt.px) * 100;
-          }
-          var actualSessions = Math.max(1, h20Pts.length - baseIdx);
-          var approxDays = Math.min(defaultDays, Math.max(1, Math.round(actualSessions * 1.45)));
-          stockFxRatio = (ccy === 'USD')
-            ? (basePt && basePt.date ? pbvcFxRatioFromDate(basePt.date) : pbvcFxRatioForDays(approxDays))
-            : 1;
+          var baseIdx5 = Math.max(0, h20Pts.length - 5);
+          var base5 = h20Pts[baseIdx5];
+          var cur5 = px > 0 ? px : h20Pts[h20Pts.length - 1].px;
+          if (base5 && base5.px > 0 && cur5 > 0) chgBs = ((cur5 - base5.px) / base5.px) * 100;
+          stockFxRatio = (ccy === 'USD') ? (base5 && base5.date ? pbvcFxRatioFromDate(base5.date) : pbvcFxRatioForDays(7)) : 1;
+        } else {
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
+        }
+      } else if (isYtdEmpty) {
+        // Primer día del año sin sesiones bursátiles operadas todavía en el año en curso
+        chgBs = 0;
+        stockFxRatio = 1;
+      } else {
+        var hp = histByTk[it.tk];
+        if (hp && hp.first > 0 && hp.firstDate) {
+          var curP = px > 0 ? px : hp.last;
+          chgBs = ((curP - hp.first) / hp.first) * 100;
+          stockFxRatio = (ccy === 'USD') ? pbvcFxRatioFromDate(hp.firstDate) : 1;
+        } else if (h20Pts.length >= 2) {
+          var baseH = h20Pts[0];
+          var curH = px > 0 ? px : h20Pts[h20Pts.length - 1].px;
+          if (baseH && baseH.px > 0 && curH > 0) chgBs = ((curH - baseH.px) / baseH.px) * 100;
+          stockFxRatio = (ccy === 'USD') ? (baseH && baseH.date ? pbvcFxRatioFromDate(baseH.date) : pbvcFxRatioForDays(28)) : 1;
         } else {
           stockFxRatio = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
         }
       }
 
-      // Si la moneda es USD real, deflactar por la variación del paralelo en la misma ventana
+      // Si la moneda es USD real, deflactar EXACTAMENTE por la variación del paralelo en la misma ventana de fechas
       var chgFinal = chgBs;
       if (ccy === 'USD' && stockFxRatio > 0 && stockFxRatio !== 1) {
         chgFinal = (((1 + (chgBs / 100)) / stockFxRatio) - 1) * 100;
@@ -5667,13 +5742,29 @@
     if (pulseEl) {
       var smaPct = withSma > 0 ? Math.round((aboveSma / withSma) * 100) : 0;
       var upPct = activeCnt > 0 ? Math.round((upCnt / activeCnt) * 100) : 0;
-      var winDays = period === '1D' ? 1 : (period === '1S' ? 7 : (period === '2S' ? 14 : 28));
-      var winLbl = period === '1D' ? 'última sesión' : (period === '1S' ? 'últimas 5 sesiones' : (period === '2S' ? 'últimas 10 sesiones' : 'últimas 20 sesiones'));
-      var effFx = (ccy === 'USD') ? pbvcFxRatioForDays(winDays) : 1;
-      var fxNote = (ccy === 'USD' && effFx !== 1)
-        ? (' · Paralelo (' + winLbl + '): ' + ((effFx - 1) * 100 >= 0 ? '+' : '') + ((effFx - 1) * 100).toFixed(1) + '%')
-        : (' · Ventana: ' + winLbl);
-      pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + fxNote;
+      var earliestHist = '';
+      Object.keys(histByTk).forEach(function (k) {
+        var d = histByTk[k] && histByTk[k].firstDate;
+        if (d && (!earliestHist || d < earliestHist)) earliestHist = d;
+      });
+      var noteHtml = '';
+      if (isYtdEmpty) {
+        var curYear = new Date(Date.now() - 4 * 3600 * 1000).getUTCFullYear();
+        noteHtml = ' · Sin sesiones operadas aún en ' + curYear + ' (YTD arranca con la primera rueda del año)';
+      } else if (period === '1D') {
+        var fx1d = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
+        noteHtml = (ccy === 'USD' && fx1d !== 1) ? (' · Paralelo (1D): ' + ((fx1d - 1) * 100 >= 0 ? '+' : '') + ((fx1d - 1) * 100).toFixed(1) + '%') : '';
+      } else if (period === '1S') {
+        var fx1s = (ccy === 'USD') ? pbvcFxRatioForDays(7) : 1;
+        noteHtml = (ccy === 'USD' && fx1s !== 1) ? (' · Paralelo (5 ses.): ' + ((fx1s - 1) * 100 >= 0 ? '+' : '') + ((fx1s - 1) * 100).toFixed(1) + '%') : ' · Ventana: 5 sesiones';
+      } else if (hasLongHist && earliestHist) {
+        var fxLong = (ccy === 'USD') ? pbvcFxRatioFromDate(earliestHist) : 1;
+        noteHtml = ' · Serie oficial desde ' + earliestHist + ((ccy === 'USD' && fxLong !== 1) ? (' · Paralelo: ' + ((fxLong - 1) * 100 >= 0 ? '+' : '') + ((fxLong - 1) * 100).toFixed(1) + '%') : '');
+      } else {
+        var fx20 = (ccy === 'USD') ? pbvcFxRatioForDays(28) : 1;
+        noteHtml = ' · Respaldo 20 sesiones' + ((ccy === 'USD' && fx20 !== 1) ? (' · Paralelo: ' + ((fx20 - 1) * 100 >= 0 ? '+' : '') + ((fx20 - 1) * 100).toFixed(1) + '%') : '');
+      }
+      pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + noteHtml;
     }
 
     var usdPar = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
@@ -6633,49 +6724,142 @@ window.runMonteCarlo = window.runStatSimulation;
     }
   };
 
-  window.updateBacktestSim = function () {
-    var tk = document.getElementById('bt-ticker')?.value || 'BVCC';
+  var PBVC_BT_CACHE = {};
+  window.updateBacktestSim = async function () {
+    var tk = (document.getElementById('bt-ticker')?.value || 'BVCC').toUpperCase();
     var st = document.getElementById('bt-strategy')?.value || 'sma_rsi';
-    var profiles = {
-      'BVCC': { bh: [100, 114, 128, 146, 168], mult: 1.15, dd: -9.4, sh: 1.92 },
-      'BPV':  { bh: [100, 121, 139, 164, 212], mult: 1.08, dd: -12.6, sh: 2.05 },
-      'RST.B':{ bh: [100, 108, 119, 131, 148], mult: 1.18, dd: -10.2, sh: 1.74 },
-      'MVZ.B':{ bh: [100, 105, 111, 118, 126], mult: 1.12, dd: -8.1, sh: 1.48 },
-      'BNC':  { bh: [100, 110, 121, 130, 141], mult: 1.15, dd: -11.8, sh: 1.84 },
-      'MPA':  { bh: [100, 116, 133, 152, 179], mult: 1.10, dd: -13.1, sh: 1.78 }
+    var stratNames = {
+      'sma_rsi': 'SMA20/50 + RSI',
+      'macd': 'Cruce MACD',
+      'bollinger': 'Bandas Bollinger'
     };
-    var stratMod = {
-      'sma_rsi':   { name: 'SMA20/50 + RSI', f: 1.00, ddAdj: 0, shAdj: 0 },
-      'macd':      { name: 'Cruce MACD', f: 0.94, ddAdj: -1.4, shAdj: -0.14 },
-      'bollinger': { name: 'Bandas Bollinger', f: 1.05, ddAdj: 1.1, shAdj: 0.12 }
-    };
-    var p = profiles[tk] || profiles['BVCC'];
-    var m = stratMod[st] || stratMod['sma_rsi'];
-    var bh = p.bh;
-    var strat = bh.map(function (v, idx) {
-      if (idx === 0) return 100;
-      var gain = (v - 100) * p.mult * m.f;
-      return Number((100 + gain).toFixed(1));
-    });
-    var retStrat = strat[strat.length - 1] - 100;
-    var retBh = bh[bh.length - 1] - 100;
-    var diff = retStrat - retBh;
-    var dd = p.dd + m.ddAdj;
-    var sh = Math.max(0.4, p.sh + m.shAdj);
+    var stratLabel = stratNames[st] || 'SMA20/50 + RSI';
 
-    var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
-    setTxt('bt-ret-strat', (retStrat >= 0 ? '+' : '') + retStrat.toFixed(1).replace('.', ',') + '%');
-    setTxt('bt-ret-bh', (retBh >= 0 ? '+' : '') + retBh.toFixed(1).replace('.', ',') + '%');
-    setTxt('bt-dd', dd.toFixed(1).replace('.', ',') + '%');
-    setTxt('bt-sharpe', sh.toFixed(2).replace('.', ','));
-
-    var conc = document.getElementById('bt-conclusion');
-    if (conc) {
-      conc.innerHTML = '<strong>Lectura conclusiva (' + tk + '):</strong> La regla <strong>' + m.name + '</strong> obtuvo <strong>' +
-        (diff >= 0 ? '+' : '') + diff.toFixed(1).replace('.', ',') + ' puntos</strong> frente a Comprar y Mantener, con un drawdown máximo de <strong>' +
-        dd.toFixed(1).replace('.', ',') + '%</strong> y un Ratio Sharpe de <strong>' + sh.toFixed(2).replace('.', ',') + '</strong>.';
+    // 1. Obtener serie histórica real de public.price_history (hasta 2 años), con respaldo de history_20
+    var series = PBVC_BT_CACHE[tk] || null;
+    if (!series) {
+      var url = (typeof SB_URL !== 'undefined' && SB_URL) || window.DEFAULT_SUPABASE_URL || '';
+      var key = (typeof SB_KEY !== 'undefined' && SB_KEY) || window.DEFAULT_SUPABASE_ANON_KEY || '';
+      if (url && key) {
+        try {
+          var res = await fetch(
+            url + '/rest/v1/price_history?ticker=eq.' + encodeURIComponent(tk) + '&select=trade_date,close_bs&order=trade_date.asc&limit=600',
+            { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } }
+          );
+          if (res && res.ok) {
+            var rows = await res.json();
+            if (Array.isArray(rows) && rows.length >= 5) {
+              series = rows
+                .map(function (r) { return { date: String(r.trade_date || '').slice(0, 10), px: Number(r.close_bs || 0) }; })
+                .filter(function (p) { return p.date && p.px > 0; });
+            }
+          }
+        } catch (_) {}
+      }
+      if (!series || series.length < 5) {
+        var liveMap = window.PBVC_LIVE_BY_TK || (typeof LIVE_BY_TK !== 'undefined' ? LIVE_BY_TK : {}) || {};
+        var liveRow = liveMap[tk] || {};
+        var h20Raw = liveRow.history_20;
+        if (typeof h20Raw === 'string') { try { h20Raw = JSON.parse(h20Raw); } catch (_) { h20Raw = []; } }
+        if (Array.isArray(h20Raw) && h20Raw.length >= 3) {
+          series = h20Raw.map(function (v, idx) {
+            if (typeof v === 'number') return { date: 'S-' + (h20Raw.length - idx), px: v };
+            return { date: String((v && v.date) || ('S-' + (h20Raw.length - idx))).slice(0, 10), px: Number((v && (v.close || v.price_bs || v.price)) || 0) };
+          }).filter(function (p) { return p.px > 0; });
+        }
+      }
+      if (series && series.length >= 3) PBVC_BT_CACHE[tk] = series;
     }
 
+    var setTxt = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    var conc = document.getElementById('bt-conclusion');
+    if (!series || series.length < 3) {
+      setTxt('bt-ret-strat', '—');
+      setTxt('bt-ret-bh', '—');
+      setTxt('bt-dd', '—');
+      setTxt('bt-sharpe', '—');
+      if (conc) conc.innerHTML = '<strong>Sin histórico suficiente (' + tk + '):</strong> Aún no hay suficientes cierres diarios registrados en <code>price_history</code> para simular esta emisora.';
+      return;
+    }
+
+    // 2. Simulación real día a día (base 100) sobre cierres reales de la BVC
+    var n = series.length;
+    var p0 = series[0].px;
+    var bhCurve = [];
+    var stratCurve = [];
+    var stratVal = 100;
+    var inPos = true;
+    var dailyStratRets = [];
+    var peak = 100;
+    var maxDd = 0;
+
+    var smaAt = function (idx, win) {
+      var s = Math.max(0, idx - win + 1);
+      var sum = 0;
+      for (var k = s; k <= idx; k++) sum += series[k].px;
+      return sum / (idx - s + 1);
+    };
+    var emaFast = series[0].px;
+    var emaSlow = series[0].px;
+
+    for (var i = 0; i < n; i++) {
+      var cur = series[i].px;
+      bhCurve.push(Number(((cur / p0) * 100).toFixed(2)));
+      if (i > 0) {
+        var prev = series[i - 1].px;
+        var r = prev > 0 ? ((cur - prev) / prev) : 0;
+        // Evitar distorsión por splits/errores extremos (>80% en un día)
+        if (Math.abs(r) > 0.8) r = 0;
+        var effR = inPos ? r : 0;
+        stratVal = stratVal * (1 + effR);
+        dailyStratRets.push(effR);
+        if (stratVal > peak) peak = stratVal;
+        var ddCur = peak > 0 ? ((stratVal - peak) / peak) * 100 : 0;
+        if (ddCur < maxDd) maxDd = ddCur;
+      }
+      stratCurve.push(Number(stratVal.toFixed(2)));
+
+      // Actualizar señal técnica para la sesión siguiente
+      emaFast = emaFast * (1 - 2 / 13) + cur * (2 / 13);
+      emaSlow = emaSlow * (1 - 2 / 27) + cur * (2 / 27);
+      if (st === 'macd') {
+        inPos = emaFast >= emaSlow;
+      } else if (st === 'bollinger') {
+        var wB = Math.min(20, i + 1);
+        var meanB = smaAt(i, wB);
+        var varSum = 0;
+        for (var b = Math.max(0, i - wB + 1); b <= i; b++) varSum += Math.pow(series[b].px - meanB, 2);
+        var sd = Math.sqrt(varSum / wB);
+        if (cur <= meanB - 1.2 * sd) inPos = true;
+        else if (cur >= meanB + 1.8 * sd) inPos = false;
+      } else {
+        // SMA corta vs SMA larga (adaptada a la longitud disponible)
+        var shortW = n >= 50 ? 15 : Math.max(3, Math.floor(n / 4));
+        var longW = n >= 50 ? 40 : Math.max(6, Math.floor(n / 2));
+        inPos = smaAt(i, shortW) >= smaAt(i, longW);
+      }
+    }
+
+    var retStrat = stratCurve[n - 1] - 100;
+    var retBh = bhCurve[n - 1] - 100;
+    var diff = retStrat - retBh;
+    var avgR = dailyStratRets.length ? (dailyStratRets.reduce(function (a, b) { return a + b; }, 0) / dailyStratRets.length) : 0;
+    var stdR = dailyStratRets.length > 1 ? Math.sqrt(dailyStratRets.reduce(function (a, b) { return a + Math.pow(b - avgR, 2); }, 0) / (dailyStratRets.length - 1)) : 0;
+    var sharpe = stdR > 0 ? ((avgR / stdR) * Math.sqrt(252)) : 0;
+    if (!Number.isFinite(sharpe)) sharpe = 0;
+
+    setTxt('bt-ret-strat', (retStrat >= 0 ? '+' : '') + retStrat.toFixed(1).replace('.', ',') + '%');
+    setTxt('bt-ret-bh', (retBh >= 0 ? '+' : '') + retBh.toFixed(1).replace('.', ',') + '%');
+    setTxt('bt-dd', maxDd.toFixed(1).replace('.', ',') + '%');
+    setTxt('bt-sharpe', sharpe.toFixed(2).replace('.', ','));
+
+    if (conc) {
+      conc.innerHTML = '<strong>Lectura real (' + tk + ' · ' + n + ' sesiones desde ' + series[0].date + '):</strong> La regla <strong>' + stratLabel + '</strong> obtuvo <strong>' +
+        (diff >= 0 ? '+' : '') + diff.toFixed(1).replace('.', ',') + ' puntos</strong> frente a Comprar y Mantener, con un drawdown máximo de <strong>' +
+        maxDd.toFixed(1).replace('.', ',') + '%</strong> y un Ratio Sharpe anualizado de <strong>' + sharpe.toFixed(2).replace('.', ',') + '</strong>.';
+    }
+
+    var labels = series.map(function (p) { return p.date.length === 10 ? p.date.slice(2) : p.date; });
     var cv = document.getElementById('chart-backtest');
     if (cv && window.Chart) {
       if (typeof charts !== 'undefined' && charts.bt) { try { charts.bt.destroy(); } catch (_) {} }
@@ -6684,17 +6868,20 @@ window.runMonteCarlo = window.runStatSimulation;
       charts.bt = new Chart(cv.getContext('2d'), {
         type: 'line',
         data: {
-          labels: ['2022', '2023', '2024', '2025', '2026'],
+          labels: labels,
           datasets: [
-            { label: m.name + ' (' + tk + ')', data: strat, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.25 },
-            { label: 'Comprar y Mantener (' + tk + ')', data: bh, borderColor: '#94A3B8', borderDash: [5, 5], tension: 0.25 }
+            { label: stratLabel + ' (' + tk + ')', data: stratCurve, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.2, pointRadius: n > 40 ? 0 : 2 },
+            { label: 'Comprar y Mantener (' + tk + ')', data: bhCurve, borderColor: '#94A3B8', borderDash: [5, 5], tension: 0.2, pointRadius: n > 40 ? 0 : 2 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { labels: { color: tc, boxWidth: 10, font: { size: 10 } } } },
-          scales: { x: { ticks: { color: tc }, grid: { color: gc } }, y: { ticks: { color: tc }, grid: { color: gc } } }
+          scales: {
+            x: { ticks: { color: tc, maxTicksLimit: 8, font: { size: 9 } }, grid: { display: false } },
+            y: { ticks: { color: tc, font: { size: 10 }, callback: function (v) { return 'Base ' + v; } }, grid: { color: gc } }
+          }
         }
       });
     }
