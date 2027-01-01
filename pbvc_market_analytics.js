@@ -888,41 +888,83 @@
 
     var isFlatOverlap = (activeRange === 'YTD' && snaps.length <= 3);
 
+    var ptRadius = labels.length <= 15 ? 2.5 : 0;
+
     charts.lines3.data.labels = labels;
-    charts.lines3.data.datasets[0].label = 'Mi Inversión (%)';
-    charts.lines3.data.datasets[0].borderColor = '#10B981';
-    charts.lines3.data.datasets[0].borderWidth = 2.2;
-    charts.lines3.data.datasets[0].borderDash = [];
-    charts.lines3.data.datasets[0].order = 1;
-    charts.lines3.data.datasets[0].pointRadius = labels.length > 35 ? 0 : 2.5;
-    charts.lines3.data.datasets[0].data = portSeries;
-
-    charts.lines3.data.datasets[1].label = 'IBC Caracas (%)';
-    charts.lines3.data.datasets[1].borderColor = '#38BDF8';
-    charts.lines3.data.datasets[1].borderWidth = isFlatOverlap ? 3.2 : 2;
-    charts.lines3.data.datasets[1].borderDash = isFlatOverlap ? [6, 4] : [];
-    charts.lines3.data.datasets[1].order = 2;
-    charts.lines3.data.datasets[1].pointRadius = labels.length > 35 ? 0 : 2.5;
-    charts.lines3.data.datasets[1].data = ibcSeries;
-
-    charts.lines3.data.datasets[2].label = 'Inflación / Paralelo (%)';
-    charts.lines3.data.datasets[2].borderColor = '#F59E0B';
-    charts.lines3.data.datasets[2].borderWidth = 2;
-    charts.lines3.data.datasets[2].borderDash = [5, 4];
-    charts.lines3.data.datasets[2].order = 3;
-    charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
-    charts.lines3.data.datasets[2].data = infSeries;
-
-    charts.lines3.data.datasets.forEach(function (ds) {
-      ds.pointHoverRadius = 4.5;
-      ds.pointHitRadius = 16;
-      ds.spanGaps = false;
-    });
+    charts.lines3.data.datasets = [
+      {
+        label: 'Mi Inversión (%)',
+        data: portSeries,
+        borderColor: '#10B981',
+        backgroundColor: '#10B981',
+        pointBorderColor: '#10B981',
+        pointBackgroundColor: '#10B981',
+        pointHoverBackgroundColor: '#10B981',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 1.5,
+        borderWidth: 2.4,
+        borderDash: [],
+        tension: 0.25,
+        fill: false,
+        order: 1,
+        pointRadius: ptRadius,
+        pointBorderWidth: 0,
+        pointHoverRadius: 4.5,
+        pointHitRadius: 16,
+        spanGaps: false
+      },
+      {
+        label: 'IBC Caracas (%)',
+        data: ibcSeries,
+        borderColor: '#38BDF8',
+        backgroundColor: '#38BDF8',
+        pointBorderColor: '#38BDF8',
+        pointBackgroundColor: '#38BDF8',
+        pointHoverBackgroundColor: '#38BDF8',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 1.5,
+        borderWidth: isFlatOverlap ? 3.2 : 2.2,
+        borderDash: isFlatOverlap ? [6, 4] : [],
+        tension: 0.25,
+        fill: false,
+        order: 2,
+        pointRadius: ptRadius,
+        pointBorderWidth: 0,
+        pointHoverRadius: 4.5,
+        pointHitRadius: 16,
+        spanGaps: false
+      },
+      {
+        label: 'Inflación / Paralelo (%)',
+        data: infSeries,
+        borderColor: '#F59E0B',
+        backgroundColor: '#F59E0B',
+        pointBorderColor: '#F59E0B',
+        pointBackgroundColor: '#F59E0B',
+        pointHoverBackgroundColor: '#F59E0B',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 1.5,
+        borderWidth: 2,
+        borderDash: [5, 4],
+        tension: 0.25,
+        fill: false,
+        order: 3,
+        pointRadius: ptRadius,
+        pointBorderWidth: 0,
+        pointHoverRadius: 4.5,
+        pointHitRadius: 16,
+        spanGaps: false
+      }
+    ];
     if (!charts.lines3.options) charts.lines3.options = {};
     charts.lines3.options.animation = { duration: 150 };
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
+    charts.lines3.options.elements = {
+      point: { radius: ptRadius, hoverRadius: 4.5, hitRadius: 16, borderWidth: 0 }
+    };
     if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
     if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
+    charts.lines3.options.scales.x.grid = { display: false };
     if (!charts.lines3.options.scales.x.ticks) charts.lines3.options.scales.x.ticks = {};
     // Fuerza que el primer punto y el último ("Hoy") aparezcan SIEMPRE en el eje X en todos los rangos
     charts.lines3.options.scales.x.ticks.autoSkip = false;
