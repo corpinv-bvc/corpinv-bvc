@@ -31,6 +31,21 @@
       } catch (_) {}
       return { url: window.DEFAULT_SUPABASE_URL, key: window.DEFAULT_SUPABASE_ANON_KEY };
     };
+    window.pbvcSbReadHeaders = function (key, extra) {
+      var k = key || window.DEFAULT_SUPABASE_ANON_KEY || '';
+      var h = Object.assign({ 'apikey': k }, extra || {});
+      var tok = '';
+      try {
+        var raw = localStorage.getItem(window.SB_SESSION_KEY);
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.access_token && String(s.access_token).indexOf('eyJ') === 0) tok = s.access_token;
+        }
+      } catch (_) {}
+      if (!tok && k && String(k).indexOf('eyJ') === 0) tok = k;
+      if (tok) h['Authorization'] = 'Bearer ' + tok;
+      return h;
+    };
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -539,11 +554,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.33')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.33</button>
+            <button onclick="showToast('Novedades v2.9.34')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.34</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.33')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.34')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1492,7 +1507,7 @@
               <p id="tm-pulse-lbl" class="text-[11px] muted">Pulso BVC: calculando emisoras en vivo...</p>
             </div>
             <div class="flex gap-1.5 text-[11px] font-bold">
-              <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D (Hoy)</option><option value="1S">1S (5 ses.)</option><option value="1M" selected>1M</option><option value="3M">3M</option><option value="6M">6M</option><option value="YTD">YTD (Año en curso)</option><option value="1A">1A (12 meses)</option></select>
+              <select id="tm-period" onchange="renderTreemap()" class="input-field w-auto"><option value="1D">1D (Últ. rueda)</option><option value="1S">1S (5 ses.)</option><option value="1M" selected>1M</option><option value="3M">3M</option><option value="6M">6M</option><option value="YTD">YTD (Año en curso)</option><option value="1A">1A (12 meses)</option></select>
               <select id="tm-ccy" onchange="renderTreemap()" class="input-field w-auto"><option value="USD">USD</option><option value="Bs">Bs.</option></select>
             </div>
           </div>
@@ -4810,7 +4825,7 @@
 
     async function hydrateLiveBvc() {
       try {
-        var headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+        var headers = window.pbvcSbReadHeaders(SB_KEY);
         var results = [null, null]; // Sincronización exacta manejada por syncSupabaseExact()
         var mpRes = results[0];
         var newsRes = results[1];
@@ -5607,11 +5622,7 @@
     try {
       var rpcRes = await fetch(url + '/rest/v1/rpc/get_treemap_baseline', {
         method: 'POST',
-        headers: {
-          'apikey': key,
-          'Authorization': 'Bearer ' + key,
-          'Content-Type': 'application/json'
-        },
+        headers: window.pbvcSbReadHeaders(key, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ p_from_date: fromIso })
       });
       if (rpcRes && rpcRes.ok) {
@@ -5641,7 +5652,7 @@
       try {
         var dirRes = await fetch(
           url + '/rest/v1/price_history?select=ticker,trade_date,close_bs&trade_date=gte.' + fromIso + '&order=trade_date.asc&limit=1000',
-          { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } }
+          { headers: window.pbvcSbReadHeaders(key) }
         );
         if (dirRes && dirRes.ok) {
           okStatus = true;
@@ -5790,7 +5801,7 @@
         noteHtml = ' · Sin sesiones operadas aún en ' + curYear + ' (YTD arranca con la primera rueda del año)';
       } else if (period === '1D') {
         var fx1d = (ccy === 'USD') ? pbvcFxRatioForDays(1) : 1;
-        noteHtml = (ccy === 'USD' && fx1d !== 1) ? (' · Paralelo (1D): ' + ((fx1d - 1) * 100 >= 0 ? '+' : '') + ((fx1d - 1) * 100).toFixed(1) + '%') : '';
+        noteHtml = ' · Última rueda operada' + ((ccy === 'USD' && fx1d !== 1) ? (' · Paralelo (1D): ' + ((fx1d - 1) * 100 >= 0 ? '+' : '') + ((fx1d - 1) * 100).toFixed(1) + '%') : '');
       } else if (period === '1S') {
         var fx1s = (ccy === 'USD') ? pbvcFxRatioForDays(7) : 1;
         noteHtml = (ccy === 'USD' && fx1s !== 1) ? (' · Paralelo (5 ses.): ' + ((fx1s - 1) * 100 >= 0 ? '+' : '') + ((fx1s - 1) * 100).toFixed(1) + '%') : ' · Ventana: 5 sesiones';
@@ -6487,7 +6498,7 @@
     if (!SB_URL && window.DEFAULT_SUPABASE_URL) SB_URL = window.DEFAULT_SUPABASE_URL;
     if (!SB_KEY && window.DEFAULT_SUPABASE_ANON_KEY) SB_KEY = window.DEFAULT_SUPABASE_ANON_KEY;
     if (!SB_KEY) return;
-    var headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+    var headers = window.pbvcSbReadHeaders(SB_KEY);
     try {
       var resAll = await Promise.all([
         fetch(SB_URL + '/rest/v1/market_prices?select=ticker,price_bs,ibc,change_pct,volume_bs,volume_shares,bid_price,bid_vol,ask_price,ask_vol,sma20,history_20', { headers: headers }),
@@ -6781,7 +6792,7 @@ window.runMonteCarlo = window.runStatSimulation;
         try {
           var res = await fetch(
             url + '/rest/v1/price_history?ticker=eq.' + encodeURIComponent(tk) + '&select=trade_date,close_bs&order=trade_date.asc&limit=600',
-            { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } }
+            { headers: window.pbvcSbReadHeaders(key) }
           );
           if (res && res.ok) {
             var rows = await res.json();
@@ -7040,7 +7051,7 @@ window.runMonteCarlo = window.runStatSimulation;
     try {
       var hRes = await fetch(
         cfg.url + '/rest/v1/price_history?ticker=eq.' + encodeURIComponent(tk) + '&select=trade_date,close_bs&order=trade_date.desc&limit=' + limit,
-        { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + cfg.key } }
+        { headers: window.pbvcSbReadHeaders(cfg.key) }
       );
       if (hRes.ok) {
         var hRows = await hRes.json();
