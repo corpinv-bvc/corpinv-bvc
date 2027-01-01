@@ -537,11 +537,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.23')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.23</button>
+            <button onclick="showToast('Novedades v2.9.24')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.24</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.23')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.24')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -1103,7 +1103,10 @@
           </div>
 
           <div class="card rounded-xl p-4 space-y-2.5">
-            <h2 class="text-sm font-black">Tu Programa de Referidos y Tickets</h2>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-black">Tu Programa de Referidos y Tickets</h2>
+              <button type="button" onclick="window.pbvcRefreshReferrals && window.pbvcRefreshReferrals(true)" class="rounded-lg card-2 px-2.5 py-1 text-[10.5px] font-extrabold text-sky-400 hover:border-sky-400/60 transition">↻ Actualizar</button>
+            </div>
             <div class="card-2 rounded-xl p-3 text-xs space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div><div class="text-[10px] muted">Tu ID de Referido</div><code id="perfil-ref-code" class="text-sm font-black">—</code></div>
@@ -1123,6 +1126,13 @@
                 <div class="text-[10px] muted mt-1">Niveles: 10 verificados = 30 días PRO · 25 = 90 días PRO · 50 = 180 días PRO</div>
               </div>
               <div id="perfil-ref-rewards-list" class="pt-1 space-y-1.5 text-[11px]"></div>
+              <div class="pt-2 border-t space-y-1.5" style="border-color: var(--border);">
+                <div class="text-[10px] font-bold uppercase muted">Canjear Ticket PRO</div>
+                <div class="flex items-center gap-1.5">
+                  <input id="perfil-ticket-input" type="text" maxlength="24" placeholder="Pega tu código de ticket (ej. PRO-...)" class="input-field py-1.5 text-xs uppercase flex-1" />
+                  <button type="button" onclick="window.pbvcRedeemReferralTicket && window.pbvcRedeemReferralTicket()" class="rounded-lg px-3 py-1.5 text-[11px] font-extrabold shrink-0" style="background: var(--gold); color: #0E1F38;">Canjear</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -6748,6 +6758,36 @@ window.runMonteCarlo = window.runStatSimulation;
     }).join('');
   };
 
+  async function pbvcCallReferralEngine(payload, tokenOverride) {
+    var cfg = getSbCfg();
+    var sess = getStoredSession();
+    var tok = tokenOverride || currentToken || (sess && sess.access_token) || '';
+    if (!cfg || !cfg.url || !cfg.key || !tok) return { ok: false, status: 0, data: null };
+    async function doPost(t) {
+      var res = await fetch(cfg.url + '/functions/v1/referral-engine', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.key,
+          'Authorization': 'Bearer ' + t
+        },
+        body: JSON.stringify(payload)
+      });
+      var data = await res.json().catch(function () { return null; });
+      return { ok: res.ok, status: res.status, data: data };
+    }
+    var out = await doPost(tok);
+    if (out.status === 401 && sess && sess.refresh_token && typeof pbvcRefreshAccessToken === 'function') {
+      var renewed = await pbvcRefreshAccessToken(cfg, sess);
+      if (renewed && renewed.access_token) {
+        currentToken = renewed.access_token;
+        if (renewed.user) currentUser = renewed.user;
+        out = await doPost(renewed.access_token);
+      }
+    }
+    return out;
+  }
+
   async function loadUserReferrals(user, token) {
     var codeEl = document.getElementById('perfil-ref-code');
     var linkEl = document.getElementById('perfil-ref-link');
@@ -6755,8 +6795,9 @@ window.runMonteCarlo = window.runStatSimulation;
     var goalEl = document.getElementById('perfil-ref-goal');
     var tktEl = document.getElementById('perfil-ref-tickets');
     var barEl = document.getElementById('perfil-ref-bar');
-    if (!user || !token) return;
-    var cfg = getSbCfg();
+    var tok = token || currentToken || (getStoredSession() && getStoredSession().access_token) || '';
+    if (!tok) return null;
+
     var PENDING_REF_KEY = 'bvc_pending_ref_v1';
     var DEVICE_FP_KEY = 'bvc_device_fp_v1';
     var deviceId = 'dev-fallback';
@@ -6767,28 +6808,27 @@ window.runMonteCarlo = window.runStatSimulation;
         localStorage.setItem(DEVICE_FP_KEY, deviceId);
       }
     } catch (_) {}
+
     var pendingRef = '';
     try { pendingRef = (localStorage.getItem(PENDING_REF_KEY) || '').trim().toUpperCase(); } catch (_) {}
     if (!pendingRef && user && user.user_metadata && user.user_metadata.referred_by) {
       pendingRef = String(user.user_metadata.referred_by).trim().toUpperCase();
     }
+    if (!pendingRef) {
+      var claims = decodeJwtPayload(tok);
+      if (claims && claims.user_metadata && claims.user_metadata.referred_by) {
+        pendingRef = String(claims.user_metadata.referred_by).trim().toUpperCase();
+      }
+    }
+
     try {
-      var res = await fetch(cfg.url + '/functions/v1/referral-engine', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': cfg.key,
-          'Authorization': 'Bearer ' + token
-        },
-        body: JSON.stringify({
-          action: 'sync_profile',
-          ref_code: pendingRef,
-          device_id: deviceId
-        })
-      });
-      if (!res.ok) return;
-      var data = await res.json();
-      if (!data || !data.ok) return;
+      var out = await pbvcCallReferralEngine({
+        action: 'sync_profile',
+        ref_code: pendingRef,
+        device_id: deviceId
+      }, tok);
+      if (!out.ok || !out.data || !out.data.ok) return null;
+      var data = out.data;
       if (pendingRef) {
         try { localStorage.removeItem(PENDING_REF_KEY); } catch (_) {}
       }
@@ -6821,15 +6861,54 @@ window.runMonteCarlo = window.runStatSimulation;
         } else {
           rwBox.innerHTML = '<div class="text-[10px] font-bold uppercase muted">Tus Tickets de Recompensa</div>' + rewards.map(function (rw) {
             var redeemed = rw.status === 'redeemed';
+            var safeCode = String(rw.ticket_code || 'TICKET').replace(/[^A-Z0-9_-]/gi, '');
+            var actionHtml = redeemed
+              ? '<span class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-700 text-slate-300">Canjeado</span>'
+              : '<button type="button" onclick="window.pbvcRedeemReferralTicket(\'' + safeCode + '\')" class="rounded px-2 py-0.5 text-[10px] font-extrabold bg-emerald-500 text-emerald-950 hover:bg-emerald-400">Canjear ahora</button>';
             return '<div class="card rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">' +
-              '<div><code class="font-black text-emerald-400">' + (rw.ticket_code || 'TICKET') + '</code> <span class="muted">· Nivel ' + (rw.tier || '') + ' (' + (rw.days_granted || 30) + ' días PRO)</span></div>' +
-              '<span class="rounded px-1.5 py-0.5 text-[10px] font-bold ' + (redeemed ? 'bg-slate-700 text-slate-300' : 'bg-emerald-500/20 text-emerald-300') + '">' + (redeemed ? 'Canjeado' : 'Disponible') + '</span>' +
+              '<div><code class="font-black text-emerald-400">' + safeCode + '</code> <span class="muted">· Nivel ' + (rw.tier || '') + ' (' + (rw.days_granted || 30) + ' días PRO)</span></div>' +
+              actionHtml +
             '</div>';
           }).join('');
         }
       }
-    } catch (_) {}
+      return data;
+    } catch (e) {
+      console.warn('[PBVC] loadUserReferrals error:', e);
+      return null;
+    }
   }
+
+  window.pbvcRefreshReferrals = async function (showMsg) {
+    var d = await loadUserReferrals(currentUser, currentToken);
+    if (showMsg && typeof window.showToast === 'function') {
+      window.showToast(d ? 'Estado de referidos actualizado' : 'No se pudo actualizar referidos en este momento');
+    }
+    return d;
+  };
+
+  window.pbvcRedeemReferralTicket = async function (explicitCode) {
+    var inp = document.getElementById('perfil-ticket-input');
+    var code = String(explicitCode || (inp && inp.value) || '').trim().toUpperCase();
+    if (!code) {
+      if (typeof window.showToast === 'function') window.showToast('Ingresa un código de ticket válido');
+      return;
+    }
+    var out = await pbvcCallReferralEngine({
+      action: 'redeem_ticket',
+      ticket_code: code
+    });
+    if (!out.ok || !out.data || !out.data.ok) {
+      var errMsg = (out.data && out.data.error) || 'No se pudo canjear el ticket';
+      if (typeof window.showToast === 'function') window.showToast(errMsg);
+      return;
+    }
+    if (inp) inp.value = '';
+    await loadUserReferrals(currentUser, currentToken);
+    if (typeof window.showToast === 'function') {
+      window.showToast('¡Ticket canjeado! Se sumaron ' + (out.data.days_granted || 30) + ' días PRO a tu cuenta.');
+    }
+  };
 
   async function fetchLiveDollarRates() {
     try {
@@ -7872,6 +7951,18 @@ window.runMonteCarlo = window.runStatSimulation;
           options: refCode ? { data: { referred_by: refCode } } : undefined
         });
         if (su.error) { setAuthMsg(su.error.message || 'No se pudo crear la cuenta.', true); return; }
+        if (su.data && su.data.session && su.data.session.access_token) {
+          currentUser = su.data.user || null;
+          currentToken = su.data.session.access_token;
+          try {
+            localStorage.setItem(SB_SESSION_KEY, JSON.stringify({
+              user: su.data.user,
+              access_token: su.data.session.access_token,
+              refresh_token: su.data.session.refresh_token || ''
+            }));
+          } catch (_) {}
+          await loadUserReferrals(currentUser, currentToken);
+        }
         setAuthMsg('¡Cuenta creada! Revisa tu correo desde hola@portafoliobvc.com para confirmar tu acceso.', false);
       } else {
         var si = await sb.auth.signInWithPassword({ email: email, password: password });
@@ -7953,18 +8044,53 @@ window.runMonteCarlo = window.runStatSimulation;
     var pub = document.getElementById('public-landing-shell');
     var app = document.getElementById('app-logged-shell');
     await fetchLiveMarketAndNews();
-    var sess = getStoredSession();
+    var sb = ensureSbClient();
+    var sess = null;
+    // Priorizar sesión fresca de Supabase Auth (captura enlaces de confirmación de correo #access_token / ?code)
+    if (sb && sb.auth && typeof sb.auth.getSession === 'function') {
+      try {
+        var gs = await sb.auth.getSession();
+        if (gs && gs.data && gs.data.session && gs.data.session.access_token) {
+          sess = {
+            user: gs.data.session.user || null,
+            access_token: gs.data.session.access_token,
+            refresh_token: gs.data.session.refresh_token || ''
+          };
+          try { localStorage.setItem(SB_SESSION_KEY, JSON.stringify(sess)); } catch (_) {}
+        }
+      } catch (_) {}
+      try {
+        sb.auth.onAuthStateChange(function (evt, sObj) {
+          if ((evt === 'SIGNED_IN' || evt === 'TOKEN_REFRESHED') && sObj && sObj.access_token) {
+            currentToken = sObj.access_token;
+            if (sObj.user) currentUser = sObj.user;
+            try {
+              localStorage.setItem(SB_SESSION_KEY, JSON.stringify({
+                user: sObj.user || currentUser,
+                access_token: sObj.access_token,
+                refresh_token: sObj.refresh_token || ''
+              }));
+            } catch (_) {}
+            loadUserReferrals(currentUser, currentToken);
+          }
+        });
+      } catch (_) {}
+    }
+    if (!sess) sess = getStoredSession();
     if (sess && sess.access_token) {
       currentToken = sess.access_token;
       currentUser = sess.user;
       if (!currentUser) {
         var claims = decodeJwtPayload(currentToken);
-        if (claims) currentUser = { id: claims.sub, email: claims.email || '' };
+        if (claims) currentUser = { id: claims.sub, email: claims.email || '', user_metadata: claims.user_metadata || {} };
       }
       if (pub) pub.classList.add('hidden');
       if (app) app.classList.remove('hidden');
       updateUserUi(currentUser, null);
-      await loadUserPortfolioFromCloud(currentUser, currentToken);
+      await Promise.all([
+        loadUserPortfolioFromCloud(currentUser, currentToken),
+        loadUserReferrals(currentUser, currentToken)
+      ]);
     } else {
       if (pub) pub.classList.remove('hidden');
       if (app) app.classList.add('hidden');
