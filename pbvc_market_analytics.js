@@ -425,7 +425,7 @@
       var m = {};
       arr.forEach(function (row) {
         var dt = String(row.fecha || row.date || '').slice(0, 10);
-        var val = Number(row.promedio || row.valor || row.price || 0);
+        var val = Number(row.promedio || row.venta || row.compra || row.valor || row.price || 0);
         if (dt && val > 0) m[dt] = val;
       });
       PBVC_PAR_HIST_MAP = m;
@@ -540,16 +540,18 @@
       return;
     }
 
-    // 1. IBC histórico real (BVC junio–diciembre 2026 + snapshots + dato vivo Supabase)
+    // 1. IBC histórico real (cierres oficiales BVC junio–diciembre 2026 + snapshots + dato vivo Supabase)
     var IBC_SEED = {
       '2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
       '2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
       '2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
-      '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-22': 7247.61,
-      '2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
-      '2026-10-13': 9385.56, '2026-10-16': 9907.90, '2026-10-30': 8483.27,
-      '2026-11-06': 8351.09, '2026-11-13': 8745.52, '2026-11-17': 9009.34,
-      '2026-11-20': 9157.61, '2026-11-25': 9584.94, '2026-11-26': 9667.93
+      '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-08': 6374.38,
+      '2026-09-22': 7247.61, '2026-09-25': 7340.50, '2026-09-28': 7324.03,
+      '2026-09-30': 7257.00, '2026-10-09': 9385.56, '2026-10-13': 9385.56,
+      '2026-10-16': 9907.90, '2026-10-30': 8483.27, '2026-11-06': 8351.09,
+      '2026-11-13': 8745.52, '2026-11-17': 9009.34, '2026-11-20': 9157.61,
+      '2026-11-25': 9584.94, '2026-11-26': 9667.93, '2026-12-23': 9333.34,
+      '2026-12-30': 9981.09
     };
     var ibcByDate = Object.assign({}, IBC_SEED);
     var st = window.state || {};
@@ -576,12 +578,24 @@
     var earliestIbcDate = ibcKeys[0] || '2026-06-09';
     function getIbcAt(d) {
       if (ibcByDate[d]) return ibcByDate[d];
-      var best = 0;
+      var prevKey = '', nextKey = '';
       for (var i = 0; i < ibcKeys.length; i++) {
-        if (ibcKeys[i] <= d) best = ibcByDate[ibcKeys[i]];
-        else break;
+        if (ibcKeys[i] <= d) prevKey = ibcKeys[i];
+        else { nextKey = ibcKeys[i]; break; }
       }
-      return best;
+      if (!prevKey) return 0;
+      if (nextKey) {
+        var msPrev = Date.parse(prevKey + 'T00:00:00');
+        var msNext = Date.parse(nextKey + 'T00:00:00');
+        var msCur = Date.parse(d + 'T00:00:00');
+        var gapDays = (msNext - msPrev) / 86400000;
+        // Entre hitos históricos separados >4 días (antes de capturas diarias), puentea linealmente para evitar mesetas falsas
+        if (gapDays > 4 && msCur > msPrev && msCur < msNext) {
+          var ratio = (msCur - msPrev) / (msNext - msPrev);
+          return ibcByDate[prevKey] + (ibcByDate[nextKey] - ibcByDate[prevKey]) * ratio;
+        }
+      }
+      return ibcByDate[prevKey];
     }
 
     // 2. Fechas reales combinadas según el rango seleccionado
@@ -725,7 +739,13 @@
         holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
         cfSell = sold * (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
       } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
+        var oldShDiv = holdingsSh[tk] || 0;
+        if (oldShDiv > 0 && sh > 0 && lastBuyPx[tk] > 0) {
+          // Diluye el precio de referencia proporcionalmente al dividendo en acciones para evitar saltos espurios en el TWR
+          lastBuyPx[tk] = lastBuyPx[tk] * (oldShDiv / (oldShDiv + sh));
+        }
         holdingsSh[tk] += sh;
+        return { cfBuy: 0, cfSell: 0, isStockDiv: true, tk: tk, addedSh: sh };
       } else if (tp === 'SPLIT') {
         holdingsSh[tk] *= f;
         if (lastBuyPx[tk]) lastBuyPx[tk] /= f;
@@ -764,6 +784,15 @@
         var res = applyTradeToHoldings(t);
         cfBuy += res.cfBuy;
         cfSell += res.cfSell;
+        // Si hubo dividendo en acciones en una fecha sin cierre ex-dividendo real en price_history, neutralizar el salto en el flujo
+        if (res.isStockDiv && res.tk && res.addedSh > 0) {
+          var pmTk = priceMapsByTk[res.tk];
+          var hasExactClose = pmTk && pmTk[d] > 0;
+          if (!hasExactClose) {
+            var refPx = getRealStockPriceAt(res.tk, d, lastBuyPx[res.tk] || 0);
+            if (refPx > 0) cfBuy += res.addedSh * refPx;
+          }
+        }
       });
       var curVal = markPortfolioToMarket(d);
       var portPct = null;
@@ -834,6 +863,32 @@
     charts.lines3.data.datasets[2].borderColor = '#F59E0B';
     charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
     charts.lines3.data.datasets[2].data = infSeries;
+    charts.lines3.data.datasets.forEach(function (ds) {
+      ds.pointHoverRadius = 4;
+      ds.pointHitRadius = 14;
+    });
+    if (!charts.lines3.options) charts.lines3.options = {};
+    charts.lines3.options.interaction = { mode: 'index', intersect: false };
+    if (!charts.lines3.options.plugins) charts.lines3.options.plugins = {};
+    charts.lines3.options.plugins.tooltip = {
+      enabled: true,
+      mode: 'index',
+      intersect: false,
+      callbacks: {
+        title: function (items) {
+          if (!items || !items.length) return '';
+          var idx = items[0].dataIndex;
+          var sn = snaps[idx];
+          return sn ? (sn.date === todayStr ? ('Hoy (' + sn.date + ')') : sn.date) : (items[0].label || '');
+        },
+        label: function (ctx) {
+          var v = ctx.parsed && ctx.parsed.y;
+          if (v === null || v === undefined || !isFinite(v)) return null;
+          var sign = v >= 0 ? '+' : '';
+          return ' ' + ctx.dataset.label + ': ' + sign + v.toFixed(2).replace('.', ',') + '%';
+        }
+      }
+    };
     charts.lines3.update();
 
     var interpEl = document.getElementById('lines3-interpretation');
@@ -1276,22 +1331,98 @@
 
 
   // === FUENTE ÚNICA HISTÓRICO BCV (DolarAPI oficial) + SALIDA SIN PERDER / DIVIDENDOS POR CARTERA ACTIVA (v2.0) ===
+  var PBVC_BCV_HIST_PROMISE = null;
   window.pbvcLoadBcvHist = async function pbvcLoadBcvHist() {
-    if (window.PBVC_BCV_HIST_CACHE && window.PBVC_BCV_HIST_CACHE.length) return window.PBVC_BCV_HIST_CACHE;
-    try {
-      var res = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/oficial');
-      if (res && res.ok) {
-        var arr = await res.json();
-        if (Array.isArray(arr) && arr.length) {
-          window.PBVC_BCV_HIST_CACHE = arr
-            .filter(function (x) { return x && x.fecha && Number(x.promedio) > 0; })
-            .map(function (x) { return { date: String(x.fecha).slice(0, 10), rate: Number(x.promedio) }; })
-            .sort(function (a, b) { return a.date.localeCompare(b.date); });
-          return window.PBVC_BCV_HIST_CACHE;
+    if (Array.isArray(window.PBVC_BCV_HIST_CACHE) && window.PBVC_BCV_HIST_CACHE.length) return window.PBVC_BCV_HIST_CACHE;
+    if (PBVC_BCV_HIST_PROMISE) return PBVC_BCV_HIST_PROMISE;
+    PBVC_BCV_HIST_PROMISE = (async function () {
+      var parseRows = function (arr) {
+        if (!Array.isArray(arr) || !arr.length) return [];
+        return arr
+          .map(function (x) {
+            var dt = String((x && (x.fecha || x.date)) || '').slice(0, 10);
+            var rt = Number((x && (x.promedio || x.venta || x.compra || x.valor || x.price)) || 0);
+            return (dt && rt > 0) ? { date: dt, rate: rt } : null;
+          })
+          .filter(Boolean)
+          .sort(function (a, b) { return a.date.localeCompare(b.date); });
+      };
+      // 1. Intenta caché localStorage instantáneo si ya existe
+      try {
+        var cachedRaw = localStorage.getItem('bvc_hist_bcv_cache_v1');
+        if (cachedRaw) {
+          var parsed = JSON.parse(cachedRaw);
+          if (Array.isArray(parsed) && parsed.length > 10) {
+            window.PBVC_BCV_HIST_CACHE = parsed;
+          }
         }
+      } catch (_) {}
+
+      // 2. Descarga histórico oficial fresco desde DolarAPI
+      var endpoints = [
+        'https://ve.dolarapi.com/v1/historicos/dolares/oficial',
+        'https://ve.dolarapi.com/v1/historicos/dolares'
+      ];
+      for (var i = 0; i < endpoints.length; i++) {
+        try {
+          var res = await fetch(endpoints[i]);
+          if (res && res.ok) {
+            var raw = await res.json();
+            if (Array.isArray(raw) && raw.length) {
+              var filtered = i === 1
+                ? raw.filter(function (x) { return x && String(x.fuente || '').toLowerCase() === 'oficial'; })
+                : raw;
+              var clean = parseRows(filtered);
+              if (clean.length) {
+                window.PBVC_BCV_HIST_CACHE = clean;
+                try { localStorage.setItem('bvc_hist_bcv_cache_v1', JSON.stringify(clean)); } catch (_) {}
+                if (typeof window.calcFx === 'function') { try { window.calcFx(); } catch (_) {} }
+                if (typeof window.renderWallets === 'function') { try { window.renderWallets(); } catch (_) {} }
+                if (typeof window.pbvcUpdateHeaderFxStrip === 'function') { try { window.pbvcUpdateHeaderFxStrip(); } catch (_) {} }
+                return clean;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      return Array.isArray(window.PBVC_BCV_HIST_CACHE) ? window.PBVC_BCV_HIST_CACHE : [];
+    })();
+    var outArr = await PBVC_BCV_HIST_PROMISE;
+    PBVC_BCV_HIST_PROMISE = null;
+    return outArr;
+  };
+
+  window.pbvcGetHistBcvForDate = function (dateStr, fallbackRate) {
+    var iso = String(dateStr || '').slice(0, 10);
+    var hist = window.PBVC_BCV_HIST_CACHE;
+    if (!Array.isArray(hist) || !hist.length) {
+      if (typeof window.pbvcLoadBcvHist === 'function') window.pbvcLoadBcvHist();
+      return fallbackRate || 0;
+    }
+    var best = 0;
+    for (var i = 0; i < hist.length; i++) {
+      if (hist[i].date <= iso) best = hist[i].rate;
+      else break;
+    }
+    if (best > 0) return best;
+    return (hist[0] && hist[0].rate > 0) ? hist[0].rate : (fallbackRate || 0);
+  };
+
+  window.pbvcFetchBcvForDate = async function (dateStr) {
+    var iso = String(dateStr || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return 0;
+    var parts = iso.split('-');
+    try {
+      var res = await fetch('https://ve.dolarapi.com/v1/historicos/dolares/oficial/' + parts[0] + '/' + parts[1] + '/' + parts[2]);
+      if (res && res.ok) {
+        var d = await res.json();
+        var v = Number((d && (d.promedio || d.venta || d.compra || d.valor)) || 0);
+        if (v > 0) return v;
       }
     } catch (_) {}
-    return [];
+    var arr = await window.pbvcLoadBcvHist();
+    if (Array.isArray(arr) && arr.length) return window.pbvcGetHistBcvForDate(iso, 0);
+    return 0;
   };
 
   window.pbvcRenderSalidaAndDividends = function pbvcRenderSalidaAndDividends() {
@@ -2156,7 +2287,9 @@
     renderInteractiveCalendar();
     initInteractiveBetaTicker();
     calcBuyBs();
-    setTimeout(function () { window.setLines3Range(PBVC_LAST_RANGE || 'D1'); }, 250);
+    if (typeof window.pbvcLoadBcvHist === 'function') window.pbvcLoadBcvHist();
+    if (typeof window.pbvcUpdateHeaderFxStrip === 'function') window.pbvcUpdateHeaderFxStrip();
+    setTimeout(function () { window.setLines3Range(PBVC_LAST_RANGE || 'D1'); if (typeof window.pbvcUpdateHeaderFxStrip === 'function') window.pbvcUpdateHeaderFxStrip(); }, 250);
     syncSupabaseExact();
   }
 
