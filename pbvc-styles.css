@@ -240,3 +240,26 @@
     body.pbvc-essential-mode .pbvc-essential-expand { grid-column: 1 / -1 !important; }
     .pbvc-essential-only { display: none; }
     body.pbvc-essential-mode .pbvc-essential-only { display: flex; }
+
+/* === CINTILLO EN VIVO BVC (#pbvc-live-ticker-wrap / #pbvc-live-ticker-track) === */
+#pbvc-live-ticker-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  cursor: grab;
+  white-space: nowrap;
+}
+#pbvc-live-ticker-wrap:active {
+  cursor: grabbing;
+}
+#pbvc-live-ticker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+  white-space: nowrap;
+  will-change: transform;
+}
+#pbvc-live-ticker-track > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
