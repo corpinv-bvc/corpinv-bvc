@@ -537,11 +537,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.24')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.24</button>
+            <button onclick="showToast('Novedades v2.9.25')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.25</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.24')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.25')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -2462,15 +2462,23 @@
         }
       }
       document.getElementById('kpi-usd').textContent = '$' + (w.usd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      document.getElementById('kpi-bs').textContent = 'Bs. ' + w.bs.toLocaleString('en-US', { minimumFractionDigits: 2 });
+      const curBcv = fxBcvNow > 0 ? ((w.bs || 0) / fxBcvNow) : 0;
+      document.getElementById('kpi-bs').textContent = `A BCV: $${curBcv.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Bs. ${(w.bs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       const realGainUsd = (w.usd || 0) - invUsdNow;
       const realGainPct = invUsdNow > 0 ? (realGainUsd / invUsdNow) * 100 : 0;
-      document.getElementById('kpi-var').textContent = `${realGainPct >= 0 ? '+' : ''}${realGainPct.toFixed(2)}% real · ${realGainUsd >= 0 ? '+$' : '-$'}${Math.abs(realGainUsd).toFixed(2)}`;
+      const kpiVarEl = document.getElementById('kpi-var');
+      if (kpiVarEl) {
+        kpiVarEl.textContent = `${realGainPct >= 0 ? '+' : ''}${realGainPct.toFixed(2)}% real · ${realGainUsd >= 0 ? '+$' : '-$'}${Math.abs(realGainUsd).toFixed(2)}`;
+        kpiVarEl.classList.toggle('text-rose-400', realGainUsd < 0);
+        kpiVarEl.classList.toggle('text-emerald-400', realGainUsd >= 0);
+      }
       const kpiVarSub = document.getElementById('kpi-var-sub');
       if (kpiVarSub) {
         const nomBsGain = (w.bs || 0) - (w.costBs || 0);
         const nomBsPct = (w.costBs || 0) > 0 ? (nomBsGain / w.costBs) * 100 : 0;
         kpiVarSub.textContent = `Nominal Bs.: ${nomBsPct >= 0 ? '+' : ''}${nomBsPct.toFixed(2)}% (${nomBsGain >= 0 ? '+' : '-'}Bs. ${Math.abs(nomBsGain).toLocaleString('es-VE', { maximumFractionDigits: 2 })})`;
+        kpiVarSub.classList.toggle('text-rose-400', nomBsGain < 0);
+        kpiVarSub.classList.toggle('text-emerald-400', nomBsGain >= 0);
       }
       document.getElementById('positions-body').innerHTML = w.positions.map((p, idx) => `<tr><td class="px-3 py-2 font-extrabold">${p.ticker}</td><td class="px-3 py-2 text-right sensitive">${p.qty.toLocaleString('en-US')}</td><td class="px-3 py-2 text-right"><input type="number" step="0.01" data-pos-price-tk="${p.ticker}" value="${Number(p.liveBs || p.avgBs).toFixed(2)}" class="input-field !py-1 !px-2 text-right w-24 inline-block font-bold" /></td><td class="px-3 py-2 text-right font-bold sensitive">$${p.usd.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td><td class="px-3 py-2 text-right font-bold sensitive ${p.chg.startsWith('-') ? 'text-rose-400' : 'text-emerald-400'}">${p.chg}</td><td class="px-3 py-2 text-right"><button onclick="deletePos(${idx})" class="text-rose-400 hover:underline">Borrar</button></td></tr>`).join('');
       // Actualiza barras de Distribución por Acción con posiciones reales
@@ -2487,7 +2495,7 @@
       // Actualiza gráficas de Contraste y Distribución en vivo
       if (charts && charts.contrast) {
         charts.contrast.data.labels = w.positions.map(p => p.ticker);
-        charts.contrast.data.datasets[0].data = w.positions.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / 365).toFixed(2)));
+        charts.contrast.data.datasets[0].data = w.positions.map(p => Number((p.invUsdHist || ((p.costBs || (p.qty * p.avgBs)) / fxLiveNow)).toFixed(2)));
         charts.contrast.data.datasets[1].data = w.positions.map(p => Number((p.usd || 0).toFixed(2)));
         charts.contrast.update();
       }
