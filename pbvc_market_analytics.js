@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_market_analytics.js | Versión: v2.0.2 (2027-01-01)
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.3 (2027-01-01)
  * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
@@ -786,19 +786,23 @@
       var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
       if (!holdingsSh[tk]) holdingsSh[tk] = 0;
       var cfBuy = 0, cfSell = 0;
-      // Valora el flujo externo al mismo precio de mercado usado por markPortfolioToMarket(dStr) para evitar caídas/picos artificiales el día de la orden
-      var mktPxAtDay = getRealStockPriceAt(tk, dStr, px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
+      // Usa el efectivo real pagado/recibido (px) en flujos externos para preservar ganancias reales por suscripciones preferenciales y dividendos en acciones
+      var prevRefPx = getRealStockPriceAt(tk, dStr, lastBuyPx[tk] || curPrices[tk] || 0);
       if (tp === 'BUY' || tp === 'COMPRA') {
         holdingsSh[tk] += sh;
-        if (px > 0) lastBuyPx[tk] = px;
-        cfBuy = sh * (mktPxAtDay > 0 ? mktPxAtDay : (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        var isRightsSub = (px > 0 && prevRefPx > 0 && px < prevRefPx * 0.25);
+        if (px > 0 && !isRightsSub) lastBuyPx[tk] = px;
+        else if (px > 0 && !lastBuyPx[tk]) lastBuyPx[tk] = px;
+        cfBuy = sh * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        if (isRightsSub) return { cfBuy: cfBuy, cfSell: 0, isCorpGain: true };
       } else if (tp === 'SELL' || tp === 'VENTA') {
         var sold = Math.min(holdingsSh[tk], sh);
         holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
-        cfSell = sold * (mktPxAtDay > 0 ? mktPxAtDay : (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        cfSell = sold * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
       } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES' || tp === 'BONUS') {
+        // Dividendo en acciones = flujo externo 0 (ganancia real del accionista, nunca efectivo salido del bolsillo)
         holdingsSh[tk] += sh;
-        return { cfBuy: 0, cfSell: 0, isStockDiv: true, tk: tk, addedSh: sh };
+        return { cfBuy: 0, cfSell: 0, isCorpGain: true };
       } else if (tp === 'SPLIT') {
         holdingsSh[tk] *= f;
         if (lastBuyPx[tk]) lastBuyPx[tk] /= f;
@@ -829,26 +833,14 @@
     var hasStartedPort = false;
     var prevVal = 0;
 
-    var snaps = allDates.map(function (d, dIdx) {
+    var snaps = allDates.map(function (d) {
       var dayTrades = tradesByDate[d] || [];
-      var prevDateStr = dIdx > 0 ? allDates[dIdx - 1] : '';
-      var cfBuy = 0, cfSell = 0;
+      var cfBuy = 0, cfSell = 0, hasCorpGain = false;
       dayTrades.forEach(function (t) {
         var res = applyTradeToHoldings(t, d);
         cfBuy += res.cfBuy;
         cfSell += res.cfSell;
-        if (res.isStockDiv && res.tk && res.addedSh > 0) {
-          var pmTk = priceMapsByTk[res.tk];
-          var hasExactClose = pmTk && pmTk[d] > 0;
-          var prevPx = prevDateStr ? getRealStockPriceAt(res.tk, prevDateStr, lastBuyPx[res.tk] || 0) : 0;
-          var isTrueExDateDrop = hasExactClose && prevPx > 0 && (pmTk[d] < prevPx * 0.92);
-          // Solo si el cierre oficial cayó ex-dividendo (>8%) se compensa contra las nuevas acciones (cfBuy=0);
-          // si se registró en fecha de abono CVV sin caída ex-dividendo, neutraliza el salto/caída artificial en TWR
-          if (!isTrueExDateDrop) {
-            var refPx = getRealStockPriceAt(res.tk, d, lastBuyPx[res.tk] || 0);
-            if (refPx > 0) cfBuy += res.addedSh * refPx;
-          }
-        }
+        if (res.isCorpGain) hasCorpGain = true;
       });
       var curVal = markPortfolioToMarket(d);
       var portPct = null;
@@ -867,7 +859,8 @@
           var dayRet = (curVal - prevVal - cfBuy + cfSell) / denom;
           if (!isFinite(dayRet)) dayRet = 0;
           if (dayRet < -0.35) dayRet = -0.35;
-          if (dayRet > 0.5) dayRet = 0.5;
+          var maxUp = hasCorpGain ? 1.5 : 0.5;
+          if (dayRet > maxUp) dayRet = maxUp;
           twrFactor *= (1 + dayRet);
         }
         portPct = Number(((twrFactor - 1) * 100).toFixed(2));
