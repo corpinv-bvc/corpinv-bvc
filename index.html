@@ -2,8 +2,11 @@
 <html lang="es" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0C192A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>PORTAFOLIO.BVC — Terminal e Inversión en la Bolsa de Valores de Caracas</title>
   <link rel="icon" type="image/png" href="favicon.png?v=20261231-2.3.0" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231-2.0.0" />
@@ -219,6 +222,46 @@
       color: #0E1F38;
       box-shadow: 0 10px 28px rgba(212,167,67,0.45);
       transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 340ms ease;
+    }
+
+    /* Adaptación completa móvil y app PWA (360px - 768px) */
+    @media (max-width: 768px) {
+      html, body { overflow-x: hidden; max-width: 100vw; }
+      #sidebar {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        max-width: 86vw !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      #pbvc-ceiba-drawer {
+        width: calc(100vw - 16px) !important;
+        max-width: calc(100vw - 16px) !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: max(8px, env(safe-area-inset-bottom)) !important;
+        height: 82dvh !important;
+        max-height: 82dvh !important;
+        border-radius: 16px !important;
+      }
+      .toast {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: max(14px, env(safe-area-inset-bottom)) !important;
+        max-width: calc(100vw - 24px);
+        justify-content: center;
+        text-align: center;
+      }
+      #pbvc-confirm-modal > div,
+      #pbvc-prompt-modal > div,
+      #excel-modal > div {
+        max-height: 90dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table { font-size: 11px; }
+      .overflow-x-auto { -webkit-overflow-scrolling: touch; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -493,11 +536,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.20')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.20</button>
+            <button onclick="showToast('Novedades v2.9.22')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.22</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.20')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.22')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -727,6 +770,18 @@
 
       <!-- ==================== 1. RESUMEN ==================== -->
       <section id="pane-resumen" class="app-pane space-y-3">
+        <!-- Alerta de Evento del Calendario del Día (Caracas) -->
+        <div id="pbvc-resumen-cal-alert" class="hidden card rounded-xl p-3 border border-amber-400/50 bg-amber-500/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <span class="inline-flex items-center gap-1.5 font-black text-amber-400 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="pbvc-resumen-cal-title">Evento de Hoy en tu Calendario</span>
+            </span>
+            <div id="pbvc-resumen-cal-items" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+          <button type="button" onclick="toggleCalendar(true); if (window.innerWidth < 1024 && typeof toggleDrawer === 'function') toggleDrawer(true);" class="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-extrabold text-amber-300 hover:bg-amber-500/25 shrink-0">Ver Calendario</button>
+        </div>
+
         <!-- 4 KPIs reales (Capital Invertido, Valor Actual, Ganancia/Pérdida, Activos y Estrategia) -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div class="card rounded-xl p-3">
@@ -1019,11 +1074,11 @@
           <div class="card rounded-xl p-4 space-y-2.5 text-xs">
             <div><h3 class="text-sm font-black">Eventos Corporativos: Split y Split Inverso</h3><p class="text-[11px] muted">Multiplica tus títulos y divide el precio (Split), o agrupa títulos y multiplica el precio (Split Inverso) sin alterar tu capital invertido.</p></div>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-2 items-center">
-              <select class="input-field"><option>Split (Multiplica)</option><option>Split Inverso (Agrupa)</option></select>
-              <select class="input-field"><option>BVCC — Bolsa de Valores</option><option>BNC — Banco Nacional</option><option>BPV — Banco Provincial</option></select>
-              <div class="flex items-center gap-1"><span class="muted">Proporción:</span><input type="number" value="2" class="input-field w-14 text-center" /><span>:</span><input type="number" value="1" class="input-field w-14 text-center" /></div>
-              <input type="date" value="2026-12-29" class="input-field" />
-              <button onclick="showToast('Split aplicado a la posición')" class="rounded-xl py-2 font-extrabold" style="background: var(--gold); color: #0E1F38;">Aplicar Split</button>
+              <select id="pbvc-split-type" class="input-field"><option value="SPLIT">Split (Multiplica)</option><option value="REVERSE_SPLIT">Split Inverso (Agrupa)</option></select>
+              <select id="pbvc-split-ticker" class="input-field"><option value="BPV">BPV — Banco Provincial</option><option value="BVCC">BVCC — Bolsa de Valores</option><option value="BNC">BNC — Banco Nacional</option><option value="RST.B">RST.B — Ron Santa Teresa</option><option value="MVZ.B">MVZ.B — Mercantil</option></select>
+              <div class="flex items-center gap-1"><span class="muted">Proporción:</span><input id="pbvc-split-num" type="number" min="1" step="any" value="2" class="input-field w-14 text-center" /><span>:</span><input id="pbvc-split-den" type="number" min="1" step="any" value="1" class="input-field w-14 text-center" /></div>
+              <input id="pbvc-split-date" type="date" class="input-field" />
+              <button type="button" onclick="window.pbvcApplyCorporateSplit()" class="rounded-xl py-2 font-extrabold" style="background: var(--gold); color: #0E1F38;">Aplicar Split</button>
             </div>
           </div>
         </div>
@@ -2165,41 +2220,74 @@
       `).join('');
       if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
       const fxLiveNow = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
-      let invUsdNow = 0;
-      if (w.trades && Array.isArray(w.trades) && w.trades.length) {
-        const sortedT = w.trades.slice().sort((a, b) => String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || '')));
-        const costMap = {};
-        sortedT.forEach(t => {
-          const tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
-          if (!tk) return;
-          if (!costMap[tk]) costMap[tk] = { qty: 0, usd: 0 };
-          const tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
-          const qty = Number(t.shares || t.qty || t.Titulos || 0);
-          const bs = Number(t.totalBs || t.Total_Bs || 0);
-          const rPar = Number(t.rateParallel || t.rate || 0);
-          const tUsd = Number(t.totalUsd || 0) > 0 ? Number(t.totalUsd) : (bs > 0 && rPar > 0 ? bs / rPar : (bs > 0 ? bs / fxLiveNow : 0));
-          if (tp === 'BUY' || tp === 'COMPRA') { costMap[tk].qty += qty; costMap[tk].usd += tUsd; }
-          else if ((tp === 'SELL' || tp === 'VENTA') && costMap[tk].qty > 0) {
-            const sQty = Math.min(qty, costMap[tk].qty);
-            const avgU = costMap[tk].usd / costMap[tk].qty;
-            costMap[tk].qty -= sQty;
-            costMap[tk].usd = Math.max(0, costMap[tk].usd - sQty * avgU);
-          } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
-            costMap[tk].qty += qty;
-          }
-        });
-        Object.values(costMap).forEach(v => { if (v.qty > 0.0001) invUsdNow += v.usd; });
-        // Asigna costo real histórico en USD y % real en USD a cada posición individual
-        if (Array.isArray(w.positions)) {
-          w.positions.forEach(p => {
-            const cm = costMap[p.ticker];
-            if (cm && cm.usd > 0) {
-              p.invUsdHist = Number(cm.usd.toFixed(2));
-              const pctUsd = ((Number(p.usd || 0) - cm.usd) / cm.usd) * 100;
-              p.chg = (pctUsd >= 0 ? '+' : '') + pctUsd.toFixed(2) + '%';
+      if (typeof window.pbvcComputeHistoricalCostMap !== 'function') {
+        window.pbvcComputeHistoricalCostMap = function (tradesArr, fxFallback) {
+          const fxDef = Number(fxFallback || 1) || 1;
+          const sortedT = (Array.isArray(tradesArr) ? tradesArr : []).slice().sort((a, b) =>
+            String(a.settleDate || a.date || a.Fecha || '').localeCompare(String(b.settleDate || b.date || b.Fecha || ''))
+          );
+          const costMap = {};
+          sortedT.forEach(t => {
+            const tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
+            if (!tk) return;
+            if (!costMap[tk]) costMap[tk] = { qty: 0, usd: 0 };
+            const tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
+            const qty = Number(t.shares || t.qty || t.Titulos || 0);
+            const px = Number(t.price || t.priceBs || t.Precio || 0);
+            const fee = Number(t.fee || t.feeBs || 0);
+            let bs = Number(t.totalBs || t.Total_Bs || 0);
+            if (!(bs > 0) && qty > 0 && px > 0) bs = (tp === 'SELL' || tp === 'VENTA') ? Math.max(0, qty * px - fee) : (qty * px + fee);
+            const dt = String(t.tradeDate || t.date || t.settleDate || t.Fecha || '').slice(0, 10);
+            let rPar = Number(t.rateParallel || t.fxParallel || t.fx || t.rate || 0);
+            if (!(rPar > 0) && dt && typeof window.pbvcGetHistParallelForDate === 'function') {
+              rPar = Number(window.pbvcGetHistParallelForDate(dt, fxDef) || 0);
+            }
+            if (!(rPar > 0)) rPar = fxDef;
+            const explicitUsd = Number(t.totalUsd || t.usd || 0);
+            const tUsd = explicitUsd > 0 ? explicitUsd : (bs > 0 && rPar > 0 ? bs / rPar : 0);
+
+            if (tp === 'SELL' || tp === 'VENTA') {
+              if (costMap[tk].qty > 0 && qty > 0) {
+                const sQty = Math.min(qty, costMap[tk].qty);
+                const ratio = sQty / costMap[tk].qty;
+                costMap[tk].qty = Math.max(0, costMap[tk].qty - sQty);
+                costMap[tk].usd = Math.max(0, costMap[tk].usd * (1 - ratio));
+              }
+            } else if (tp === 'REVERSE_SPLIT' || tp === 'CONTRASPLIT' || tp === 'SPLIT_INVERSO') {
+              const rFact = Number(t.ratio || qty || px || 0);
+              if (rFact > 1 && costMap[tk].qty > 0) costMap[tk].qty = costMap[tk].qty / rFact;
+              else if (qty > 0 && costMap[tk].qty > 0 && qty < costMap[tk].qty) costMap[tk].qty = qty;
+            } else if (tp === 'SPLIT') {
+              const sFact = Number(t.ratio || qty || px || 0);
+              if (sFact > 0 && costMap[tk].qty > 0) costMap[tk].qty *= sFact;
+            } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
+              if (qty > 0) costMap[tk].qty += qty;
+            } else if (tp !== 'DIV' && tp !== 'DIVIDEND' && tp !== 'DIVIDENDO') {
+              if (qty > 0) costMap[tk].qty += qty;
+              if (tUsd > 0) costMap[tk].usd += tUsd;
             }
           });
-        }
+          return costMap;
+        };
+      }
+      if (typeof window.pbvcLoadParallelHist === 'function') window.pbvcLoadParallelHist();
+      const costMap = (w.trades && Array.isArray(w.trades) && w.trades.length)
+        ? window.pbvcComputeHistoricalCostMap(w.trades, fxLiveNow)
+        : {};
+      let invUsdNow = 0;
+      if (Array.isArray(w.positions) && w.positions.length) {
+        w.positions.forEach(p => {
+          const cm = costMap[p.ticker];
+          const pInv = (cm && cm.usd > 0)
+            ? cm.usd
+            : ((p.costBs > 0 && fxLiveNow > 0) ? (p.costBs / fxLiveNow) : Number(p.usd || 0));
+          p.invUsdHist = Number(pInv.toFixed(2));
+          invUsdNow += p.invUsdHist;
+          const pctUsd = pInv > 0 ? (((Number(p.usd || 0) - pInv) / pInv) * 100) : 0;
+          p.chg = (pctUsd >= 0 ? '+' : '') + pctUsd.toFixed(2) + '%';
+        });
+      } else {
+        Object.values(costMap).forEach(v => { if (v.qty > 0.0001) invUsdNow += v.usd; });
       }
       if (!invUsdNow && w.costBs > 0) invUsdNow = w.costBs / fxLiveNow;
       w.invUsdHist = Number(invUsdNow.toFixed(2));
@@ -2864,29 +2952,47 @@
       const typeToEs = (t) => {
         const u = String(t || 'BUY').toUpperCase();
         if (u === 'SELL' || u === 'VENTA') return 'VENTA';
-        if (u === 'STOCK_DIV' || u === 'DIV_ACCIONES') return 'DIV_ACCIONES';
+        if (u === 'STOCK_DIV' || u === 'DIV_ACCIONES' || u === 'BONUS') return 'DIV_ACCIONES';
+        if (u === 'REVERSE_SPLIT' || u === 'CONTRASPLIT' || u === 'SPLIT_INVERSO') return 'SPLIT_INVERSO';
         if (u === 'SPLIT') return 'SPLIT';
-        if (u === 'DIV' || u === 'DIVIDEND') return 'DIVIDENDO';
+        if (u === 'DIV' || u === 'DIVIDEND' || u === 'DIVIDENDO') return 'DIVIDENDO';
         return 'COMPRA';
       };
       let dataRows = [];
       if (trades.length) {
+        const simQtyByTk = {};
+        const lastDateByTk = {};
         dataRows = trades.map(t => {
           const dtPacto = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
           const dtLiq = String(t.settleDate || t.date || t.Fecha || dtPacto).slice(0, 10);
           const tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
-          const qty = Number(t.shares || t.qty || t.Titulos || 0);
-          const px = Number(t.price || t.priceBs || t.Precio || 0);
-          const feeBs = Number(t.fee || t.feeBs || 0);
-          const gross = qty * px;
-          const feePct = Number(t.feePct || (gross > 0 && feeBs > 0 ? ((feeBs / gross) * 100) : 0));
-          const totBs = Number(t.totalBs || (typeToEs(t.type) === 'VENTA' ? Math.max(0, gross - feeBs) : (gross + feeBs)));
+          const tEs = typeToEs(t.type || t.Tipo);
+          const isSplit = (tEs === 'SPLIT' || tEs === 'SPLIT_INVERSO');
+          const rawQty = Number(t.shares || t.qty || t.Titulos || 0);
+          const rawPx = Number(t.price || t.priceBs || t.Precio || 0);
+          const splitFactor = isSplit ? Number(t.ratio || rawQty || rawPx || 1) : 0;
+          const qty = isSplit ? Number(splitFactor.toFixed(6)) : rawQty;
+          const px = isSplit ? 0 : rawPx;
+          const feeBs = isSplit ? 0 : Number(t.fee || t.feeBs || 0);
+          const gross = isSplit ? 0 : (qty * px);
+          const feePct = isSplit ? 0 : Number(t.feePct || (gross > 0 && feeBs > 0 ? ((feeBs / gross) * 100) : 0));
+          const totBs = isSplit ? 0 : Number(t.totalBs || (tEs === 'VENTA' ? Math.max(0, gross - feeBs) : (gross + feeBs)));
           const fxT = Number(t.fxParallel || t.rateParallel || t.rate || fxLive) || fxLive;
-          const totUsd = Number(t.totalUsd || (fxT > 0 ? (totBs / fxT) : 0));
+          const totUsd = isSplit ? 0 : Number(t.totalUsd || (fxT > 0 ? (totBs / fxT) : 0));
+
+          if (tk) {
+            if (!simQtyByTk[tk]) simQtyByTk[tk] = 0;
+            if (dtLiq) lastDateByTk[tk] = dtLiq;
+            if (tEs === 'COMPRA' || tEs === 'DIV_ACCIONES') simQtyByTk[tk] += rawQty;
+            else if (tEs === 'VENTA') simQtyByTk[tk] = Math.max(0, simQtyByTk[tk] - rawQty);
+            else if (tEs === 'SPLIT_INVERSO' && splitFactor > 1) simQtyByTk[tk] = simQtyByTk[tk] / splitFactor;
+            else if (tEs === 'SPLIT' && splitFactor > 0) simQtyByTk[tk] = simQtyByTk[tk] * splitFactor;
+          }
+
           return [
             dtPacto,
             dtLiq,
-            typeToEs(t.type || t.Tipo),
+            tEs,
             tk,
             qty,
             Number(px.toFixed(2)),
@@ -2899,6 +3005,29 @@
             String(t.notes || '')
           ];
         });
+
+        // Reconciliar splits legacy que estaban aplicados directo en holdings sin fila en trades (ej. Reverse Split BPV)
+        const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+        if (Array.isArray(w.positions) && w.positions.length) {
+          w.positions.forEach(p => {
+            const tk = String(p.ticker || '').toUpperCase().trim();
+            const realQty = Number(p.qty || 0);
+            const simQty = Number(simQtyByTk[tk] || 0);
+            if (tk && realQty > 0.0001 && simQty > 0.0001) {
+              const relDiff = Math.abs(simQty - realQty) / realQty;
+              if (relDiff > 0.02) {
+                const effDt = lastDateByTk[tk] || todayCcs;
+                if (simQty > realQty) {
+                  const factor = Number((simQty / realQty).toFixed(6));
+                  dataRows.push([effDt, effDt, 'SPLIT_INVERSO', tk, factor, 0, 0, 0, 0, Number(fxLive.toFixed(2)), 0, '', 'Split inverso reconciliado desde posición real']);
+                } else {
+                  const factor = Number((realQty / simQty).toFixed(6));
+                  dataRows.push([effDt, effDt, 'SPLIT', tk, factor, 0, 0, 0, 0, Number(fxLive.toFixed(2)), 0, '', 'Split reconciliado desde posición real']);
+                }
+              }
+            }
+          });
+        }
       } else if (Array.isArray(w.positions) && w.positions.length) {
         const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
         dataRows = w.positions.map(p => {
@@ -3209,9 +3338,10 @@
       return Number(s) || 0;
     }
     function pbvcNormalizeTradeType(raw) {
-      const s = String(raw || 'BUY').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+      const s = String(raw || 'BUY').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
       if (s.includes('VENTA') || s === 'SELL') return 'SELL';
       if (s.includes('STOCK_DIV') || s.includes('DIV_ACC') || s.includes('ACCION')) return 'STOCK_DIV';
+      if (s.includes('INVERS') || s.includes('REVERSE') || s.includes('CONTRA')) return 'REVERSE_SPLIT';
       if (s.includes('SPLIT')) return 'SPLIT';
       if (s.includes('DIV')) return 'DIV';
       return 'BUY';
@@ -3261,6 +3391,8 @@
       const broker = String(pick('casa_de_bolsa', 'broker', 'casa_bolsa') || '').trim();
       const notes = String(pick('notas', 'nota', 'notes', 'observaciones') || '').trim();
 
+      const isSplitRow = (type === 'SPLIT' || type === 'REVERSE_SPLIT');
+      const splitRatio = isSplitRow ? (qty > 0 ? qty : (px > 0 ? px : 1)) : 0;
       return {
         id: 'tr_xlsx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         date: effDate,
@@ -3268,21 +3400,62 @@
         settleDate: settleDate,
         type: type,
         ticker: tk,
-        shares: qty,
-        qty: qty,
-        price: px,
-        priceBs: px,
-        fee: feeBs,
-        feeBs: feeBs,
-        feePct: feePct,
-        totalBs: totalBs,
-        totalUsd: Number(totalUsd.toFixed(2)),
+        ratio: isSplitRow ? splitRatio : undefined,
+        shares: isSplitRow ? splitRatio : qty,
+        qty: isSplitRow ? splitRatio : qty,
+        price: isSplitRow ? splitRatio : px,
+        priceBs: isSplitRow ? 0 : px,
+        fee: isSplitRow ? 0 : feeBs,
+        feeBs: isSplitRow ? 0 : feeBs,
+        feePct: isSplitRow ? 0 : feePct,
+        totalBs: isSplitRow ? 0 : totalBs,
+        totalUsd: isSplitRow ? 0 : Number(totalUsd.toFixed(2)),
         fxParallel: Number(fxPar.toFixed(2)),
         rateParallel: Number(fxPar.toFixed(2)),
         broker: broker,
         notes: notes
       };
     }
+    window.pbvcApplyCorporateSplit = function () {
+      const tpEl = document.getElementById('pbvc-split-type');
+      const tkEl = document.getElementById('pbvc-split-ticker');
+      const numEl = document.getElementById('pbvc-split-num');
+      const denEl = document.getElementById('pbvc-split-den');
+      const dtEl = document.getElementById('pbvc-split-date');
+      const type = tpEl ? tpEl.value : 'SPLIT';
+      const ticker = tkEl ? String(tkEl.value || '').toUpperCase().trim() : '';
+      const n = Number(numEl ? numEl.value : 0);
+      const d = Number(denEl ? denEl.value : 1) || 1;
+      const factor = (n > 0 && d > 0) ? (n / d) : 0;
+      const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
+      const dt = (dtEl && dtEl.value) ? dtEl.value : todayCcs;
+      if (!ticker || !(factor > 0)) {
+        showToast('Indica emisora y proporción válida para el split');
+        return;
+      }
+      if (typeof window.pbvcAddRealTrade === 'function') {
+        window.pbvcAddRealTrade({
+          id: 'tr_split_' + Date.now(),
+          date: dt,
+          tradeDate: dt,
+          settleDate: dt,
+          type: type,
+          ticker: ticker,
+          ratio: Number(factor.toFixed(6)),
+          shares: Number(factor.toFixed(6)),
+          qty: Number(factor.toFixed(6)),
+          price: Number(factor.toFixed(6)),
+          priceBs: 0,
+          fee: 0,
+          feeBs: 0,
+          feePct: 0,
+          totalBs: 0,
+          totalUsd: 0,
+          notes: (type === 'REVERSE_SPLIT' ? 'Split Inverso ' : 'Split ') + n + ':' + d
+        });
+      }
+      showToast((type === 'REVERSE_SPLIT' ? 'Split Inverso ' : 'Split ') + n + ':' + d + ' aplicado a ' + ticker);
+    };
     function downloadTemplateXlsx() {
       const todayCcs = (typeof window.pbvcGetCaracasNow === 'function') ? window.pbvcGetCaracasNow().isoDate : new Date().toISOString().slice(0, 10);
       const fxLive = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 500) || 500;
@@ -3297,9 +3470,9 @@
         ['Columna', 'Obligatoria', 'Descripción / Formato'],
         ['Fecha_Pacto', 'Sí', 'Fecha de la operación en formato AAAA-MM-DD (ej. 2026-12-15)'],
         ['Fecha_Liquidacion', 'Opcional', 'Fecha efectiva de liquidación AAAA-MM-DD (si se deja vacía usa Fecha_Pacto)'],
-        ['Tipo', 'Sí', 'COMPRA, VENTA, DIVIDENDO, SPLIT o DIV_ACCIONES'],
+        ['Tipo', 'Sí', 'COMPRA, VENTA, DIVIDENDO, SPLIT, SPLIT_INVERSO o DIV_ACCIONES'],
         ['Ticker', 'Sí', 'Código BVC en mayúsculas (ej. BVCC, BPV, RST.B, MVZ.B, BNC)'],
-        ['Titulos', 'Sí', 'Cantidad de acciones negociadas (en SPLIT indicar el factor multiplicador)'],
+        ['Titulos', 'Sí', 'Cantidad de acciones (en SPLIT factor multiplicador; en SPLIT_INVERSO factor divisor, ej. 60)'],
         ['Precio_Bs', 'Sí', 'Precio unitario pactado en bolívares'],
         ['Comision_Pct', 'Opcional', 'Porcentaje total de comisión + IVA + registro (ej. 4.74 compra, 5.74 venta)'],
         ['Comision_Bs', 'Opcional', 'Se calcula automáticamente si se deja vacío'],
@@ -4970,9 +5143,12 @@
         if (dt && val > 0) m[dt] = val;
       });
       PBVC_PAR_HIST_MAP = m;
-      if (typeof window.setLines3Range === 'function') window.setLines3Range(PBVC_LAST_RANGE);
+      if (typeof window.renderWallets === 'function') { try { window.renderWallets(); } catch (_) {} }
+      if (typeof window.pbvcRebuildResumenCharts === 'function') { try { window.pbvcRebuildResumenCharts(); } catch (_) {} }
+      if (typeof window.setLines3Range === 'function') { try { window.setLines3Range(PBVC_LAST_RANGE); } catch (_) {} }
     }).catch(function () { PBVC_PAR_HIST_LOADING = false; });
   }
+  window.pbvcLoadParallelHist = loadRealParallelHistoryOnce;
 
   function getRealParallelRateAt(dateStr, fallbackRate, tradesByDateRate) {
     if (PBVC_PAR_HIST_MAP) {
@@ -4988,6 +5164,10 @@
     if (tradesByDateRate && tradesByDateRate[dateStr] > 0) return tradesByDateRate[dateStr];
     return fallbackRate;
   }
+  window.pbvcGetHistParallelForDate = function (dateStr, fallbackRate) {
+    loadRealParallelHistoryOnce();
+    return getRealParallelRateAt(String(dateStr || '').slice(0, 10), fallbackRate || 0, null);
+  };
 
   window.setLines3Range = function (range, btnEl) {
     PBVC_LAST_RANGE = range || '1A';
@@ -5797,7 +5977,38 @@
         '</div>';
       }).join('') : '<div class="muted text-center py-1">Sin eventos guardados.</div>';
     }
+    if (typeof window.pbvcRenderResumenCalAlert === 'function') {
+      window.pbvcRenderResumenCalAlert(events);
+    }
   }
+  window.pbvcRenderResumenCalAlert = function (preFilteredEvents) {
+    var box = document.getElementById('pbvc-resumen-cal-alert');
+    var titleEl = document.getElementById('pbvc-resumen-cal-title');
+    var itemsEl = document.getElementById('pbvc-resumen-cal-items');
+    if (!box || !itemsEl) return;
+    var events = Array.isArray(preFilteredEvents) ? preFilteredEvents : pbvcFilterCalEventsForWallet(getCalEvents());
+    var ccsToday = pbvcGetCaracasNow();
+    var todayEvs = events.filter(function (e) { return e && e.key === ccsToday.isoDate; });
+    if (!todayEvs.length) {
+      box.classList.add('hidden');
+      itemsEl.innerHTML = '';
+      return;
+    }
+    todayEvs.sort(function (a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); });
+    if (titleEl) {
+      titleEl.textContent = todayEvs.length > 1
+        ? ('📅 ' + todayEvs.length + ' Eventos Hoy (' + ccsToday.isoDate + '):')
+        : ('📅 Evento de Hoy (' + ccsToday.isoDate + '):');
+    }
+    itemsEl.innerHTML = todayEvs.map(function (ev) {
+      var safeTxt = String(ev.text || 'Evento').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      var tmHtml = ev.time ? '<span class="text-sky-300 font-black mr-1">⏰ ' + ev.time + '</span>' : '';
+      return '<span class="inline-flex items-center gap-1 rounded-lg bg-slate-900/70 border border-amber-400/30 px-2 py-0.5 text-[11px] font-bold">' +
+        tmHtml + '<span>' + safeTxt + '</span>' +
+      '</span>';
+    }).join('');
+    box.classList.remove('hidden');
+  };
   window.renderInteractiveCalendar = renderInteractiveCalendar;
   window.renderCalendarEvents = renderInteractiveCalendar;
   window.shiftCalMonth = function (delta) {
@@ -6649,39 +6860,12 @@ window.runMonteCarlo = window.runStatSimulation;
           }
         });
       } else if ((pList.length > 0 || totInvUsd > 0 || totValUsd > 0) && typeof charts !== 'undefined') {
-        // Calcular capital invertido histórico en USD reales por cada acción (misma base que Distribución por Acción)
+        // Calcular capital invertido histórico en USD reales usando el motor unificado (idéntico al KPI y Distribución)
+        var cmAll = (typeof window.pbvcComputeHistoricalCostMap === 'function')
+          ? window.pbvcComputeHistoricalCostMap(w.trades || [], fx)
+          : {};
         var invUsdByTk = {};
-        var sharesByTk = {};
-        var wTrades = Array.isArray(w.trades) ? w.trades.slice().sort(function (a, b) {
-          return String(a.date || a.Fecha || '').localeCompare(String(b.date || b.Fecha || ''));
-        }) : [];
-        wTrades.forEach(function (t) {
-          var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
-          if (!tk) return;
-          var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
-          var q = Number(t.shares || t.qty || t.Cantidad || 0);
-          var usd = Number(t.totalUsd || t.usd || 0);
-          if (!usd && Number(t.totalBs || 0) > 0) {
-            var fxT = Number(t.fxParallel || t.fx || t.rateParallel || 0) || fx;
-            if (fxT > 0) usd = Number(t.totalBs) / fxT;
-          }
-          if (tp === 'SELL' || tp === 'VENTA') {
-            var prevQ = sharesByTk[tk] || 0;
-            var prevU = invUsdByTk[tk] || 0;
-            if (prevQ > 0 && q > 0) {
-              var ratio = Math.min(1, q / prevQ);
-              invUsdByTk[tk] = Math.max(0, prevU * (1 - ratio));
-              sharesByTk[tk] = Math.max(0, prevQ - q);
-            }
-          } else if (tp === 'SPLIT') {
-            if (q > 0 && sharesByTk[tk] > 0) sharesByTk[tk] *= q;
-          } else if (tp === 'STOCK_DIV') {
-            if (q > 0) sharesByTk[tk] = (sharesByTk[tk] || 0) + q;
-          } else if (tp !== 'DIV' && tp !== 'DIVIDEND') {
-            invUsdByTk[tk] = (invUsdByTk[tk] || 0) + Math.max(0, usd);
-            sharesByTk[tk] = (sharesByTk[tk] || 0) + Math.max(0, q);
-          }
-        });
+        Object.keys(cmAll).forEach(function (tk) { invUsdByTk[tk] = cmAll[tk].usd || 0; });
 
         var stockRows = pList.map(function (p) {
           var tk = String(p.ticker || '').toUpperCase();
@@ -7229,15 +7413,15 @@ window.runMonteCarlo = window.runStatSimulation;
         }
       } else if (type === 'STOCK_DIV' || type === 'DIV_ACCIONES' || type === 'BONUS') {
         map[tk].qty += qty;
-      } else if (type === 'REVERSE_SPLIT' || type === 'CONTRASPLIT') {
-        var ratio = Number(t.ratio || px || 0);
+      } else if (type === 'REVERSE_SPLIT' || type === 'CONTRASPLIT' || type === 'SPLIT_INVERSO') {
+        var ratio = Number(t.ratio || qty || px || 0);
         if (ratio > 1 && map[tk].qty > 0) {
           map[tk].qty = map[tk].qty / ratio;
         } else if (qty > 0 && map[tk].qty > 0 && qty < map[tk].qty) {
           map[tk].qty = qty;
         }
       } else if (type === 'SPLIT') {
-        var sRatio = Number(t.ratio || px || 2);
+        var sRatio = Number(t.ratio || qty || px || 2);
         if (sRatio > 0 && map[tk].qty > 0) map[tk].qty *= sRatio;
       }
       map[tk].avgBs = map[tk].qty > 0 ? map[tk].costBs / map[tk].qty : 0;
