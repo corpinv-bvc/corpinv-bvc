@@ -1,4 +1,14 @@
-/* PORTAFOLIO.BVC v2.0 — Mercado BVC, Treemap 3 Monedas, Ficha Técnica, Salida y Dividendos */
+/* ============================================================================
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.1 (2027-01-01)
+ * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
+ * Cambios clave:
+ *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
+ *    (dic 2025 – dic 2026), TWR diario sin saltos falsos en compras/feriados,
+ *    eje X con fecha final garantizada ("Hoy"), tooltips unificados, visibilidad
+ *    en empate YTD (0,0% vs 0,0%) y aritmética coherente de puntos porcentuales.
+ *  - Precio de Salida Sin Perder: denominador corregido ((BE - P) / P) y
+ *    referencia adicional de salida sin perder en USD reales (Par.).
+ * ============================================================================ */
 /* Puente Beta v2.0: hidrata precios BVC y noticias reales desde Supabase en modo seguro (solo lectura) */
   (function initPbvcBetaLiveBridge() {
     var SB_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
@@ -540,18 +550,20 @@
       return;
     }
 
-    // 1. IBC histórico real (cierres oficiales BVC junio–diciembre 2026 + snapshots + dato vivo Supabase)
+    // 1. IBC histórico real (cierres oficiales BVC dic 2025 – dic 2026 + snapshots + dato vivo Supabase)
     var IBC_SEED = {
-      '2026-06-09': 5562.90, '2026-06-19': 5601.96, '2026-06-22': 5521.80,
-      '2026-06-23': 5727.00, '2026-06-30': 5478.02, '2026-07-29': 5129.71,
-      '2026-07-30': 5110.92, '2026-07-31': 5134.46, '2026-08-26': 5690.10,
-      '2026-08-28': 5625.11, '2026-08-31': 5588.28, '2026-09-08': 6374.38,
-      '2026-09-22': 7247.61, '2026-09-25': 7340.50, '2026-09-28': 7324.03,
-      '2026-09-30': 7257.00, '2026-10-09': 9385.56, '2026-10-13': 9385.56,
-      '2026-10-16': 9907.90, '2026-10-30': 8483.27, '2026-11-06': 8351.09,
+      '2025-12-30': 2082.26, '2026-06-09': 5562.90, '2026-06-19': 5601.96,
+      '2026-06-22': 5521.80, '2026-06-23': 5727.00, '2026-06-30': 5478.02,
+      '2026-07-29': 5129.71, '2026-07-30': 5110.92, '2026-07-31': 5134.46,
+      '2026-08-26': 5690.10, '2026-08-28': 5625.11, '2026-08-31': 5588.28,
+      '2026-09-08': 6374.38, '2026-09-18': 7096.02, '2026-09-22': 7247.61,
+      '2026-09-25': 7340.50, '2026-09-28': 7324.03, '2026-09-30': 7257.00,
+      '2026-10-09': 9385.56, '2026-10-13': 9385.56, '2026-10-16': 9907.90,
+      '2026-10-27': 9010.31, '2026-10-30': 8483.27, '2026-11-06': 8351.09,
       '2026-11-13': 8745.52, '2026-11-17': 9009.34, '2026-11-20': 9157.61,
-      '2026-11-25': 9584.94, '2026-11-26': 9667.93, '2026-12-23': 9333.34,
-      '2026-12-30': 9981.09
+      '2026-11-25': 9584.94, '2026-11-26': 9667.93, '2026-11-27': 9187.43,
+      '2026-11-30': 8965.95, '2026-12-11': 9280.41, '2026-12-18': 8918.26,
+      '2026-12-23': 9333.34, '2026-12-30': 9981.09
     };
     var ibcByDate = Object.assign({}, IBC_SEED);
     var st = window.state || {};
@@ -575,7 +587,7 @@
     if (liveIbc >= 1000) ibcByDate[todayStr] = liveIbc;
 
     var ibcKeys = Object.keys(ibcByDate).sort();
-    var earliestIbcDate = ibcKeys[0] || '2026-06-09';
+    var earliestIbcDate = ibcKeys[0] || '2025-12-30';
     function getIbcAt(d) {
       if (ibcByDate[d]) return ibcByDate[d];
       var prevKey = '', nextKey = '';
@@ -598,8 +610,7 @@
       return ibcByDate[prevKey];
     }
 
-    // 2. Fechas reales combinadas según el rango seleccionado
-    // Usa fecha de pacto (tradeDate) como fecha real de inicio de la cartera
+    // 2. Fechas reales combinadas según el rango seleccionado (línea de tiempo maestra unificada hasta Hoy)
     var firstTradeDate = String(trades[0].tradeDate || trades[0].date || trades[0].Fecha || '').slice(0, 10);
     var walletTickers = [];
     var tradeRateByDate = {};
@@ -615,10 +626,8 @@
       if (rp > 0) lastTrRate = rp;
       if (lastTrRate > 0) tradeRateByDate[d] = lastTrRate;
     });
-    // Carga cierres diarios reales de Supabase price_history para las emisoras de la cartera
     loadPortfolioPriceHistoryOnce(walletTickers, firstTradeDate || earliestIbcDate);
 
-    // También incorpora fechas de cierres reales de price_history de la cartera
     walletTickers.forEach(function (tk) {
       var m = PBVC_PORT_PRICE_HIST.byTk[tk];
       if (m) {
@@ -634,35 +643,55 @@
     allKnownDates[todayStr] = true;
 
     var sortedKnown = Object.keys(allKnownDates).sort();
-    var todayMs = Date.parse(todayStr + 'T00:00:00');
+    var todayMs = Date.parse(todayStr + 'T12:00:00Z');
     var curYear = Number(todayStr.slice(0, 4)) || new Date().getFullYear();
     var prevYearEnd = String(curYear - 1) + '-12-31';
+
+    function shiftMonthsIso(isoStr, deltaMonths) {
+      var p = isoStr.split('-').map(Number);
+      var dt = new Date(Date.UTC(p[0], (p[1] - 1) + deltaMonths, p[2]));
+      return dt.toISOString().slice(0, 10);
+    }
 
     var minDateStr = null;
     if (activeRange === 'D1') {
       minDateStr = firstTradeDate || sortedKnown[0];
     } else if (activeRange === 'YTD') {
-      // Base financiera YTD: último cierre del año anterior (ej. 2026-12-31) hasta Hoy
+      // Base financiera YTD: último cierre hábil del año anterior (ej. 2026-12-30/31) hasta Hoy
       var ytdBase = '';
       for (var yi = sortedKnown.length - 1; yi >= 0; yi--) {
         if (sortedKnown[yi] <= prevYearEnd) { ytdBase = sortedKnown[yi]; break; }
       }
       minDateStr = ytdBase || (String(curYear) + '-01-01');
     } else if (activeRange === 'Todo') {
-      // Alinea el inicio al primer punto con IBC real (o 1er trade si fue anterior) para que IBC y Paralelo compartan base 0%
       minDateStr = (firstTradeDate && firstTradeDate < earliestIbcDate) ? firstTradeDate : earliestIbcDate;
+    } else if (activeRange === '1A') {
+      var raw1A = shiftMonthsIso(todayStr, -12);
+      // En 1A mantiene la ventana real de 12 meses (desde cierre dic año anterior o primer dato IBC) sin recortar a firstTradeDate
+      minDateStr = (raw1A < earliestIbcDate) ? earliestIbcDate : raw1A;
     } else {
-      var cutDays = { '1M': 31, '3M': 92, '6M': 185, '1A': 366 }[activeRange] || 366;
-      var rawMin = new Date(todayMs - cutDays * 86400000).toISOString().slice(0, 10);
-      // En 1A no arrancar antes del primer dato real de IBC para evitar desfases de base 0% entre IBC y Paralelo
-      minDateStr = (rawMin < earliestIbcDate) ? earliestIbcDate : rawMin;
+      var monthsMap = { '1M': -1, '3M': -3, '6M': -6 };
+      var rawWin = monthsMap[activeRange] ? shiftMonthsIso(todayStr, monthsMap[activeRange]) : new Date(todayMs - 365 * 86400000).toISOString().slice(0, 10);
+      minDateStr = (rawWin < earliestIbcDate) ? earliestIbcDate : rawWin;
+    }
+
+    // Garantiza fecha base exacta (si minDateStr no tiene punto exacto, toma el último punto previo <= minDateStr)
+    var anchorDate = minDateStr;
+    if (minDateStr && allKnownDates[minDateStr] !== true) {
+      for (var ai = sortedKnown.length - 1; ai >= 0; ai--) {
+        if (sortedKnown[ai] <= minDateStr) { anchorDate = sortedKnown[ai]; break; }
+      }
     }
 
     var allDates = sortedKnown.filter(function (d) {
-      return d <= todayStr && (!minDateStr || d >= minDateStr);
+      return d <= todayStr && (!anchorDate || d >= anchorDate);
     });
     if (activeRange === 'D1' && firstTradeDate && allDates.indexOf(firstTradeDate) === -1) {
       allDates.unshift(firstTradeDate);
+      allDates.sort();
+    }
+    if (allDates.indexOf(todayStr) === -1) {
+      allDates.push(todayStr);
       allDates.sort();
     }
     if (allDates.length < 2) {
@@ -709,8 +738,15 @@
       return fallbackPx > 0 ? fallbackPx : (curPrices[tk] || 0);
     }
 
-    // 4. Reconstrucción diaria con Retorno Ponderado por Tiempo (TWR) sobre precios reales de cierre
-    // Elimina caídas falsas por comisiones en Día 2, escalones falsos por nuevos aportes y movimientos ficticios en feriados
+    function hasMarketPriceUpdateOn(dStr) {
+      for (var i = 0; i < walletTickers.length; i++) {
+        var pm = priceMapsByTk[walletTickers[i]];
+        if (pm && pm[dStr] > 0) return true;
+      }
+      return false;
+    }
+
+    // 4. Reconstrucción diaria con TWR (Retorno Ponderado por Tiempo) exacto sin saltos falsos en compras/feriados
     var tradesByDate = {};
     trades.forEach(function (t) {
       var dt = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
@@ -721,7 +757,7 @@
 
     var holdingsSh = {};
     var lastBuyPx = {};
-    function applyTradeToHoldings(t) {
+    function applyTradeToHoldings(t, dStr) {
       var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
       if (!tk) return { cfBuy: 0, cfSell: 0 };
       var tp = String(t.type || t.Tipo || 'BUY').toUpperCase();
@@ -730,18 +766,19 @@
       var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
       if (!holdingsSh[tk]) holdingsSh[tk] = 0;
       var cfBuy = 0, cfSell = 0;
+      // Valora el flujo externo al mismo precio de mercado usado por markPortfolioToMarket(dStr) para evitar caídas/picos artificiales el día de la orden
+      var mktPxAtDay = getRealStockPriceAt(tk, dStr, px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
       if (tp === 'BUY' || tp === 'COMPRA') {
         holdingsSh[tk] += sh;
         if (px > 0) lastBuyPx[tk] = px;
-        cfBuy = sh * (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
+        cfBuy = sh * (mktPxAtDay > 0 ? mktPxAtDay : (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0)));
       } else if (tp === 'SELL' || tp === 'VENTA') {
         var sold = Math.min(holdingsSh[tk], sh);
         holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
-        cfSell = sold * (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0));
-      } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES') {
+        cfSell = sold * (mktPxAtDay > 0 ? mktPxAtDay : (px > 0 ? px : (lastBuyPx[tk] || curPrices[tk] || 0)));
+      } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES' || tp === 'BONUS') {
         var oldShDiv = holdingsSh[tk] || 0;
         if (oldShDiv > 0 && sh > 0 && lastBuyPx[tk] > 0) {
-          // Diluye el precio de referencia proporcionalmente al dividendo en acciones para evitar saltos espurios en el TWR
           lastBuyPx[tk] = lastBuyPx[tk] * (oldShDiv / (oldShDiv + sh));
         }
         holdingsSh[tk] += sh;
@@ -766,11 +803,10 @@
       return total;
     }
 
-    // Precarga operaciones anteriores al inicio de la ventana (p. ej. cartera antigua vista en 1M o YTD)
     var winStart = allDates[0];
     trades.forEach(function (t) {
       var dt = String(t.tradeDate || t.date || t.Fecha || '').slice(0, 10);
-      if (dt && dt < winStart) applyTradeToHoldings(t);
+      if (dt && dt < winStart) applyTradeToHoldings(t, dt);
     });
 
     var twrFactor = 1.0;
@@ -781,10 +817,9 @@
       var dayTrades = tradesByDate[d] || [];
       var cfBuy = 0, cfSell = 0;
       dayTrades.forEach(function (t) {
-        var res = applyTradeToHoldings(t);
+        var res = applyTradeToHoldings(t, d);
         cfBuy += res.cfBuy;
         cfSell += res.cfSell;
-        // Si hubo dividendo en acciones en una fecha sin cierre ex-dividendo real en price_history, neutralizar el salto en el flujo
         if (res.isStockDiv && res.tk && res.addedSh > 0) {
           var pmTk = priceMapsByTk[res.tk];
           var hasExactClose = pmTk && pmTk[d] > 0;
@@ -805,12 +840,13 @@
           prevVal = curVal;
         }
       } else {
+        // En días no hábiles sin precios nuevos ni operaciones, el rendimiento diario es estrictamente 0
         var denom = prevVal + cfBuy;
-        if (denom > 0) {
+        if (denom > 0 && (dayTrades.length > 0 || hasMarketPriceUpdateOn(d) || d === todayStr)) {
           var dayRet = (curVal - prevVal - cfBuy + cfSell) / denom;
           if (!isFinite(dayRet)) dayRet = 0;
-          if (dayRet < -0.5) dayRet = -0.5;
-          if (dayRet > 1.0) dayRet = 1.0;
+          if (dayRet < -0.35) dayRet = -0.35;
+          if (dayRet > 0.5) dayRet = 0.5;
           twrFactor *= (1 + dayRet);
         }
         portPct = Number(((twrFactor - 1) * 100).toFixed(2));
@@ -850,25 +886,55 @@
       return Number((((s.par - baseParSnap.par) / baseParSnap.par) * 100).toFixed(2));
     });
 
+    var isFlatOverlap = (activeRange === 'YTD' && snaps.length <= 3);
+
     charts.lines3.data.labels = labels;
     charts.lines3.data.datasets[0].label = 'Mi Inversión (%)';
     charts.lines3.data.datasets[0].borderColor = '#10B981';
+    charts.lines3.data.datasets[0].borderWidth = 2.2;
+    charts.lines3.data.datasets[0].borderDash = [];
+    charts.lines3.data.datasets[0].order = 1;
     charts.lines3.data.datasets[0].pointRadius = labels.length > 35 ? 0 : 2.5;
     charts.lines3.data.datasets[0].data = portSeries;
+
     charts.lines3.data.datasets[1].label = 'IBC Caracas (%)';
     charts.lines3.data.datasets[1].borderColor = '#38BDF8';
+    charts.lines3.data.datasets[1].borderWidth = isFlatOverlap ? 3.2 : 2;
+    charts.lines3.data.datasets[1].borderDash = isFlatOverlap ? [6, 4] : [];
+    charts.lines3.data.datasets[1].order = 2;
     charts.lines3.data.datasets[1].pointRadius = labels.length > 35 ? 0 : 2.5;
     charts.lines3.data.datasets[1].data = ibcSeries;
+
     charts.lines3.data.datasets[2].label = 'Inflación / Paralelo (%)';
     charts.lines3.data.datasets[2].borderColor = '#F59E0B';
+    charts.lines3.data.datasets[2].borderWidth = 2;
+    charts.lines3.data.datasets[2].borderDash = [5, 4];
+    charts.lines3.data.datasets[2].order = 3;
     charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
     charts.lines3.data.datasets[2].data = infSeries;
+
     charts.lines3.data.datasets.forEach(function (ds) {
-      ds.pointHoverRadius = 4;
-      ds.pointHitRadius = 14;
+      ds.pointHoverRadius = 4.5;
+      ds.pointHitRadius = 16;
+      ds.spanGaps = false;
     });
     if (!charts.lines3.options) charts.lines3.options = {};
+    charts.lines3.options.animation = { duration: 150 };
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
+    if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
+    if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
+    if (!charts.lines3.options.scales.x.ticks) charts.lines3.options.scales.x.ticks = {};
+    // Fuerza que el primer punto y el último ("Hoy") aparezcan SIEMPRE en el eje X en todos los rangos
+    charts.lines3.options.scales.x.ticks.autoSkip = false;
+    charts.lines3.options.scales.x.ticks.maxRotation = 0;
+    charts.lines3.options.scales.x.ticks.callback = function (val, index) {
+      var total = labels.length;
+      if (total <= 7) return labels[index];
+      var step = Math.ceil((total - 1) / 5);
+      if (index === 0 || index === total - 1) return labels[index];
+      if (index % step === 0 && (total - 1 - index) >= Math.ceil(step * 0.6)) return labels[index];
+      return '';
+    };
     if (!charts.lines3.options.plugins) charts.lines3.options.plugins = {};
     charts.lines3.options.plugins.tooltip = {
       enabled: true,
@@ -889,7 +955,7 @@
         }
       }
     };
-    charts.lines3.update();
+    charts.lines3.update('none');
 
     var interpEl = document.getElementById('lines3-interpretation');
     if (interpEl) {
@@ -902,6 +968,10 @@
       var pVal = lastValid(portSeries);
       var iVal = lastValid(ibcSeries);
       var fVal = lastValid(infSeries);
+      var round1 = function (v) { return v === null ? null : Number(v.toFixed(1)); };
+      var pDisp = round1(pVal);
+      var iDisp = round1(iVal);
+      var fDisp = round1(fVal);
       var fmtP = function (v) { return (v === null ? '—' : ((v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + '%')); };
       var rangeLblMap = {
         'D1': 'desde tu 1er día · ' + firstTradeDate,
@@ -915,32 +985,36 @@
       var rangeLbl = rangeLblMap[activeRange] || activeRange;
       var verdictHtml = '';
 
-      if (activeRange !== 'D1' && basePortIdx > 0 && pVal !== null) {
-        // Comparación justa cuando la cartera empezó DESPUÉS del inicio de la ventana seleccionada
+      if (activeRange !== 'D1' && basePortIdx > 0 && pDisp !== null) {
         var pStartSnap = snaps[basePortIdx];
         var lastSnap = snaps[snaps.length - 1];
         var ibcActive = (pStartSnap && pStartSnap.ibc > 0 && lastSnap && lastSnap.ibc > 0)
-          ? ((lastSnap.ibc - pStartSnap.ibc) / pStartSnap.ibc) * 100 : null;
+          ? round1(((lastSnap.ibc - pStartSnap.ibc) / pStartSnap.ibc) * 100) : null;
         var parActive = (pStartSnap && pStartSnap.par > 0 && lastSnap && lastSnap.par > 0)
-          ? ((lastSnap.par - pStartSnap.par) / pStartSnap.par) * 100 : null;
+          ? round1(((lastSnap.par - pStartSnap.par) / pStartSnap.par) * 100) : null;
         verdictHtml =
           '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> ' +
-          'En toda esta ventana el IBC acumula <strong>' + fmtP(iVal) + '</strong> y el paralelo <strong>' + fmtP(fVal) + '</strong>. ' +
-          'Desde tu 1er día (<strong>' + firstTradeDate + '</strong>), tu cartera rinde <strong>' + fmtP(pVal) + '</strong> ' +
+          'En toda esta ventana el IBC acumula <strong>' + fmtP(iDisp) + '</strong> y el paralelo <strong>' + fmtP(fDisp) + '</strong>. ' +
+          'Desde tu 1er día (<strong>' + firstTradeDate + '</strong>), tu cartera rinde <strong>' + fmtP(pDisp) + '</strong> ' +
           'frente a <strong>' + fmtP(ibcActive) + '</strong> del IBC y <strong>' + fmtP(parActive) + '</strong> del paralelo en ese mismo tramo ' +
           '<span class="muted">(pulsa <strong>D1</strong> para ver ese tramo en base 0% común)</span>.';
-      } else if (pVal !== null && fVal !== null && iVal !== null) {
-        var diffInf = pVal - fVal;
-        var diffIbc = pVal - iVal;
-        if (diffInf >= 0 && diffIbc >= 0) {
-          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera tanto a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) como al IBC (<strong>' + fmtP(iVal) + '</strong>): estás protegiendo tu poder adquisitivo y batiendo al mercado.';
+      } else if (pDisp !== null && fDisp !== null && iDisp !== null) {
+        // Calcula diferencias sobre los valores ya redondeados a 1 decimal para garantizar consistencia exacta en los "pts"
+        var diffInf = Number((pDisp - fDisp).toFixed(1));
+        var diffIbc = Number((pDisp - iDisp).toFixed(1));
+        var ibcTie = Math.abs(diffIbc) < 0.05;
+        var infTie = Math.abs(diffInf) < 0.05;
+        var ibcRelation = ibcTie
+          ? 'empata con el IBC (<strong>' + fmtP(iDisp) + '</strong>)'
+          : (diffIbc > 0 ? 'supera al IBC (<strong>' + fmtP(iDisp) + '</strong>)' : 'va por debajo del IBC (<strong>' + fmtP(iDisp) + '</strong>)');
+        if (diffInf > 0 && diffIbc > 0) {
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pDisp) + '</strong>) supera tanto a la inflación/paralelo (<strong>' + fmtP(fDisp) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts) como al IBC (<strong>' + fmtP(iDisp) + '</strong>): estás protegiendo tu poder adquisitivo y batiendo al mercado.';
         } else if (diffInf >= 0) {
-          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) le gana a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts), aunque avanza por debajo del IBC (<strong>' + fmtP(iVal) + '</strong>).';
-        } else if (diffIbc >= 0) {
-          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera al IBC (<strong>' + fmtP(iVal) + '</strong>), pero aún queda ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>).';
+          var infLead = infTie ? 'empata con la inflación/paralelo (<strong>' + fmtP(fDisp) + '</strong>)' : 'le gana a la inflación/paralelo (<strong>' + fmtP(fDisp) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts)';
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pDisp) + '</strong>) ' + infLead + ' y ' + ibcRelation + '.';
         } else {
           var closeNote = Math.abs(diffInf) <= 8 ? ' — estás muy cerca de empatar la devaluación.' : '.';
-          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> En este tramo tu cartera (<strong>' + fmtP(pVal) + '</strong>) va ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) y detrás del IBC (<strong>' + fmtP(iVal) + '</strong>)' + closeNote;
+          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pDisp) + '</strong>) ' + ibcRelation + ' y queda ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fDisp) + '</strong>)' + closeNote;
         }
       } else {
         verdictHtml = '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> Compara el rendimiento real ponderado por tiempo (TWR) de tus acciones frente al IBC y el dólar paralelo.';
@@ -1525,14 +1599,23 @@
           var divTk = Number(divCashByTk[p.ticker] || 0);
           var netCostBs = Math.max(0, costBs - divTk);
           var breakEvenBs = qty > 0 ? (netCostBs / (qty * (1 - sellFeeRate))) : 0;
-          var marginPct = breakEvenBs > 0 ? (((livePx - breakEvenBs) / breakEvenBs) * 100) : 0;
+          var histUsdPos = Number(p.invUsdHistExact || p.invUsdHist || 0);
+          var divUsdPos = (fxPar > 1 && divTk > 0) ? (divTk / fxPar) : 0;
+          var netCostUsd = Math.max(0, histUsdPos - divUsdPos);
+          var breakEvenUsdReal = (qty > 0 && netCostUsd > 0) ? (netCostUsd / (qty * (1 - sellFeeRate))) : 0;
+          var breakEvenBsReal = (breakEvenUsdReal > 0 && fxPar > 1) ? (breakEvenUsdReal * fxPar) : 0;
           var inProfit = livePx >= breakEvenBs;
+          var gainOverBePct = breakEvenBs > 0 ? (((livePx - breakEvenBs) / breakEvenBs) * 100) : 0;
+          var riseNeededPct = livePx > 0 ? (((breakEvenBs - livePx) / livePx) * 100) : 0;
           var badge = inProfit
-            ? '<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-400">En ganancia neta (+' + marginPct.toFixed(1) + '%)</span>'
-            : '<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-400">Falta ' + Math.abs(marginPct).toFixed(1) + '% para salir sin perder</span>';
+            ? '<span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-400">En ganancia neta (+' + gainOverBePct.toFixed(2) + '%)</span>'
+            : '<span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-400">Falta +' + riseNeededPct.toFixed(2) + '% para salir sin perder (Bs.)</span>';
+          var realUsdNote = (breakEvenBsReal > 0)
+            ? (' · Salida real USD: <strong class="text-sky-400">Bs. ' + breakEvenBsReal.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong> ($' + breakEvenUsdReal.toFixed(2) + ' Par.)')
+            : '';
           return '<div class="card-2 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">' +
             '<div><strong>' + p.ticker + '</strong> <span class="muted"><span class="sensitive">' + qty.toLocaleString('es-VE') + ' acciones</span> · Precio hoy: Bs. ' + livePx.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>' +
-            '<div class="text-[11px] muted">Salida sin perder (incl. 5,74% venta): <strong style="color: var(--gold);">Bs. ' + breakEvenBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' + (fxPar > 1 ? (' ($' + (breakEvenBs / fxPar).toFixed(2) + ' Par.)') : '') + '</div></div>' +
+            '<div class="text-[11px] muted">Salida nominal Bs. (incl. 5,74% venta): <strong style="color: var(--gold);">Bs. ' + breakEvenBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</strong>' + realUsdNote + '</div></div>' +
             '<div class="flex items-center gap-2">' + badge + '</div></div>';
         }).join('');
       }

@@ -1,4 +1,15 @@
-/* PORTAFOLIO.BVC v2.0 — Motor de Cartera, Órdenes, Historial y Calculadoras */
+/* ============================================================================
+ * Archivo: pbvc_ui_core.js | Versión: v2.0.1 (2027-01-01)
+ * REEMPLAZA: pbvc_ui_core.js (raíz de corpinv-bvc/corpinv-bvc)
+ * Cambios clave:
+ *  - Histórico BCV y Capital Invertido (A BCV): elimina la inversión imposible
+ *    (BCV < Paralelo) y el fallback fijo a tasa de hoy en calcFx() usando
+ *    anclas oficiales BCV verificadas + histórico DolarAPI.
+ *  - Redondeo exacto al 100,0% (largest remainder) en Balance por Sectores y
+ *    Distribución por Acción.
+ *  - Gráfica Contraste inicializada con costo histórico USD (invUsdHist),
+ *    sincronización de w.costUsd para Ceiba IA y fórmula de spread unificada.
+ * ============================================================================ */
 const REAL_HISTORY_TRADES = [];
     const WALLETS = {
       PRINCIPAL: {
@@ -143,6 +154,63 @@ const REAL_HISTORY_TRADES = [];
       }
       window.pbvcUpdateHeaderFxStrip();
 
+      if (typeof window.pbvcAllocPct1 !== 'function') {
+        window.pbvcAllocPct1 = function (values) {
+          const vals = Array.isArray(values) ? values.map(v => Math.max(0, Number(v) || 0)) : [];
+          const total = vals.reduce((s, v) => s + v, 0);
+          if (!(total > 0)) return vals.map(() => 0);
+          const scaled = vals.map((v, idx) => {
+            const exact = (v / total) * 1000;
+            const floor = Math.floor(exact);
+            return { idx, floor, rem: exact - floor };
+          });
+          let diff = 1000 - scaled.reduce((s, x) => s + x.floor, 0);
+          scaled.slice().sort((a, b) => b.rem - a.rem).forEach(item => {
+            if (diff > 0) { scaled[item.idx].floor += 1; diff--; }
+          });
+          return scaled.map(x => x.floor / 10);
+        };
+      }
+      if (typeof window.pbvcResolveBcvRateAt !== 'function') {
+        const PBVC_BCV_SEED = [
+          { date: '2024-01-02', rate: 35.95 },
+          { date: '2024-06-01', rate: 36.50 },
+          { date: '2024-12-30', rate: 51.93 },
+          { date: '2025-12-30', rate: 298.1431 },
+          { date: '2026-12-30', rate: 950.6469 }
+        ];
+        window.pbvcResolveBcvRateAt = function (iso, liveFallback) {
+          const d = String(iso || '').slice(0, 10);
+          if (!d) return Number(liveFallback || 0) || 0;
+          const apiHist = (Array.isArray(window.PBVC_BCV_HIST_CACHE) && window.PBVC_BCV_HIST_CACHE.length)
+            ? window.PBVC_BCV_HIST_CACHE : [];
+          const map = {};
+          PBVC_BCV_SEED.forEach(x => { map[x.date] = x.rate; });
+          apiHist.forEach(x => {
+            if (x && x.date && Number(x.rate) > 0) map[String(x.date).slice(0, 10)] = Number(x.rate);
+          });
+          const keys = Object.keys(map).sort();
+          if (map[d] > 0) return map[d];
+          let prevK = '', nextK = '';
+          for (let i = 0; i < keys.length; i++) {
+            if (keys[i] <= d) prevK = keys[i];
+            else { nextK = keys[i]; break; }
+          }
+          if (prevK && nextK) {
+            const msP = Date.parse(prevK + 'T00:00:00Z');
+            const msN = Date.parse(nextK + 'T00:00:00Z');
+            const msC = Date.parse(d + 'T00:00:00Z');
+            if (msN > msP && msC > msP && msC < msN) {
+              const ratio = (msC - msP) / (msN - msP);
+              return map[prevK] + (map[nextK] - map[prevK]) * ratio;
+            }
+          }
+          if (prevK) return map[prevK];
+          if (nextK) return map[nextK];
+          return Number(liveFallback || 0) || 0;
+        };
+      }
+
       if (typeof window.pbvcComputeHistoricalCostMap !== 'function') {
         window.pbvcComputeHistoricalCostMap = function (tradesArr, fxFallback, fxBcvFallback) {
           const fxDef = Number(fxFallback || 1) || 1;
@@ -173,12 +241,14 @@ const REAL_HISTORY_TRADES = [];
             if (!(rPar > 0)) rPar = fxDef;
 
             let rBcv = 0;
-            if (dt && typeof window.pbvcGetHistBcvForDate === 'function') {
+            if (dt && typeof window.pbvcResolveBcvRateAt === 'function') {
+              rBcv = Number(window.pbvcResolveBcvRateAt(dt, 0) || 0);
+            } else if (dt && typeof window.pbvcGetHistBcvForDate === 'function') {
               rBcv = Number(window.pbvcGetHistBcvForDate(dt, 0) || 0);
             }
             if (!(rBcv > 0)) rBcv = Number(t.rateBcv || t.fxBcv || 0);
-            // Evita inversión imposible (BCV > Paralelo histórico): si aún no cargó el histórico BCV, acotar por rPar
             if (!(rBcv > 0)) rBcv = Math.min(fxBcvDef, rPar);
+            // Garantiza consistencia económica (BCV <= Paralelo en la misma fecha histórica)
             if (rPar > 0 && rBcv > rPar) rBcv = rPar;
 
             const explicitUsd = Number(t.totalUsd || t.usd || 0);
@@ -250,6 +320,7 @@ const REAL_HISTORY_TRADES = [];
       if (!invUsdNow && w.costBs > 0) invUsdNow = w.costBs / fxLiveNow;
       if (!invBcvNow && w.costBs > 0) invBcvNow = w.costBs / fxBcvNow;
       w.invUsdHist = Number(invUsdNow.toFixed(2));
+      w.costUsd = w.invUsdHist;
       w.invBcvHist = Number(invBcvNow.toFixed(2));
       const kpiInvSub = document.getElementById('kpi-inv-sub');
       if (kpiInvSub) {
@@ -357,8 +428,9 @@ const REAL_HISTORY_TRADES = [];
             { txt: 'text-purple-400', bg: 'bg-purple-400' },
             { txt: 'text-rose-400', bg: 'bg-rose-400' }
           ];
+          const secPcts = window.pbvcAllocPct1(activeSecs.map(([, val]) => val));
           const activeHtml = activeSecs.map(([sec, val], i) => {
-            const pct = totU > 0 ? (val / totU) * 100 : 0;
+            const pct = secPcts[i] || 0;
             const c = barColors[i % barColors.length];
             const valFmt = '$' + val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             return `<div><div class="flex justify-between font-bold mb-0.5"><span>${sec}</span><span class="${c.txt}">${pct.toFixed(1).replace('.', ',')}% (<span class="sensitive">${valFmt}</span>)</span></div><div class="h-1.5 rounded-full card-2 overflow-hidden"><div class="h-full ${c.bg}" style="width:${Math.min(100, pct).toFixed(1)}%"></div></div></div>`;
@@ -394,11 +466,11 @@ const REAL_HISTORY_TRADES = [];
       const spBar = document.getElementById('resumen-spreads-bar');
       if (spBar) {
         if (w.positions && w.positions.length && window.PBVC_LIVE_BY_TK) {
-          const badges = w.positions.slice(0, 5).map(p => {
+          const badges = w.positions.map(p => {
             const lv = window.PBVC_LIVE_BY_TK[p.ticker] || {};
             const bid = Number(lv.bid_price || 0), ask = Number(lv.ask_price || 0);
             if (bid > 0 && ask > 0 && ask >= bid) {
-              const sp = ((ask - bid) / bid) * 100;
+              const sp = ((ask - bid) / ask) * 100;
               const cls = sp <= 3 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : sp <= 6 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300';
               return `<span class="rounded-lg border ${cls} px-2.5 py-1 font-bold">${p.ticker}: Spread ${sp.toFixed(1)}%</span>`;
             }
@@ -432,10 +504,10 @@ const REAL_HISTORY_TRADES = [];
       // Actualiza barras de Distribución por Acción con posiciones reales
       const distListEl = document.getElementById('dist-bars-list');
       if (distListEl) {
-        const totUsd = w.positions.reduce((s, p) => s + (Number(p.usd) || 0), 0) || 1;
         const barColors = ['bg-amber-400', 'bg-sky-400', 'bg-violet-400', 'bg-emerald-400', 'bg-rose-400'];
+        const distPcts = window.pbvcAllocPct1(w.positions.map(p => Number(p.usd) || 0));
         distListEl.innerHTML = w.positions.length ? w.positions.map((p, idx) => {
-          const wt = ((Number(p.usd) || 0) / totUsd) * 100;
+          const wt = distPcts[idx] || 0;
           const isNeg = String(p.chg || '').startsWith('-');
           return `<div class="card-2 rounded-lg p-2"><div class="flex justify-between font-bold"><span>${p.ticker} <span class="muted font-normal">· <span class="sensitive">${Number(p.qty).toLocaleString('es-VE')} títulos · $${Number(p.usd).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span></span></span><span>${wt.toFixed(1)}% <span class="${isNeg ? 'text-rose-400' : 'text-emerald-400'}">(${p.chg})</span></span></div><div class="text-[10.5px] muted">Costo prom: Bs. ${Number(p.avgBs).toFixed(2)} · Precio ref: Bs. ${Number(p.liveBs || p.avgBs).toFixed(2)}</div><div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden"><div class="h-full ${barColors[idx % barColors.length]}" style="width:${wt.toFixed(1)}%"></div></div></div>`;
         }).join('') : '<div class="text-xs muted p-2">Sin posiciones en esta cartera.</div>';
@@ -795,7 +867,7 @@ const REAL_HISTORY_TRADES = [];
         const pList = wCur.positions || [];
         const pLabels = pList.map(p => p.ticker);
         const fxCur = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 1) || 1;
-        const pInv = pList.map(p => Number(((p.costBs || (p.qty * p.avgBs)) / fxCur).toFixed(2)));
+        const pInv = pList.map(p => Number((p.invUsdHist || ((p.costBs || (p.qty * p.avgBs)) / fxCur)).toFixed(2)));
         const pVal = pList.map(p => Number((p.usd || 0).toFixed(2)));
         const contrastOpt = JSON.parse(JSON.stringify(baseOpt));
         contrastOpt.scales.y.beginAtZero = true;
@@ -809,7 +881,7 @@ const REAL_HISTORY_TRADES = [];
           try { const _prevL3 = Chart.getChart(_elL3); if (_prevL3) _prevL3.destroy(); } catch (_) {}
         }
         charts.lines3 = new Chart(_elL3, { type: 'line', data: { labels: ['Inicio','Hoy'], datasets: [{ label:'Mi Cartera (USD)', data:[100,100], borderColor:'#10B981', tension:.25 }, { label:'IBC Ref.', data:[100,100], borderColor:'#C89B4F', tension:.25 }, { label:'Inflación USD Est.', data:[100,100], borderColor:'#F43F5E', borderDash:[4,4], tension:.25 }] }, options: baseOpt });
-        if (typeof window.setLines3Range === 'function') window.setLines3Range('1A');
+        if (typeof window.setLines3Range === 'function') window.setLines3Range('D1');
         charts.contrast = new Chart(document.getElementById('chart-contrast'), { type: 'bar', data: { labels: pLabels, datasets: [{ label:'Invertido ($)', data: pInv, backgroundColor:'#38BDF8' }, { label:'Valor Actual ($)', data: pVal, backgroundColor:'#10B981' }] }, options: contrastOpt });
       }
       if (view === 'ficha' && !charts.ficha) {
@@ -1164,14 +1236,17 @@ const REAL_HISTORY_TRADES = [];
       function pickBcv(iso) {
         if (!iso) return liveBcv > 0 ? liveBcv : 0;
         if (_pbvcFxDateCache[iso] > 0) return _pbvcFxDateCache[iso];
-        if (hist && hist.length) {
+        if (hist && hist.length && hist[0].date <= iso) {
           var best = 0;
           for (var i = 0; i < hist.length; i++) {
             if (hist[i].date <= iso) best = hist[i].rate;
             else break;
           }
-          if (!(best > 0)) best = hist[0].rate;
           if (best > 0) return best;
+        }
+        if (typeof window.pbvcResolveBcvRateAt === 'function') {
+          var resolved = Number(window.pbvcResolveBcvRateAt(iso, 0) || 0);
+          if (resolved > 0) return resolved;
         }
         return 0;
       }
