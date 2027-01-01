@@ -281,7 +281,7 @@
     }
 
   
-    /* === VISTA ESENCIAL / VISTA TERMINAL (Divulgación Progresiva v2.9.37) === */
+    /* === VISTA ESENCIAL / VISTA TERMINAL (Divulgación Progresiva v2.9.38) === */
     body.pbvc-essential-mode .pbvc-terminal-only { display: none !important; }
     body.pbvc-essential-mode .pbvc-essential-expand { grid-column: 1 / -1 !important; }
     .pbvc-essential-only { display: none; }
@@ -540,11 +540,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.37')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.37</button>
+            <button onclick="showToast('Novedades v2.9.38')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.38</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.37')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.38')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -687,7 +687,7 @@
         </div>
 
         <div id="topbar-mag-dock" class="mag-dock flex items-center gap-1.5 shrink-0">
-          <!-- Switch Vista Esencial / Vista Terminal (v2.9.37) -->
+          <!-- Switch Vista Esencial / Vista Terminal (v2.9.38) -->
           <button id="pbvc-density-btn" type="button" onclick="window.pbvcToggleViewDensity && window.pbvcToggleViewDensity()" data-tip="Alterna entre Vista Esencial (limpia) y Vista Terminal (completa)" class="card h-9 px-2.5 rounded-xl flex items-center gap-1.5 text-[11px] font-extrabold hover:border-amber-400 transition shrink-0">
             <span id="pbvc-density-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
             <span id="pbvc-density-lbl" class="hidden sm:inline">Terminal</span>
@@ -921,7 +921,6 @@
                   <button type="button" onclick="switchInvTab('div'); setTimeout(function(){ var el=document.getElementById('pbvc-split-ticker'); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 80)" class="card-2 rounded-lg px-2 py-1 hover:border-amber-400">Split</button>
                 </div>
               </div>
-              <span class="badge-free">Splits automáticos ON</span>
             </div>
             <div class="card-2 rounded-xl p-2.5 space-y-1.5">
               <div class="flex items-center justify-between text-[11px]">
@@ -5854,7 +5853,7 @@
   };
 
 
-  // === CONTROLADOR VISTA ESENCIAL / VISTA TERMINAL (v2.9.37, 100% no destructivo) ===
+  // === CONTROLADOR VISTA ESENCIAL / VISTA TERMINAL (v2.9.38, 100% no destructivo) ===
   window.pbvcSetViewDensity = function pbvcSetViewDensity(mode, silent) {
     var m = (mode === 'essential') ? 'essential' : 'terminal';
     try { localStorage.setItem('pbvc_view_density_v1', m); } catch (_) {}
