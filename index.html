@@ -34,16 +34,9 @@
     window.pbvcSbReadHeaders = function (key, extra) {
       var k = key || window.DEFAULT_SUPABASE_ANON_KEY || '';
       var h = Object.assign({ 'apikey': k }, extra || {});
-      var tok = '';
-      try {
-        var raw = localStorage.getItem(window.SB_SESSION_KEY);
-        if (raw) {
-          var s = JSON.parse(raw);
-          if (s && s.access_token && String(s.access_token).indexOf('eyJ') === 0) tok = s.access_token;
-        }
-      } catch (_) {}
-      if (!tok && k && String(k).indexOf('eyJ') === 0) tok = k;
-      if (tok) h['Authorization'] = 'Bearer ' + tok;
+      if (k && String(k).indexOf('eyJ') === 0) {
+        h['Authorization'] = 'Bearer ' + k;
+      }
       return h;
     };
   </script>
@@ -554,11 +547,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.34')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.34</button>
+            <button onclick="showToast('Novedades v2.9.35')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.35</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.34')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.35')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -5607,6 +5600,7 @@
     return d.toISOString().slice(0, 10);
   }
 
+  var PBVC_TM_LAST_ERR = '';
   async function pbvcEnsureTreemapHistory(period) {
     if (period === '1D' || period === '1S') return;
     if (PBVC_TM_HIST_CACHE[period] || PBVC_TM_HIST_LOADING[period]) return;
@@ -5614,45 +5608,49 @@
     var key = SB_KEY || window.DEFAULT_SUPABASE_ANON_KEY || '';
     if (!url || !key) return;
     PBVC_TM_HIST_LOADING[period] = true;
+    PBVC_TM_LAST_ERR = '';
     var fromIso = pbvcTreemapFromIso(period);
     var byTk = {};
     var okStatus = false;
 
-    // 1. Vía rápida: RPC get_treemap_baseline (devuelve 1 fila por emisora)
+    var ingestRpcRows = function (rows) {
+      if (!Array.isArray(rows)) return;
+      rows.forEach(function (r) {
+        var tk = String(r.ticker || '').toUpperCase().trim();
+        var bPx = Number(r.base_close_bs || 0);
+        var lPx = Number(r.last_close_bs || 0);
+        if (!tk || !(bPx > 0)) return;
+        byTk[tk] = {
+          first: bPx,
+          last: lPx > 0 ? lPx : bPx,
+          firstDate: String(r.base_date || '').slice(0, 10),
+          lastDate: String(r.last_date || '').slice(0, 10),
+          points: Number(r.points_count || 1)
+        };
+      });
+    };
+
+    // 1. Vía rápida: RPC get_treemap_baseline con apikey puro (sin JWT expirado)
     try {
       var rpcRes = await fetch(url + '/rest/v1/rpc/get_treemap_baseline', {
         method: 'POST',
-        headers: window.pbvcSbReadHeaders(key, { 'Content-Type': 'application/json' }),
+        headers: { 'apikey': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_from_date: fromIso })
       });
       if (rpcRes && rpcRes.ok) {
         okStatus = true;
-        var rows = await rpcRes.json();
-        if (Array.isArray(rows)) {
-          rows.forEach(function (r) {
-            var tk = String(r.ticker || '').toUpperCase().trim();
-            var bPx = Number(r.base_close_bs || 0);
-            var lPx = Number(r.last_close_bs || 0);
-            if (!tk || !(bPx > 0)) return;
-            byTk[tk] = {
-              first: bPx,
-              last: lPx > 0 ? lPx : bPx,
-              firstDate: String(r.base_date || '').slice(0, 10),
-              lastDate: String(r.last_date || '').slice(0, 10),
-              points: Number(r.points_count || 1)
-            };
-          });
-        }
+        ingestRpcRows(await rpcRes.json());
+      } else if (rpcRes) {
+        PBVC_TM_LAST_ERR = 'RPC ' + rpcRes.status;
       }
-    } catch (_) {}
+    } catch (e) { PBVC_TM_LAST_ERR = 'RPC net'; }
 
-    // 2. Respaldo directo automático sobre GET /rest/v1/price_history (order=trade_date.asc)
-    //    Captura el primer cierre >= fromIso para las 47 emisoras en 1 sola consulta rápida
+    // 2. Respaldo directo automático sobre GET /rest/v1/price_history (apikey puro)
     if (Object.keys(byTk).length === 0) {
       try {
         var dirRes = await fetch(
           url + '/rest/v1/price_history?select=ticker,trade_date,close_bs&trade_date=gte.' + fromIso + '&order=trade_date.asc&limit=1000',
-          { headers: window.pbvcSbReadHeaders(key) }
+          { headers: { 'apikey': key } }
         );
         if (dirRes && dirRes.ok) {
           okStatus = true;
@@ -5672,11 +5670,26 @@
               }
             });
           }
+        } else if (dirRes) {
+          PBVC_TM_LAST_ERR = (PBVC_TM_LAST_ERR ? PBVC_TM_LAST_ERR + ' / ' : '') + 'REST ' + dirRes.status;
+        }
+      } catch (e) { PBVC_TM_LAST_ERR = 'REST net'; }
+    }
+
+    // 3. Respaldo vía SDK oficial window.supabase (si está inicializado)
+    if (Object.keys(byTk).length === 0 && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        var cli = window._pbvcPublicSb || (window._pbvcPublicSb = window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
+        var sdkRes = await cli.rpc('get_treemap_baseline', { p_from_date: fromIso });
+        if (sdkRes && !sdkRes.error && Array.isArray(sdkRes.data)) {
+          okStatus = true;
+          ingestRpcRows(sdkRes.data);
+        } else if (sdkRes && sdkRes.error) {
+          PBVC_TM_LAST_ERR = 'SDK ' + (sdkRes.error.code || sdkRes.error.message || 'err');
         }
       } catch (_) {}
     }
 
-    // Solo cachear si respondió OK (o si trajo datos), evitando bloquear reintentos tras errores transitorios
     if (okStatus || Object.keys(byTk).length > 0) {
       PBVC_TM_HIST_CACHE[period] = { fromIso: fromIso, byTk: byTk, count: Object.keys(byTk).length };
     }
@@ -5810,7 +5823,7 @@
         noteHtml = ' · Serie oficial desde ' + earliestHist + ((ccy === 'USD' && fxLong !== 1) ? (' · Paralelo: ' + ((fxLong - 1) * 100 >= 0 ? '+' : '') + ((fxLong - 1) * 100).toFixed(1) + '%') : '');
       } else {
         var fx20 = (ccy === 'USD') ? pbvcFxRatioForDays(28) : 1;
-        noteHtml = ' · Respaldo 20 sesiones' + ((ccy === 'USD' && fx20 !== 1) ? (' · Paralelo: ' + ((fx20 - 1) * 100 >= 0 ? '+' : '') + ((fx20 - 1) * 100).toFixed(1) + '%') : '');
+        noteHtml = ' · Respaldo 20 sesiones' + (PBVC_TM_LAST_ERR ? ' [' + PBVC_TM_LAST_ERR + ']' : '') + ((ccy === 'USD' && fx20 !== 1) ? (' · Paralelo: ' + ((fx20 - 1) * 100 >= 0 ? '+' : '') + ((fx20 - 1) * 100).toFixed(1) + '%') : '');
       }
       pulseEl.innerHTML = 'Pulso BVC (' + ALL_ISSUERS.length + ' emisoras · ' + period + ' en <strong>' + (ccy === 'USD' ? 'USD real' : 'Bs. nominal') + '</strong>): <strong>' + smaPct + '% sobre SMA20</strong> · <strong>' + upPct + '% positivas</strong>' + noteHtml;
     }
