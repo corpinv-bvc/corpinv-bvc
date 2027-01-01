@@ -13,7 +13,8 @@ const REAL_HISTORY_TRADES = [];
     };
 
     const MARKET_STOCKS = [
-      { tk:'MPA', name:'Manpa', sector:'Industria', px:280.00, chg:'+11.04%', vol:'Bs. 27,688,102', sma:233.03 },a      { tk:'BNC', name:'Banco Nacional de Crédito', sector:'Banca', px:86.20, chg:'+4.10%', vol:'Bs. 6,210,400', sma:79.10 },
+      { tk:'MPA', name:'Manpa', sector:'Industria', px:280.00, chg:'+11.04%', vol:'Bs. 27,688,102', sma:233.03 },
+      { tk:'BNC', name:'Banco Nacional de Crédito', sector:'Banca', px:86.20, chg:'+4.10%', vol:'Bs. 6,210,400', sma:79.10 },
       { tk:'BVCC', name:'Bolsa de Valores de Caracas', sector:'Mercado', px:930.00, chg:'+1.80%', vol:'Bs. 4,120,800', sma:885.00 },
       { tk:'TDV.D', name:'CANTV Clase D', sector:'Telecom', px:63.00, chg:'+2.40%', vol:'Bs. 2,950,000', sma:59.80 },
       { tk:'BPV', name:'Banco Provincial', sector:'Banca', px:1502.00, chg:'+1.90%', vol:'Bs. 2,810,500', sma:1420.00 },
