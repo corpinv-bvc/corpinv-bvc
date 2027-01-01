@@ -19,6 +19,8 @@
     window.SB_SESSION_KEY = 'corpinv_bvc_sb_session';
     window.DEFAULT_SUPABASE_URL = 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
     window.DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
+    window.PBVC_VAPID_PUBLIC_KEY = 'BN26B_1jAZiiYZZP_6nXZthesGrvWZmX9oMoj9gX5aGdRzY-Dd6m0uEq0kFv4DM50RL2T0S4NfrrVj4vPFdrhu8';
+    window.VAPID_PUBLIC_KEY = window.PBVC_VAPID_PUBLIC_KEY;
     window.getSbConfig = function () {
       try {
         var raw = localStorage.getItem(window.SB_CFG_KEY);
@@ -537,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.26')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.26</button>
+            <button onclick="showToast('Novedades v2.9.27')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.27</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.26')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.27')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -3278,7 +3280,7 @@
     function toggleCollapseSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
     function toggleDrawer(open) { document.getElementById('sidebar').classList.toggle('-translate-x-full', !open); document.getElementById('mobile-backdrop').classList.toggle('hidden', !open); }
     function toggleCalendar(force) { const b = document.getElementById('cal-body'), c = document.getElementById('cal-chevron'); const open = typeof force === 'boolean' ? force : b.classList.contains('hidden'); b.classList.toggle('hidden', !open); c.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)'; if (open && typeof window.renderInteractiveCalendar === 'function') window.renderInteractiveCalendar(); }
-    function togglePushCal() { pushOn = !pushOn; const b = document.getElementById('btn-push-cal'); b.textContent = pushOn ? '🔔 ON' : '🔕 OFF'; b.className = pushOn ? 'rounded-full bg-emerald-500 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-950' : 'rounded-full bg-slate-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white'; }
+    function togglePushCal() { if (typeof window.pbvcTogglePushCal === 'function') return window.pbvcTogglePushCal(); }
     function toggleTheme() {
       const light = document.body.classList.toggle('theme-light');
       const knob = document.getElementById('theme-knob');
@@ -5916,10 +5918,50 @@
     } catch (_) {}
     return [];
   }
+  function pbvcBuildCalendarNotesMap(list, prevNotes) {
+    var map = {};
+    var prevNotified = {};
+    if (prevNotes && typeof prevNotes === 'object') {
+      Object.keys(prevNotes).forEach(function (dk) {
+        if (!Array.isArray(prevNotes[dk])) return;
+        prevNotes[dk].forEach(function (it) {
+          if (!it || !it.notified) return;
+          if (it.id) prevNotified['id:' + it.id] = it.notifiedAt || true;
+          prevNotified['k:' + dk + '|' + String(it.time || '') + '|' + String(it.text || '').trim()] = it.notifiedAt || true;
+        });
+      });
+    }
+    (Array.isArray(list) ? list : []).forEach(function (ev) {
+      if (!ev || !ev.key || !ev.text) return;
+      var dk = String(ev.key).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return;
+      if (!map[dk]) map[dk] = [];
+      var tm = String(ev.time || '09:00').trim();
+      var txt = String(ev.text || '').trim();
+      var prevFlag = (ev.id && prevNotified['id:' + ev.id]) || prevNotified['k:' + dk + '|' + tm + '|' + txt] || false;
+      var isNotified = Boolean(ev.fired || prevFlag);
+      var entry = {
+        id: ev.id || ('ev_' + dk + '_' + map[dk].length),
+        text: txt,
+        time: tm,
+        wallet: ev.wallet || pbvcGetActiveCalWallet(),
+        notified: isNotified
+      };
+      if (typeof prevFlag === 'string') entry.notifiedAt = prevFlag;
+      map[dk].push(entry);
+    });
+    return map;
+  }
   function saveCalEvents(list) {
     try { localStorage.setItem(CAL_STORE_KEY, JSON.stringify(list)); } catch (_) {}
     if (typeof window.pbvcSaveAllNow === 'function') {
-      window.pbvcSaveAllNow(function (st) { st.calendarEventsV2 = list; });
+      window.pbvcSaveAllNow(function (st) {
+        st.calendarEventsV2 = list;
+        st.calendarNotes = pbvcBuildCalendarNotesMap(list, st.calendarNotes);
+      });
+    }
+    if (typeof window.pbvcSyncDevicePush === 'function') {
+      try { window.pbvcSyncDevicePush(false); } catch (_) {}
     }
   }
   window.pbvcAddCalendarEvent = function (dateStr, text, timeStr) {
@@ -6886,6 +6928,250 @@ window.runMonteCarlo = window.runStatSimulation;
       return null;
     }
   }
+
+  // ==================== WEB PUSH EN SEGUNDO PLANO (AUTO-REGISTRO EN SUPABASE push_subscriptions) ====================
+  var PBVC_PUSH_FLAG_KEY = 'pbvc_calendar_push_enabled';
+  var PBVC_PUSH_SYNC_PREFIX = 'pbvc_push_synced_v2_';
+
+  function pbvcUrlBase64ToUint8Array(base64String) {
+    var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    var rawData = atob(base64);
+    var out = new Uint8Array(rawData.length);
+    for (var i = 0; i < rawData.length; i++) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  function pbvcPaintPushBtn(enabled) {
+    var b = document.getElementById('btn-push-cal');
+    if (!b) return;
+    var on = Boolean(enabled);
+    b.dataset.pushEnabled = on ? '1' : '0';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? '🔔 ON' : '🔕 OFF';
+    b.className = on
+      ? 'rounded-full bg-emerald-500 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-950'
+      : 'rounded-full bg-slate-600 px-2 py-0.5 text-[9.5px] font-extrabold text-white';
+  }
+
+  function pbvcWithTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        setTimeout(function () { reject(new Error('timeout')); }, ms);
+      })
+    ]);
+  }
+
+  async function pbvcEnsureSwReg() {
+    if (!('serviceWorker' in navigator)) return null;
+    try {
+      var reg = await navigator.serviceWorker.getRegistration('./') || await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      }
+      var readyReg = await pbvcWithTimeout(navigator.serviceWorker.ready, 6000).catch(function () { return reg; });
+      return readyReg || reg;
+    } catch (e) {
+      console.warn('[PBVC Push] SW register error:', e);
+      return null;
+    }
+  }
+
+  function pbvcGetPushAuthContext() {
+    var cfg = getSbCfg();
+    var sess = getStoredSession();
+    var tok = currentToken || (sess && sess.access_token) || '';
+    var uid = (currentUser && currentUser.id) || (sess && sess.user && sess.user.id) || '';
+    if (!uid && tok) {
+      var claims = decodeJwtPayload(tok);
+      if (claims && claims.sub) uid = claims.sub;
+    }
+    return { cfg: cfg, sess: sess, token: tok, userId: uid };
+  }
+
+  async function pbvcUpsertPushSub(sub, force) {
+    if (!sub || typeof sub.toJSON !== 'function') return false;
+    var j = sub.toJSON();
+    if (!j || !j.endpoint || !j.keys || !j.keys.p256dh || !j.keys.auth) return false;
+    var ctx = pbvcGetPushAuthContext();
+    if (!ctx.cfg || !ctx.cfg.url || !ctx.cfg.key || !ctx.token || !ctx.userId) return false;
+
+    var cacheKey = PBVC_PUSH_SYNC_PREFIX + ctx.userId + '_' + String(j.endpoint).slice(-28);
+    if (!force) {
+      try { if (sessionStorage.getItem(cacheKey) === '1') return true; } catch (_) {}
+    }
+
+    var row = {
+      user_id: ctx.userId,
+      endpoint: String(j.endpoint),
+      p256dh: String(j.keys.p256dh),
+      auth: String(j.keys.auth),
+      updated_at: new Date().toISOString()
+    };
+
+    async function doUpsert(tok) {
+      var headers = {
+        'Content-Type': 'application/json',
+        'apikey': ctx.cfg.key,
+        'Authorization': 'Bearer ' + tok,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      };
+      var r = await pbvcWithTimeout(
+        fetch(ctx.cfg.url + '/rest/v1/push_subscriptions?on_conflict=endpoint', {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify(row)
+        }),
+        7000
+      );
+      if (r.ok) return { ok: true, status: r.status };
+      if (r.status === 401) return { ok: false, status: 401 };
+      var pr = await fetch(ctx.cfg.url + '/rest/v1/push_subscriptions?endpoint=eq.' + encodeURIComponent(row.endpoint), {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': ctx.cfg.key,
+          'Authorization': 'Bearer ' + tok,
+          'Prefer': 'return=representation'
+        },
+        body: JSON.stringify({ user_id: row.user_id, p256dh: row.p256dh, auth: row.auth, updated_at: row.updated_at })
+      });
+      if (pr.ok) {
+        var patched = await pr.json().catch(function () { return []; });
+        if (Array.isArray(patched) && patched.length > 0) return { ok: true, status: 200 };
+      }
+      var r2 = await fetch(ctx.cfg.url + '/rest/v1/push_subscriptions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': ctx.cfg.key,
+          'Authorization': 'Bearer ' + tok,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify(row)
+      });
+      return { ok: r2.ok, status: r2.status };
+    }
+
+    try {
+      var res = await doUpsert(ctx.token);
+      if (res.status === 401 && ctx.sess && ctx.sess.refresh_token && typeof pbvcRefreshAccessToken === 'function') {
+        var renewed = await pbvcRefreshAccessToken(ctx.cfg, ctx.sess);
+        if (renewed && renewed.access_token) {
+          currentToken = renewed.access_token;
+          res = await doUpsert(renewed.access_token);
+        }
+      }
+      if (res.ok) {
+        try { sessionStorage.setItem(cacheKey, '1'); } catch (_) {}
+        return true;
+      }
+    } catch (e) {
+      console.warn('[PBVC Push] upsert error:', e);
+    }
+    return false;
+  }
+
+  async function pbvcDeletePushSubFromCloud(endpoint) {
+    if (!endpoint) return;
+    var ctx = pbvcGetPushAuthContext();
+    if (!ctx.cfg || !ctx.cfg.url || !ctx.cfg.key || !ctx.token || !ctx.userId) return;
+    try {
+      await fetch(
+        ctx.cfg.url + '/rest/v1/push_subscriptions?user_id=eq.' + encodeURIComponent(ctx.userId) + '&endpoint=eq.' + encodeURIComponent(endpoint),
+        {
+          method: 'DELETE',
+          headers: {
+            'apikey': ctx.cfg.key,
+            'Authorization': 'Bearer ' + ctx.token
+          }
+        }
+      );
+      try { sessionStorage.removeItem(PBVC_PUSH_SYNC_PREFIX + ctx.userId + '_' + String(endpoint).slice(-28)); } catch (_) {}
+    } catch (_) {}
+  }
+
+  window.pbvcSyncDevicePush = async function (interactive) {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
+      pbvcPaintPushBtn(false);
+      if (interactive && typeof window.showToast === 'function') {
+        window.showToast('Este navegador no soporta notificaciones Push en segundo plano (en iPhone instala la app en pantalla de inicio).');
+      }
+      return false;
+    }
+    var vapidKey = String(window.PBVC_VAPID_PUBLIC_KEY || window.VAPID_PUBLIC_KEY || '').trim();
+    if (!vapidKey) { pbvcPaintPushBtn(false); return false; }
+
+    var userDisabled = false;
+    try { userDisabled = localStorage.getItem(PBVC_PUSH_FLAG_KEY) === '0'; } catch (_) {}
+    if (!interactive && userDisabled) {
+      pbvcPaintPushBtn(false);
+      return false;
+    }
+
+    var perm = Notification.permission;
+    if (interactive && perm === 'default') {
+      try { perm = await Notification.requestPermission(); } catch (_) {}
+    }
+    if (perm !== 'granted') {
+      pbvcPaintPushBtn(false);
+      if (interactive && typeof window.showToast === 'function') {
+        window.showToast('Permiso de notificaciones bloqueado. Actívalo en los ajustes del navegador para recibir alertas con la app cerrada.');
+      }
+      return false;
+    }
+
+    var reg = await pbvcEnsureSwReg();
+    if (!reg || !reg.pushManager) {
+      pbvcPaintPushBtn(false);
+      if (interactive && typeof window.showToast === 'function') window.showToast('No se pudo registrar el Service Worker en este dispositivo.');
+      return false;
+    }
+
+    var sub = await reg.pushManager.getSubscription().catch(function () { return null; });
+    if (!sub) {
+      try {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: pbvcUrlBase64ToUint8Array(vapidKey)
+        });
+      } catch (e) {
+        console.warn('[PBVC Push] subscribe error:', e);
+        pbvcPaintPushBtn(false);
+        if (interactive && typeof window.showToast === 'function') window.showToast('No se pudo suscribir este dispositivo a Web Push.');
+        return false;
+      }
+    }
+
+    var synced = await pbvcUpsertPushSub(sub, Boolean(interactive));
+    try { localStorage.setItem(PBVC_PUSH_FLAG_KEY, '1'); } catch (_) {}
+    pbvcPaintPushBtn(true);
+    if (interactive && typeof window.showToast === 'function') {
+      window.showToast(synced
+        ? '🔔 Push en segundo plano activado y registrado automáticamente en este dispositivo'
+        : '🔔 Push local activado (se sincronizará con la nube al iniciar sesión)');
+    }
+    return true;
+  };
+
+  window.pbvcTogglePushCal = async function () {
+    var b = document.getElementById('btn-push-cal');
+    var isCurrentlyOn = b && b.dataset.pushEnabled === '1';
+    if (isCurrentlyOn) {
+      try { localStorage.setItem(PBVC_PUSH_FLAG_KEY, '0'); } catch (_) {}
+      var reg = await pbvcEnsureSwReg();
+      var sub = reg && reg.pushManager ? await reg.pushManager.getSubscription().catch(function () { return null; }) : null;
+      if (sub) {
+        await pbvcDeletePushSubFromCloud(sub.endpoint);
+        try { await sub.unsubscribe(); } catch (_) {}
+      }
+      pbvcPaintPushBtn(false);
+      if (typeof window.showToast === 'function') window.showToast('🔕 Notificaciones Push desactivadas en este dispositivo');
+      return false;
+    }
+    return await window.pbvcSyncDevicePush(true);
+  };
 
   window.pbvcRefreshReferrals = async function (showMsg) {
     var d = await loadUserReferrals(currentUser, currentToken);
@@ -7998,6 +8284,7 @@ window.runMonteCarlo = window.runStatSimulation;
     setInterval(fetchLiveMarketAndNews, 15 * 60 * 1000);
         await loadUserPortfolioFromCloud(currentUser, currentToken);
       await loadUserReferrals(currentUser, currentToken);
+        if (typeof window.pbvcSyncDevicePush === 'function') window.pbvcSyncDevicePush(false);
         if (typeof window.showToast === 'function') window.showToast('Sesión iniciada: ' + (currentUser.email || ''));
       }
     } catch (_) {
@@ -8102,6 +8389,7 @@ window.runMonteCarlo = window.runStatSimulation;
         loadUserPortfolioFromCloud(currentUser, currentToken),
         loadUserReferrals(currentUser, currentToken)
       ]);
+      if (typeof window.pbvcSyncDevicePush === 'function') window.pbvcSyncDevicePush(false);
     } else {
       if (pub) pub.classList.remove('hidden');
       if (app) app.classList.add('hidden');
