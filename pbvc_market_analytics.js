@@ -522,7 +522,7 @@
     }
 
     // 2. Fechas reales combinadas (órdenes + puntos históricos IBC + hoy)
-    var firstTradeDate = String(trades[0].date || trades[0].Fecha || '').slice(0, 10);
+    var firstTradeDate = String(trades[0].tradeDate || trades[0].date || trades[0].Fecha || '').slice(0, 10);
     var dateSet = {};
     var tradeRateByDate = {};
     var lastTrRate = 0;
@@ -539,9 +539,10 @@
     });
     dateSet[todayStr] = true;
 
-    var cutDays = { '1M': 31, '3M': 92, '6M': 185, '1A': 366, 'Todo': 9999 }[range] || 366;
+    var cutDays = { '1M': 31, '3M': 92, '6M': 185, '1A': 366, 'Inicio': 99999, 'Todo': 99999 }[range] || 366;
     var nowMs = Date.now();
     var allDates = Object.keys(dateSet).sort().filter(function (d) {
+      if (range === 'Inicio' && firstTradeDate && d < firstTradeDate) return false;
       var ms = Date.parse(d);
       return isNaN(ms) || ((nowMs - ms) / 86400000) <= cutDays;
     });
@@ -1934,9 +1935,17 @@
           // Actualiza cintillo con todos los tickers activos
           var tr = document.getElementById('pbvc-live-ticker-track');
           if (tr && mp.length) {
-            var spans = mp.filter(function (r) { return Number(r.price_bs) > 0; }).slice(0, 20).map(function (r) {
+            loadCatalog45();
+            var logoByTk = {};
+            ALL_ISSUERS.forEach(function (it) { if (it && it.tk && it.logo) logoByTk[it.tk] = it.logo; });
+            var spans = mp.filter(function (r) { return Number(r.price_bs) > 0; }).slice(0, 24).map(function (r) {
+              var tkUp = String(r.ticker || '').toUpperCase();
               var chg = Number(r.change_pct || 0);
-              return '<span class="cursor-pointer" onclick="openStockAnalysis(\'' + r.ticker + '\')"><strong>' + r.ticker + '</strong> Bs. ' + Number(r.price_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' <span class="' + (chg < 0 ? 'text-rose-400' : 'text-emerald-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</span></span>';
+              var logoUrl = logoByTk[tkUp] || (typeof COMPANY_LOGOS !== 'undefined' && COMPANY_LOGOS && COMPANY_LOGOS[tkUp]) || '';
+              var logoImg = logoUrl
+                ? '<img src="' + logoUrl + '" alt="' + tkUp + '" class="w-4 h-4 rounded-full object-contain bg-white/95 p-[1px] shrink-0 border border-slate-600/60" onerror="this.style.display=\'none\'" />'
+                : '<span class="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 text-[8px] font-black inline-flex items-center justify-center shrink-0">' + tkUp.slice(0, 2) + '</span>';
+              return '<span class="cursor-pointer inline-flex items-center gap-1.5" onclick="openStockAnalysis(\'' + tkUp + '\')">' + logoImg + '<strong>' + tkUp + '</strong> Bs. ' + Number(r.price_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' <span class="' + (chg < 0 ? 'text-rose-400' : 'text-emerald-400') + '">' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%</span></span>';
             }).join('');
             if (spans) tr.innerHTML = spans + spans;
           }
@@ -1977,4 +1986,185 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+
+  // === BUZÓN DE NOTIFICACIONES (Supabase public.app_notifications · Lectura pública / Escritura exclusiva Admin) ===
+  var PBVC_NOTIF_ADMIN_EMAIL = 'dallarpedro@gmail.com';
+  var PBVC_NOTIF_READ_KEY = 'pbvc_read_notif_ids_v1';
+  var PBVC_NOTIF_CACHE = [];
+
+  function pbvcGetNotifReadSet() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(PBVC_NOTIF_READ_KEY) || '[]');
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) { return new Set(); }
+  }
+  function pbvcSaveNotifReadSet(setObj) {
+    try { localStorage.setItem(PBVC_NOTIF_READ_KEY, JSON.stringify(Array.from(setObj).slice(-200))); } catch (_) {}
+  }
+  function pbvcGetLoggedSessionForNotif() {
+    try {
+      var raw = localStorage.getItem('corpinv_bvc_sb_session');
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.access_token && s.user && s.user.email) return s;
+      }
+    } catch (_) {}
+    return null;
+  }
+  function pbvcIsNotifAdmin() {
+    var s = pbvcGetLoggedSessionForNotif();
+    return Boolean(s && String(s.user.email || '').toLowerCase().trim() === PBVC_NOTIF_ADMIN_EMAIL);
+  }
+  function pbvcUpdateNotifBadge() {
+    var badge = document.getElementById('pbvc-notif-badge');
+    if (!badge) return;
+    var readSet = pbvcGetNotifReadSet();
+    var unread = PBVC_NOTIF_CACHE.filter(function (n) { return n && n.id && !readSet.has(String(n.id)); }).length;
+    if (unread > 0) {
+      badge.textContent = unread > 9 ? '9+' : String(unread);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+  function pbvcRenderNotifList() {
+    var box = document.getElementById('pbvc-notif-list');
+    var adminBox = document.getElementById('pbvc-notif-admin-box');
+    var isAdmin = pbvcIsNotifAdmin();
+    if (adminBox) adminBox.classList.toggle('hidden', !isAdmin);
+    if (!box) return;
+    if (!PBVC_NOTIF_CACHE.length) {
+      box.innerHTML = '<div class="muted text-center py-8">No hay comunicados publicados todavía.</div>';
+      return;
+    }
+    var catStyle = {
+      'Novedad': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35',
+      'Mantenimiento': 'bg-amber-500/15 text-amber-400 border-amber-500/35',
+      'Mercado BVC': 'bg-sky-500/15 text-sky-400 border-sky-500/35',
+      'Aviso': 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+    };
+    box.innerHTML = PBVC_NOTIF_CACHE.map(function (n) {
+      var cat = String(n.category || 'Novedad');
+      var cls = catStyle[cat] || catStyle['Novedad'];
+      var dtTxt = '';
+      try {
+        dtTxt = new Date(n.created_at).toLocaleString('es-VE', { timeZone: 'America/Caracas', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (_) { dtTxt = String(n.created_at || '').slice(0, 16); }
+      var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+      var delBtn = isAdmin
+        ? '<button type="button" onclick="window.pbvcDeleteNotif && window.pbvcDeleteNotif(\'' + esc(n.id) + '\')" class="text-[10px] text-rose-400 hover:underline font-bold">Eliminar</button>'
+        : '';
+      return '<div class="card-2 rounded-xl p-3 space-y-1.5 border" style="border-color:' + (n.pinned ? 'rgba(212,167,67,0.55)' : 'var(--border)') + ';">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<span class="rounded-full border px-2 py-0.5 text-[9.5px] font-extrabold ' + cls + '">' + esc(cat) + '</span>' +
+            (n.pinned ? '<span class="text-[10px] font-extrabold text-amber-400">📌 Fijado</span>' : '') +
+          '</div>' +
+          '<div class="flex items-center gap-2"><span class="text-[10px] muted">' + esc(dtTxt) + '</span>' + delBtn + '</div>' +
+        '</div>' +
+        '<div class="font-extrabold text-xs">' + esc(n.title) + '</div>' +
+        '<p class="text-[11.5px] muted leading-relaxed whitespace-pre-line">' + esc(n.body) + '</p>' +
+      '</div>';
+    }).join('');
+  }
+
+  window.pbvcLoadNotifications = async function pbvcLoadNotifications() {
+    try {
+      var key = window.DEFAULT_SUPABASE_ANON_KEY || '';
+      if (!key) return;
+      var headers = (typeof window.pbvcSbReadHeaders === 'function') ? window.pbvcSbReadHeaders(key) : { apikey: key };
+      var res = await fetch(SB_URL + '/rest/v1/app_notifications?select=id,title,body,category,pinned,created_at&order=pinned.desc,created_at.desc&limit=50', { headers: headers });
+      if (res && res.ok) {
+        var rows = await res.json();
+        if (Array.isArray(rows)) {
+          PBVC_NOTIF_CACHE = rows;
+          pbvcUpdateNotifBadge();
+          pbvcRenderNotifList();
+        }
+      }
+    } catch (_) {}
+  };
+
+  window.pbvcOpenNotifInbox = async function pbvcOpenNotifInbox() {
+    var modal = document.getElementById('pbvc-notif-modal');
+    if (modal) modal.classList.remove('hidden');
+    await window.pbvcLoadNotifications();
+    var readSet = pbvcGetNotifReadSet();
+    PBVC_NOTIF_CACHE.forEach(function (n) { if (n && n.id) readSet.add(String(n.id)); });
+    pbvcSaveNotifReadSet(readSet);
+    pbvcUpdateNotifBadge();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
+  };
+
+  window.pbvcCloseNotifInbox = function pbvcCloseNotifInbox() {
+    document.getElementById('pbvc-notif-modal')?.classList.add('hidden');
+  };
+
+  window.pbvcPublishNotif = async function pbvcPublishNotif() {
+    var msgEl = document.getElementById('pbvc-notif-admin-msg');
+    var btn = document.getElementById('pbvc-notif-send-btn');
+    var title = String(document.getElementById('pbvc-notif-title')?.value || '').trim();
+    var body = String(document.getElementById('pbvc-notif-body')?.value || '').trim();
+    var category = String(document.getElementById('pbvc-notif-cat')?.value || 'Novedad');
+    var pinned = Boolean(document.getElementById('pbvc-notif-pin')?.checked);
+    if (!title || !body) {
+      if (msgEl) msgEl.textContent = 'Completa título y mensaje.';
+      return;
+    }
+    var sess = pbvcGetLoggedSessionForNotif();
+    if (!sess || String(sess.user.email || '').toLowerCase().trim() !== PBVC_NOTIF_ADMIN_EMAIL) {
+      if (msgEl) msgEl.textContent = 'Solo el administrador autorizado puede publicar.';
+      return;
+    }
+    try {
+      if (btn) btn.disabled = true;
+      if (msgEl) msgEl.textContent = 'Publicando...';
+      var res = await fetch(SB_URL + '/rest/v1/app_notifications', {
+        method: 'POST',
+        headers: {
+          apikey: window.DEFAULT_SUPABASE_ANON_KEY || '',
+          Authorization: 'Bearer ' + sess.access_token,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify({ title: title, body: body, category: category, pinned: pinned })
+      });
+      if (!res.ok) {
+        var errTxt = await res.text();
+        if (msgEl) msgEl.textContent = 'Error (' + res.status + '): ' + errTxt.slice(0, 90);
+      } else {
+        document.getElementById('pbvc-notif-title').value = '';
+        document.getElementById('pbvc-notif-body').value = '';
+        if (document.getElementById('pbvc-notif-pin')) document.getElementById('pbvc-notif-pin').checked = false;
+        if (msgEl) msgEl.textContent = '✅ Comunicado publicado a todos los usuarios.';
+        await window.pbvcLoadNotifications();
+        if (typeof window.showToast === 'function') window.showToast('Comunicado publicado en el buzón');
+      }
+    } catch (_) {
+      if (msgEl) msgEl.textContent = 'Error de red al publicar.';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
+  window.pbvcDeleteNotif = async function pbvcDeleteNotif(id) {
+    var sess = pbvcGetLoggedSessionForNotif();
+    if (!sess || !id) return;
+    try {
+      var res = await fetch(SB_URL + '/rest/v1/app_notifications?id=eq.' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: {
+          apikey: window.DEFAULT_SUPABASE_ANON_KEY || '',
+          Authorization: 'Bearer ' + sess.access_token
+        }
+      });
+      if (res.ok) {
+        await window.pbvcLoadNotifications();
+        if (typeof window.showToast === 'function') window.showToast('Comunicado eliminado');
+      }
+    } catch (_) {}
+  };
+
+  setTimeout(function () { window.pbvcLoadNotifications(); }, 1800);
+
 })();
