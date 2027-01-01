@@ -539,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.28')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.28</button>
+            <button onclick="showToast('Novedades v2.9.29')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.29</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.28')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.29')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -5710,6 +5710,7 @@
         tk: it.tk, name: it.name, sector: it.sector, logo: it.logo,
         px: px, usd: (px > 0 && usdPar > 1) ? (px / usdPar) : 0,
         chg: chg, bid: bid, ask: ask, sma: sma, vol: vol, shares: shares,
+        hist20: live.history_20 || null,
         spreadPct: spreadPct, spreadLbl: spreadLbl, fav: !!favSet[it.tk]
       };
     });
@@ -5736,9 +5737,57 @@
     var cntLbl = document.getElementById('mkt-count-lbl');
     if (cntLbl) cntLbl.textContent = items.length + (items.length === 1 ? ' título' : ' títulos');
 
+    function buildMiniSparkline(histRaw, px, sma, chg) {
+      var pts = [];
+      var arr = histRaw;
+      if (typeof arr === 'string') {
+        try { arr = JSON.parse(arr); } catch (_) { arr = []; }
+      }
+      if (Array.isArray(arr)) {
+        arr.forEach(function (v) {
+          var n = (v && typeof v === 'object')
+            ? Number(v.price_bs || v.close_bs || v.close || v.price || v.c || v.v || 0)
+            : Number(v || 0);
+          if (isFinite(n) && n > 0) pts.push(n);
+        });
+      }
+      if (px > 0 && (!pts.length || Math.abs(pts[pts.length - 1] - px) > 0.0001)) pts.push(px);
+      if (pts.length === 1) {
+        var ref = (sma > 0) ? sma : pts[0];
+        pts = [ref, pts[0]];
+      }
+      var W = 92, H = 26, pad = 2.5;
+      if (pts.length < 2) {
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-[92px] h-[26px] shrink-0" aria-hidden="true"><line x1="2" y1="13" x2="90" y2="13" stroke="rgba(148,163,184,0.35)" stroke-width="1.4" stroke-dasharray="2 2"/></svg>';
+      }
+      var minV = Math.min.apply(null, pts), maxV = Math.max.apply(null, pts);
+      var span = (maxV - minV) || (maxV * 0.02) || 1;
+      var coords = pts.map(function (v, idx) {
+        var x = pad + ((W - pad * 2) * idx) / (pts.length - 1);
+        var y = (H - pad) - ((v - minV) / span) * (H - pad * 2);
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      });
+      var polyPts = coords.map(function (c) { return c[0] + ',' + c[1]; }).join(' ');
+      var areaPts = coords[0][0] + ',' + (H - 1) + ' ' + polyPts + ' ' + coords[coords.length - 1][0] + ',' + (H - 1);
+      var isUp = chg > 0 || (chg === 0 && pts[pts.length - 1] > pts[0]);
+      var isDn = chg < 0 || (chg === 0 && pts[pts.length - 1] < pts[0]);
+      var strokeCol = isUp ? '#34D399' : isDn ? '#FB7185' : '#38BDF8';
+      var fillCol = isUp ? 'rgba(16,185,129,0.16)' : isDn ? 'rgba(244,63,94,0.16)' : 'rgba(56,189,248,0.14)';
+      var last = coords[coords.length - 1];
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-[92px] h-[26px] shrink-0 overflow-visible" title="Tendencia 20 sesiones (en vivo)">' +
+        '<polygon points="' + areaPts + '" fill="' + fillCol + '"/>' +
+        '<polyline points="' + polyPts + '" fill="none" stroke="' + strokeCol + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.2" fill="' + strokeCol + '"/>' +
+      '</svg>';
+    }
+
     if (grid) {
       grid.innerHTML = items.map(function (it) {
         var chgCls = it.chg > 0 ? 'text-emerald-400' : it.chg < 0 ? 'text-rose-400' : 'muted';
+        var bidTxt = it.bid > 0 ? it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+        var askTxt = it.ask > 0 ? it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+        var smaTxt = it.sma > 0 ? it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+        var sparkSvg = buildMiniSparkline(it.hist20, it.px, it.sma, it.chg);
         return '<div class="card-2 rounded-xl p-3 space-y-2 border border-slate-700/60 hover:border-amber-400/60 transition">' +
           '<div class="flex items-start justify-between gap-2">' +
             '<div class="flex items-center gap-2 min-w-0">' +
@@ -5748,13 +5797,16 @@
             '</div>' +
             '<div class="text-right shrink-0"><div class="font-black text-xs">' + (it.px > 0 ? 'Bs. ' + it.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Sin cierre') + '</div><div class="text-[10px] font-bold ' + chgCls + '">' + (it.chg >= 0 ? '+' : '') + it.chg.toFixed(2) + '%' + (it.usd > 0 ? ' · $' + it.usd.toFixed(2) : '') + '</div></div>' +
           '</div>' +
-          '<div class="flex items-center justify-between text-[10px] muted pt-1 border-t" style="border-color: var(--border);">' +
-            '<span>Bid/Ask: ' + (it.bid > 0 ? it.bid.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + ' / ' + (it.ask > 0 ? it.ask.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
-            '<span>SMA20: ' + (it.sma > 0 ? it.sma.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—') + '</span>' +
+          '<div class="flex items-center justify-between gap-2 pt-1.5 border-t" style="border-color: var(--border);">' +
+            '<div class="flex flex-wrap items-center gap-1 min-w-0 text-[10px]">' +
+              '<span class="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-extrabold text-emerald-400" title="Mejor oferta de compra (Bid)">Bid ' + bidTxt + '</span>' +
+              '<span class="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 font-extrabold text-rose-400" title="Mejor oferta de venta (Ask)">Ask ' + askTxt + '</span>' +
+            '</div>' +
+            sparkSvg +
           '</div>' +
-          '<div class="flex items-center justify-between text-[10px]">' +
-            '<span class="muted">Monto: Bs. ' + Math.round(it.vol).toLocaleString('es-VE') + '</span>' +
-            '<button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">PRO →</button>' +
+          '<div class="flex items-center justify-between gap-2 text-[10px]">' +
+            '<span class="muted truncate">SMA20: <strong class="text-sky-400">' + smaTxt + '</strong> · Monto: Bs. ' + Math.round(it.vol).toLocaleString('es-VE') + '</span>' +
+            '<button type="button" onclick="openStockAnalysis(\'' + it.tk + '\')" class="rounded px-2 py-0.5 font-extrabold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 shrink-0">PRO →</button>' +
           '</div>' +
         '</div>';
       }).join('');
