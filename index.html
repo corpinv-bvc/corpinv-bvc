@@ -510,6 +510,7 @@
       <form id="auth-real-form" class="space-y-2 text-xs" onsubmit="event.preventDefault(); finishAuthPreview();">
         <label class="block">Correo electrónico<input id="auth-email-input" type="email" required autocomplete="email" placeholder="tu@correo.com" class="input-field mt-1" /></label>
         <label class="block">Contraseña<input id="auth-pass-input" type="password" autocomplete="current-password" placeholder="••••••••" class="input-field mt-1" /></label>
+        <label id="auth-ref-wrap" class="hidden block">Código de referido <span class="muted font-normal">(opcional)</span><input id="auth-signup-ref" type="text" maxlength="18" autocomplete="off" placeholder="Ej. BVC-8K4M2P" class="input-field mt-1 uppercase" /></label>
         <div id="auth-verify-note" class="hidden card-2 rounded-lg p-2 text-[11px] text-emerald-400">Enviaremos un enlace de confirmación desde <strong>hola@portafoliobvc.com</strong> para activar tu cuenta.</div>
         <div id="auth-inline-msg" class="hidden rounded-lg p-2 text-[11px] font-bold"></div>
         <button id="auth-submit-btn" type="submit" class="w-full rounded-xl py-2.5 text-xs font-black" style="background: var(--gold); color: #0E1F38;">Entrar a mi Portafolio</button>
@@ -536,11 +537,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.22')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.22</button>
+            <button onclick="showToast('Novedades v2.9.23')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.23</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.22')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.23')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -6756,6 +6757,21 @@ window.runMonteCarlo = window.runStatSimulation;
     var barEl = document.getElementById('perfil-ref-bar');
     if (!user || !token) return;
     var cfg = getSbCfg();
+    var PENDING_REF_KEY = 'bvc_pending_ref_v1';
+    var DEVICE_FP_KEY = 'bvc_device_fp_v1';
+    var deviceId = 'dev-fallback';
+    try {
+      deviceId = localStorage.getItem(DEVICE_FP_KEY) || '';
+      if (!deviceId) {
+        deviceId = (crypto && crypto.randomUUID) ? crypto.randomUUID() : ('dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+        localStorage.setItem(DEVICE_FP_KEY, deviceId);
+      }
+    } catch (_) {}
+    var pendingRef = '';
+    try { pendingRef = (localStorage.getItem(PENDING_REF_KEY) || '').trim().toUpperCase(); } catch (_) {}
+    if (!pendingRef && user && user.user_metadata && user.user_metadata.referred_by) {
+      pendingRef = String(user.user_metadata.referred_by).trim().toUpperCase();
+    }
     try {
       var res = await fetch(cfg.url + '/functions/v1/referral-engine', {
         method: 'POST',
@@ -6764,11 +6780,18 @@ window.runMonteCarlo = window.runStatSimulation;
           'apikey': cfg.key,
           'Authorization': 'Bearer ' + token
         },
-        body: JSON.stringify({ action: 'sync_profile' })
+        body: JSON.stringify({
+          action: 'sync_profile',
+          ref_code: pendingRef,
+          device_id: deviceId
+        })
       });
       if (!res.ok) return;
       var data = await res.json();
       if (!data || !data.ok) return;
+      if (pendingRef) {
+        try { localStorage.removeItem(PENDING_REF_KEY); } catch (_) {}
+      }
       var refCode = (data.profile && data.profile.ref_code) ? String(data.profile.ref_code) : '';
       if (refCode && codeEl) codeEl.textContent = refCode;
       if (refCode && linkEl) linkEl.textContent = 'https://portafoliobvc.com/?ref=' + refCode;
@@ -7780,11 +7803,27 @@ window.runMonteCarlo = window.runStatSimulation;
     } catch (_) {}
   }
 
+  function pbvcCaptureUrlRefCode() {
+    var PENDING_REF_KEY = 'bvc_pending_ref_v1';
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var ref = (params.get('ref') || '').trim().toUpperCase();
+      if (ref && /^[A-Z0-9_-]{4,18}$/i.test(ref)) {
+        localStorage.setItem(PENDING_REF_KEY, ref);
+      }
+      var saved = (localStorage.getItem(PENDING_REF_KEY) || '').trim().toUpperCase();
+      var inp = document.getElementById('auth-signup-ref');
+      if (inp && saved && !inp.value) inp.value = saved;
+    } catch (_) {}
+  }
+  pbvcCaptureUrlRefCode();
+
   window.openAuthPreviewModal = function (mode) {
     authMode = (mode === 'signup') ? 'signup' : 'login';
     var m = document.getElementById('auth-preview-modal');
     var t = document.getElementById('auth-modal-title');
     var n = document.getElementById('auth-verify-note');
+    var refWrap = document.getElementById('auth-ref-wrap');
     var btn = document.getElementById('auth-submit-btn');
     var tLogin = document.getElementById('auth-tab-login');
     var tSign = document.getElementById('auth-tab-signup');
@@ -7792,12 +7831,15 @@ window.runMonteCarlo = window.runStatSimulation;
     if (authMode === 'signup') {
       if (t) t.textContent = 'Crear Cuenta Gratis en PORTAFOLIO.BVC';
       if (n) n.classList.remove('hidden');
+      if (refWrap) refWrap.classList.remove('hidden');
+      pbvcCaptureUrlRefCode();
       if (btn) btn.textContent = 'Registrarme Gratis';
       if (tSign) { tSign.style.background = 'var(--gold)'; tSign.style.color = '#0E1F38'; tSign.classList.remove('muted'); }
       if (tLogin) { tLogin.style.background = 'transparent'; tLogin.style.color = ''; tLogin.classList.add('muted'); }
     } else {
       if (t) t.textContent = 'Iniciar Sesión en PORTAFOLIO.BVC';
       if (n) n.classList.add('hidden');
+      if (refWrap) refWrap.classList.add('hidden');
       if (btn) btn.textContent = 'Entrar a mi Portafolio';
       if (tLogin) { tLogin.style.background = 'var(--gold)'; tLogin.style.color = '#0E1F38'; tLogin.classList.remove('muted'); }
       if (tSign) { tSign.style.background = 'transparent'; tSign.style.color = ''; tSign.classList.add('muted'); }
@@ -7820,7 +7862,15 @@ window.runMonteCarlo = window.runStatSimulation;
           var vRes = window.validateSignupEmail(email);
           if (vRes && vRes.ok === false) { setAuthMsg(vRes.reason || 'Usa un correo electrónico válido.', true); return; }
         }
-        var su = await sb.auth.signUp({ email: email, password: password });
+        var refCode = (document.getElementById('auth-signup-ref')?.value || '').trim().toUpperCase();
+        if (refCode) {
+          try { localStorage.setItem('bvc_pending_ref_v1', refCode); } catch (_) {}
+        }
+        var su = await sb.auth.signUp({
+          email: email,
+          password: password,
+          options: refCode ? { data: { referred_by: refCode } } : undefined
+        });
         if (su.error) { setAuthMsg(su.error.message || 'No se pudo crear la cuenta.', true); return; }
         setAuthMsg('¡Cuenta creada! Revisa tu correo desde hola@portafoliobvc.com para confirmar tu acceso.', false);
       } else {
