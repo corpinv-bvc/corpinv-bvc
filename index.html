@@ -539,11 +539,11 @@
         <div class="min-w-0 sb-hide">
           <div class="flex items-center gap-1.5">
             <span class="text-[14.5px] font-black tracking-tight whitespace-nowrap">PORTAFOLIO<span style="color: var(--gold);">.BVC</span></span>
-            <button onclick="showToast('Novedades v2.9.27')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.27</button>
+            <button onclick="showToast('Novedades v2.9.28')" class="rounded bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-400">v2.9.28</button>
           </div>
           <div class="flex items-center gap-1.5 text-[10px] mt-0.5">
             <span class="muted truncate">by CORPINV · Análisis</span>
-            <button onclick="showToast('Novedades v2.9.27')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
+            <button onclick="showToast('Novedades v2.9.28')" class="font-bold text-rose-400 hover:underline whitespace-nowrap">← Novedades</button>
           </div>
         </div>
         <button onclick="toggleCollapseSidebar()" class="hidden lg:flex p-1.5 rounded-lg card-2 hover:border-amber-500/50 shrink-0" title="Colapsar"><i data-lucide="panel-left-close" class="w-4 h-4"></i></button>
@@ -856,6 +856,9 @@
                 <div id="lines3-tf-btns" class="flex gap-1 text-[10px] font-bold"><button type="button" onclick="setLines3Range('1M', this)" class="card-2 rounded px-1.5 py-0.5">1M</button><button type="button" onclick="setLines3Range('3M', this)" class="card-2 rounded px-1.5 py-0.5">3M</button><button type="button" onclick="setLines3Range('6M', this)" class="card-2 rounded px-1.5 py-0.5">6M</button><button type="button" onclick="setLines3Range('1A', this)" class="rounded px-1.5 py-0.5 bg-sky-500/20 text-sky-400">1A</button><button type="button" onclick="setLines3Range('Todo', this)" class="card-2 rounded px-1.5 py-0.5">Todo</button></div>
               </div>
               <div class="chart-box-sm"><canvas id="chart-3lines"></canvas></div>
+              <div id="lines3-interpretation" class="mt-2.5 card-2 rounded-lg p-2.5 text-[11px] leading-relaxed space-y-1.5">
+                <div class="muted">Registra tu primera operación para ver la lectura comparativa frente al IBC y la inflación del dólar paralelo.</div>
+              </div>
             </div>
             <div class="card rounded-xl p-3.5">
               <h2 class="text-xs font-extrabold mb-2">Contraste: Invertido ($) vs. Valor Actual ($)</h2>
@@ -5212,6 +5215,10 @@
       charts.lines3.data.datasets[1].data = [];
       charts.lines3.data.datasets[2].data = [];
       charts.lines3.update();
+      var emptyInterp = document.getElementById('lines3-interpretation');
+      if (emptyInterp) {
+        emptyInterp.innerHTML = '<div class="muted">Registra tu primera operación en esta cartera para comparar tu rendimiento contra el índice IBC y el dólar paralelo.</div>';
+      }
       return;
     }
 
@@ -5412,6 +5419,47 @@
     charts.lines3.data.datasets[2].pointRadius = labels.length > 35 ? 0 : 2.5;
     charts.lines3.data.datasets[2].data = infSeries;
     charts.lines3.update();
+
+    var interpEl = document.getElementById('lines3-interpretation');
+    if (interpEl) {
+      function lastValid(arr) {
+        for (var i = arr.length - 1; i >= 0; i--) {
+          if (arr[i] !== null && arr[i] !== undefined && isFinite(arr[i])) return Number(arr[i]);
+        }
+        return null;
+      }
+      var pVal = lastValid(portSeries);
+      var iVal = lastValid(ibcSeries);
+      var fVal = lastValid(infSeries);
+      var fmtP = function (v) { return (v === null ? '—' : ((v >= 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + '%')); };
+      var rangeLbl = { '1M': 'último mes', '3M': 'últimos 3 meses', '6M': 'últimos 6 meses', '1A': 'último año', 'Todo': 'todo el historial' }[range] || range;
+
+      var verdictHtml = '';
+      if (pVal !== null && fVal !== null && iVal !== null) {
+        var diffInf = pVal - fVal;
+        var diffIbc = pVal - iVal;
+        if (diffInf >= 0 && diffIbc >= 0) {
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera tanto a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) como al IBC (<strong>' + fmtP(iVal) + '</strong>): estás protegiendo tu poder adquisitivo y batiendo al mercado.';
+        } else if (diffInf >= 0) {
+          verdictHtml = '<span class="text-emerald-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) le gana a la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>, ventaja de +' + diffInf.toFixed(1).replace('.', ',') + ' pts), aunque avanza por debajo del IBC (<strong>' + fmtP(iVal) + '</strong>).';
+        } else if (diffIbc >= 0) {
+          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> Tu cartera (<strong>' + fmtP(pVal) + '</strong>) supera al IBC (<strong>' + fmtP(iVal) + '</strong>), pero aún queda ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>).';
+        } else {
+          var closeNote = Math.abs(diffInf) <= 8 ? ' — estás muy cerca de empatar la devaluación.' : '.';
+          verdictHtml = '<span class="text-amber-400 font-extrabold">Lectura (' + rangeLbl + '):</span> En este tramo tu cartera (<strong>' + fmtP(pVal) + '</strong>) va ' + Math.abs(diffInf).toFixed(1).replace('.', ',') + ' pts por debajo de la inflación/paralelo (<strong>' + fmtP(fVal) + '</strong>) y detrás del IBC (<strong>' + fmtP(iVal) + '</strong>)' + closeNote;
+        }
+      } else {
+        verdictHtml = '<span class="font-extrabold" style="color: var(--gold);">Lectura (' + rangeLbl + '):</span> Compara el crecimiento acumulado de tu cartera frente a la Bolsa de Valores de Caracas y el dólar paralelo desde un punto base común de 0%.';
+      }
+
+      interpEl.innerHTML =
+        '<div>' + verdictHtml + '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1 border-t text-[10.5px]" style="border-color: var(--border);">' +
+          '<div><span class="font-extrabold text-emerald-400">● Mi Inversión:</span> Tu ganancia % acumulada en Bs. Si baja en escalón un día, suele ser por un nuevo aporte de capital.</div>' +
+          '<div><span class="font-extrabold text-sky-400">● IBC Caracas:</span> Rendimiento promedio del mercado BVC. Si tu línea verde va arriba, bates al índice.</div>' +
+          '<div><span class="font-extrabold text-amber-400">● Inflación / Paralelo:</span> Referencia de devaluación. Superar esta línea significa ganar poder de compra real.</div>' +
+        '</div>';
+    }
   };
 
   // 3. Treemap de TODAS las 45 empresas divididas por sector
