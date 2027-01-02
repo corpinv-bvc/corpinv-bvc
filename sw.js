@@ -11,19 +11,18 @@
   4) Mantiene handlers push/notificationclick blindados con fallbacks seguros.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20261231-v200';
+const CACHE_NAME = 'corpinv-bvc-cache-v20270101-v206';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './bvc-cloud-sync.js',
-  './bvc-cierre-detail.js',
-  './bvc-sim-vs.js',
-  './bvc-ai-agent.js',
-  './bvc-quick-search.js',
-  './pbvc-landing-guard.js',
-  './pbvc-calendar-push-toggle.js',
-  './bvc-ui-premium.css',
+  './pbvc-styles.css',
+  './pbvc_ui_core.js',
+  './pbvc_market_analytics.js',
+  './pbvc_simulators.js',
+  './pbvc_auth_cloud.js',
+  './bvc-email-guard.js',
   './favicon.png',
+  './logo-torre.png',
   './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png'
