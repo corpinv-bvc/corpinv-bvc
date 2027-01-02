@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_market_analytics.js | Versión: v2.0.5 (2027-01-01)
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.6 (2027-01-01)
  * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
@@ -479,27 +479,91 @@
     if (mInterp && srcInterp) mInterp.innerHTML = srcInterp.innerHTML;
     var cv = document.getElementById('pbvc-lines3-modal-canvas');
     if (!cv) return;
-    if (PBVC_MODAL_CHART) { try { PBVC_MODAL_CHART.destroy(); } catch (_) {} PBVC_MODAL_CHART = null; }
-    var srcData = charts.lines3.data;
-    var srcOpt = charts.lines3.options || {};
-    var clonedDatasets = (srcData.datasets || []).map(function (ds) {
-      return Object.assign({}, ds, { data: (ds.data || []).slice() });
+    var labelsCopy = (charts.lines3.data && Array.isArray(charts.lines3.data.labels)) ? charts.lines3.data.labels.slice() : [];
+    var isLight = document.body && document.body.classList.contains('theme-light');
+    var tickCol = isLight ? '#52637A' : '#94A3B8';
+    var gridCol = isLight ? 'rgba(16,35,63,0.08)' : 'rgba(148,163,184,0.10)';
+    var hoverBorder = isLight ? '#FFFFFF' : '#0F172A';
+    var cleanDatasets = (charts.lines3.data && Array.isArray(charts.lines3.data.datasets) ? charts.lines3.data.datasets : []).map(function (ds) {
+      return {
+        label: ds.label || '',
+        data: Array.isArray(ds.data) ? ds.data.slice() : [],
+        borderColor: ds.borderColor || '#10B981',
+        backgroundColor: ds.borderColor || '#10B981',
+        borderWidth: ds.borderWidth || 2.2,
+        borderDash: Array.isArray(ds.borderDash) ? ds.borderDash.slice() : [],
+        order: ds.order || 1,
+        tension: 0.25,
+        radius: 0,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBorderWidth: 2,
+        pointHoverBorderColor: hoverBorder,
+        pointHoverBackgroundColor: ds.borderColor || '#10B981',
+        pointBorderColor: ds.borderColor || '#10B981',
+        pointBackgroundColor: ds.borderColor || '#10B981',
+        pointHitRadius: 18,
+        spanGaps: false
+      };
     });
-    PBVC_MODAL_CHART = new Chart(cv.getContext('2d'), {
-      type: 'line',
-      data: { labels: (srcData.labels || []).slice(), datasets: clonedDatasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 120 },
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: (srcOpt.plugins && srcOpt.plugins.legend) ? srcOpt.plugins.legend : { labels: { boxWidth: 12, font: { size: 12 } } },
-          tooltip: (srcOpt.plugins && srcOpt.plugins.tooltip) ? srcOpt.plugins.tooltip : { enabled: true, mode: 'index', intersect: false }
-        },
-        scales: srcOpt.scales || {}
-      }
-    });
+    var renderModal = function () {
+      if (PBVC_MODAL_CHART) { try { PBVC_MODAL_CHART.destroy(); } catch (_) {} PBVC_MODAL_CHART = null; }
+      try { var prev = Chart.getChart(cv); if (prev) prev.destroy(); } catch (_) {}
+      PBVC_MODAL_CHART = new Chart(cv.getContext('2d'), {
+        type: 'line',
+        data: { labels: labelsCopy, datasets: cleanDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 120 },
+          interaction: { mode: 'index', intersect: false },
+          elements: { point: { radius: 0, hoverRadius: 5, hitRadius: 18 } },
+          plugins: {
+            legend: { labels: { color: tickCol, boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              enabled: true,
+              mode: 'index',
+              intersect: false,
+              callbacks: {
+                label: function (ctx) {
+                  var v = ctx.parsed && ctx.parsed.y;
+                  if (v === null || v === undefined || !isFinite(v)) return null;
+                  var sign = v >= 0 ? '+' : '';
+                  return ' ' + ctx.dataset.label + ': ' + sign + v.toFixed(2).replace('.', ',') + '%';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: tickCol,
+                autoSkip: false,
+                maxRotation: 0,
+                font: { size: 11 },
+                callback: function (val, index) {
+                  var total = labelsCopy.length;
+                  if (total <= 10) return labelsCopy[index];
+                  var step = Math.ceil((total - 1) / 8);
+                  if (index === 0 || index === total - 1) return labelsCopy[index];
+                  if (index % step === 0 && (total - 1 - index) >= Math.ceil(step * 0.6)) return labelsCopy[index];
+                  return '';
+                }
+              }
+            },
+            y: {
+              grid: { color: gridCol, drawBorder: false },
+              border: { display: false },
+              ticks: { color: tickCol, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(renderModal);
+    else setTimeout(renderModal, 30);
   }
 
   window.pbvcCloseLines3Modal = function () {
@@ -1111,7 +1175,11 @@
     var isLightTheme = document.body && document.body.classList.contains('theme-light');
     charts.lines3.data.datasets.forEach(function (ds) {
       ds.tension = 0.25;
+      ds.radius = 0;
       ds.pointRadius = 0;
+      ds.pointBorderWidth = 0;
+      ds.pointBorderColor = ds.borderColor;
+      ds.pointBackgroundColor = ds.borderColor;
       ds.pointHoverRadius = 5;
       ds.pointHoverBorderWidth = 2;
       ds.pointHoverBorderColor = isLightTheme ? '#FFFFFF' : '#0F172A';
@@ -1122,6 +1190,7 @@
     if (!charts.lines3.options) charts.lines3.options = {};
     charts.lines3.options.animation = { duration: 150 };
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
+    charts.lines3.options.elements = { point: { radius: 0, borderWidth: 0, hoverRadius: 5, hitRadius: 18 } };
     if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
     if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
     charts.lines3.options.scales.x.grid = { display: false };
