@@ -177,29 +177,42 @@
         line-height: 1.25 !important;
       }
       #pbvc-header-fx-strip {
-        margin-top: 4px !important;
-        padding: 4px 8px;
-        border-radius: 8px;
+        margin-top: 6px !important;
+        padding: 5px 10px !important;
+        border-radius: 10px;
         background: var(--bg-card-2);
-        border: 1px solid var(--border);
-        font-size: 10px !important;
-        gap: 6px 10px !important;
-        justify-content: space-between;
+        border: 1px solid var(--border) !important;
+        font-size: 10.5px !important;
+        gap: 8px !important;
+        justify-content: space-between !important;
       }
       #topbar-mag-dock {
-        gap: 5px !important;
+        gap: 4px !important;
       }
       #topbar-mag-dock > button,
       #topbar-mag-dock #acct-btn {
-        width: 34px !important;
-        height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
         padding: 0 !important;
-        border-radius: 10px !important;
+        border-radius: 9px !important;
       }
       #pbvc-density-btn {
+        width: 32px !important;
+        height: 32px !important;
+        padding: 0 !important;
+        justify-content: center !important;
+      }
+      #ceiba-panel {
+        position: fixed !important;
+        left: 10px !important;
+        right: 10px !important;
+        bottom: max(78px, calc(74px + env(safe-area-inset-bottom))) !important;
         width: auto !important;
-        padding: 0 8px !important;
-        height: 34px !important;
+        max-width: none !important;
+        height: 74dvh !important;
+        max-height: 74dvh !important;
+        margin: 0 !important;
+        z-index: 70 !important;
       }
 
       /* Menú de cuenta desplegable adaptado al ancho del teléfono */
@@ -283,6 +296,34 @@
         padding-right: 10px !important;
         font-size: 11px !important;
       }
+    }
+
+    /* === TRANSICIÓN SUAVE ENTRE VISTAS Y OPCIONES (Único efecto activo) === */
+    @keyframes pbvcSmoothFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .pbvc-fade-in {
+      animation: pbvcSmoothFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* === GLOBO FLOTANTE CEIBA IA: TRASLÚCIDO Y MOVIBLE === */
+    .pbvc-ceiba-fab {
+      opacity: 0.62;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 200ms ease, transform 180ms ease, box-shadow 200ms ease;
+    }
+    .pbvc-ceiba-fab:hover,
+    .pbvc-ceiba-fab.is-active,
+    .pbvc-ceiba-fab.is-dragging {
+      opacity: 1;
+      transform: scale(1.04);
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.45) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pbvc-fade-in { animation: none !important; }
     }
 
     /* === VISTA ESENCIAL / VISTA TERMINAL (Divulgación Progresiva v2.0) === */
