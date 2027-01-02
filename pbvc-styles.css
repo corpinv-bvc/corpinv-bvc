@@ -354,3 +354,6 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* Logo PNG transparente en portada (contraste limpio en modo claro) */
+body.theme-light .pbvc-landing-logo { filter: drop-shadow(0 1px 2px rgba(14, 31, 56, 0.45)); }
