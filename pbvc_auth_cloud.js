@@ -1766,6 +1766,53 @@
     if (m) m.classList.remove('hidden');
   };
 
+  function pbvcTranslateAuthError(rawMsg) {
+    var m = String(rawMsg || '').trim();
+    var low = m.toLowerCase();
+    if (low.indexOf('email not confirmed') !== -1) {
+      return { code: 'not_confirmed', text: 'Tu correo aún no aparece confirmado. Revisa tu bandeja (o Spam) buscando hola@portafoliobvc.com.' };
+    }
+    if (low.indexOf('invalid login credentials') !== -1) {
+      return { code: 'invalid_creds', text: 'Correo o contraseña incorrectos.' };
+    }
+    if (low.indexOf('user already registered') !== -1 || low.indexOf('already been registered') !== -1) {
+      return { code: 'exists', text: 'Este correo ya tiene una cuenta registrada. Cambia a "Iniciar Sesión" o recupera tu clave.' };
+    }
+    if (low.indexOf('password should be at least') !== -1) {
+      return { code: 'weak_pass', text: 'La contraseña debe tener al menos 6 caracteres.' };
+    }
+    if (low.indexOf('rate limit') !== -1 || low.indexOf('too many requests') !== -1) {
+      return { code: 'rate_limit', text: 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.' };
+    }
+    return { code: 'other', text: m || 'No se pudo completar la operación.' };
+  }
+
+  window.pbvcResendConfirmEmail = async function (emailArg) {
+    var email = String(emailArg || document.getElementById('auth-email-input')?.value || '').trim();
+    if (!email) { setAuthMsg('Escribe tu correo arriba para reenviar la confirmación.', true); return; }
+    var sb = ensureSbClient();
+    if (!sb || !sb.auth || typeof sb.auth.resend !== 'function') {
+      setAuthMsg('No se pudo conectar con el servicio de confirmación.', true);
+      return;
+    }
+    setAuthMsg('Reenviando enlace de confirmación a ' + email + '...', false);
+    try {
+      var r = await sb.auth.resend({
+        type: 'signup',
+        email: email,
+        options: { emailRedirectTo: window.location.origin }
+      });
+      if (r.error) {
+        var tr = pbvcTranslateAuthError(r.error.message);
+        setAuthMsg(tr.text, true);
+      } else {
+        setAuthMsg('✅ Enlace reenviado a ' + email + ' desde hola@portafoliobvc.com. Ábrelo para activar tu cuenta.', false);
+      }
+    } catch (_) {
+      setAuthMsg('Error de red al reenviar el correo de confirmación.', true);
+    }
+  };
+
   window.finishAuthPreview = async function () {
     var email = (document.getElementById('auth-email-input')?.value || '').trim();
     var password = (document.getElementById('auth-pass-input')?.value || '');
@@ -1790,7 +1837,16 @@
           password: password,
           options: refCode ? { data: { referred_by: refCode } } : undefined
         });
-        if (su.error) { setAuthMsg(su.error.message || 'No se pudo crear la cuenta.', true); return; }
+        if (su.error) {
+          var suTr = pbvcTranslateAuthError(su.error.message);
+          setAuthMsg(suTr.text, true);
+          return;
+        }
+        // Supabase Auth devuelve identities: [] cuando el correo YA existe (anti-enumeración)
+        if (su.data && su.data.user && Array.isArray(su.data.user.identities) && su.data.user.identities.length === 0) {
+          setAuthMsg('Este correo ya está registrado en PORTAFOLIO.BVC. Cambia a "Iniciar Sesión" o usa "¿Olvidaste tu contraseña?".', true);
+          return;
+        }
         if (su.data && su.data.session && su.data.session.access_token) {
           clearAllUserPortfolioState();
           currentUser = su.data.user || null;
@@ -1808,7 +1864,15 @@
       } else {
         var si = await sb.auth.signInWithPassword({ email: email, password: password });
         if (si.error || !si.data || !si.data.session) {
-          setAuthMsg((si.error && si.error.message) || 'Correo o contraseña incorrectos.', true);
+          var siTr = pbvcTranslateAuthError(si.error && si.error.message);
+          setAuthMsg(siTr.text, true);
+          if (siTr.code === 'not_confirmed') {
+            var msgBox = document.getElementById('auth-inline-msg');
+            if (msgBox) {
+              msgBox.innerHTML = '<div>' + escapeHtml(siTr.text) + '</div>' +
+                '<button type="button" onclick="window.pbvcResendConfirmEmail()" class="mt-2 w-full rounded-lg py-1.5 px-2.5 text-[11px] font-black border border-amber-400/60 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 transition">Reenviar correo de confirmación</button>';
+            }
+          }
           return;
         }
         var prevOwnerUid = '';
