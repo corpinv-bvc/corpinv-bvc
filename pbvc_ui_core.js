@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_ui_core.js | Versión: v2.0.1 (2027-01-01)
+ * Archivo: pbvc_ui_core.js | Versión: v2.0.3 (2027-01-01)
  * REEMPLAZA: pbvc_ui_core.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Histórico BCV y Capital Invertido (A BCV): elimina la inversión imposible
@@ -327,6 +327,7 @@ const REAL_HISTORY_TRADES = [];
         kpiInvSub.textContent = `A BCV: $${invBcvNow.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Bs. ${(w.costBs || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
       if (typeof window.pbvcRenderSalidaAndDividends === 'function') window.pbvcRenderSalidaAndDividends();
+      if (typeof updateMarketSim === 'function') { try { updateMarketSim(); } catch (_) {} }
       const distBadge = document.getElementById('dist-assets-badge');
       if (distBadge) {
         const pCnt = (w.positions || []).length;
@@ -799,12 +800,16 @@ const REAL_HISTORY_TRADES = [];
               label: tk + ' (%)',
               data: s.data,
               borderColor: s.color,
-              tension: 0,
-              pointRadius: 2.5
+              tension: 0.25,
+              radius: 0,
+              pointRadius: 0,
+              pointBorderWidth: 0,
+              pointHoverRadius: 5,
+              pointHitRadius: 18
             };
           })
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } } } }
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, elements: { point: { radius: 0, borderWidth: 0, hoverRadius: 5, hitRadius: 18 } }, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, mode: 'index', intersect: false } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor, drawBorder: false }, border: { display: false } } } }
       });
     }
 
@@ -860,7 +865,7 @@ const REAL_HISTORY_TRADES = [];
       if (!window.Chart) return;
       const gridColor = document.body.classList.contains('theme-light') ? 'rgba(16,35,63,0.1)' : 'rgba(148,163,184,0.14)';
       const tickColor = document.body.classList.contains('theme-light') ? '#52637A' : '#94A3B8';
-      const baseOpt = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, mode: 'index', intersect: false } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } } } };
+      const baseOpt = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, elements: { point: { radius: 0, borderWidth: 0, hoverRadius: 5, hitRadius: 18 } }, plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, mode: 'index', intersect: false } }, scales: { x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor, drawBorder: false }, border: { display: false } } } };
 
       if (view === 'resumen' && !charts.dist) {
         const wCur = WALLETS[activeWallet] || { positions: [] };
@@ -880,16 +885,16 @@ const REAL_HISTORY_TRADES = [];
         if (_elL3) {
           try { const _prevL3 = Chart.getChart(_elL3); if (_prevL3) _prevL3.destroy(); } catch (_) {}
         }
-        charts.lines3 = new Chart(_elL3, { type: 'line', data: { labels: ['Inicio','Hoy'], datasets: [{ label:'Mi Cartera (USD)', data:[100,100], borderColor:'#10B981', tension:.25 }, { label:'IBC Ref.', data:[100,100], borderColor:'#C89B4F', tension:.25 }, { label:'Inflación USD Est.', data:[100,100], borderColor:'#F43F5E', borderDash:[4,4], tension:.25 }] }, options: baseOpt });
+        charts.lines3 = new Chart(_elL3, { type: 'line', data: { labels: ['Inicio','Hoy'], datasets: [{ label:'Mi Inversión (%)', data:[0,0], borderColor:'#10B981', backgroundColor:'#10B981', borderWidth:2.2, tension:0.25, radius:0, pointRadius:0, pointBorderWidth:0, pointHoverRadius:5, pointHitRadius:18 }, { label:'IBC Caracas (%)', data:[0,0], borderColor:'#38BDF8', backgroundColor:'#38BDF8', borderWidth:2, tension:0.25, radius:0, pointRadius:0, pointBorderWidth:0, pointHoverRadius:5, pointHitRadius:18 }, { label:'Inflación / Paralelo (%)', data:[0,0], borderColor:'#F59E0B', backgroundColor:'#F59E0B', borderWidth:2, borderDash:[5,4], tension:0.25, radius:0, pointRadius:0, pointBorderWidth:0, pointHoverRadius:5, pointHitRadius:18 }] }, options: baseOpt });
         if (typeof window.setLines3Range === 'function') window.setLines3Range('D1');
         charts.contrast = new Chart(document.getElementById('chart-contrast'), { type: 'bar', data: { labels: pLabels, datasets: [{ label:'Invertido ($)', data: pInv, backgroundColor:'#38BDF8' }, { label:'Valor Actual ($)', data: pVal, backgroundColor:'#10B981' }] }, options: contrastOpt });
       }
       if (view === 'ficha' && !charts.ficha) {
         const days = ['12-02','12-04','12-07','12-09','12-11','12-15','12-17','12-19','12-22','12-24','12-26','12-28','12-29'];
         charts.ficha = new Chart(document.getElementById('chart-ficha'), { type: 'line', data: { labels: days, datasets: [
-          { label:'MPA (Bs.)', data:[225.5,224.8,207.0,227.5,220.0,214.5,221.8,232.0,244.5,245.0,245.0,252.2,280.0], borderColor:'#10B981', tension: 0, pointRadius: 3 },
-          { label:'SMA20', data:[225,224,220,221,221,220,221,222,224,226,228,230,233], borderColor:'#38BDF8', borderDash:[5,4], tension: 0, pointRadius: 0 },
-          { label:'BB Sup (2σ)', data:[226,226,236,237,236,234,233,241,247,250,253,257,266], borderColor:'#C89B4F', borderDash:[2,3], tension: 0, pointRadius: 0 }
+          { label:'MPA (Bs.)', data:[225.5,224.8,207.0,227.5,220.0,214.5,221.8,232.0,244.5,245.0,245.0,252.2,280.0], borderColor:'#10B981', tension: 0.25, radius: 0, pointRadius: 0, pointBorderWidth: 0, pointHoverRadius: 5, pointHitRadius: 18 },
+          { label:'SMA20', data:[225,224,220,221,221,220,221,222,224,226,228,230,233], borderColor:'#38BDF8', borderDash:[5,4], tension: 0.25, radius: 0, pointRadius: 0, pointBorderWidth: 0, pointHoverRadius: 4, pointHitRadius: 18 },
+          { label:'BB Sup (2σ)', data:[226,226,236,237,236,234,233,241,247,250,253,257,266], borderColor:'#C89B4F', borderDash:[2,3], tension: 0.25, radius: 0, pointRadius: 0, pointBorderWidth: 0, pointHoverRadius: 4, pointHitRadius: 18 }
         ] }, options: baseOpt });
       }
       if (view === 'duelos') { renderDuelChart(); }
@@ -1314,6 +1319,7 @@ const REAL_HISTORY_TRADES = [];
       if (typeof window.setLines3Range === 'function') { try { window.setLines3Range(); } catch (_) {} }
       if (typeof window.runStatSimulation === 'function') { try { window.runStatSimulation(); } catch (_) {} }
       if (typeof window.updateGoalSim === 'function') { try { window.updateGoalSim(); } catch (_) {} }
+      if (typeof updateMarketSim === 'function') { try { updateMarketSim(); } catch (_) {} }
       if (typeof window.renderBreakevenCard === 'function') { try { window.renderBreakevenCard(); } catch (_) {} }
       if (typeof window.renderInteractiveCalendar === 'function') { try { window.renderInteractiveCalendar(); } catch (_) {} }
       if (typeof window.renderNews === 'function') { try { window.renderNews(); } catch (_) {} }
@@ -2309,16 +2315,29 @@ const REAL_HISTORY_TRADES = [];
       if (charts.bt) return;
       const ctx = document.getElementById('chart-backtest');
       if (!ctx) return;
+      const isLight = document.body && document.body.classList.contains('theme-light');
+      const gridCol = isLight ? 'rgba(16,35,63,0.08)' : 'rgba(148,163,184,0.10)';
+      const tickCol = isLight ? '#52637A' : '#94A3B8';
       charts.bt = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: ['2022', '2023', '2024', '2025', '2026'],
+          labels: [],
           datasets: [
-            { label: 'Estrategia SMA+RSI', data: [100, 118, 132, 149, 162.4], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.25 },
-            { label: 'Comprar y Mantener', data: [100, 110, 121, 130, 141.0], borderColor: '#94A3B8', borderDash: [5,5], tension: 0.25 }
+            { label: 'Estrategia', data: [], borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, tension: 0.25, radius: 0, pointRadius: 0, pointBorderWidth: 0, pointHoverRadius: 5, pointHitRadius: 18 },
+            { label: 'Comprar y Mantener', data: [], borderColor: '#94A3B8', borderDash: [5,5], tension: 0.25, radius: 0, pointRadius: 0, pointBorderWidth: 0, pointHoverRadius: 5, pointHitRadius: 18 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          elements: { point: { radius: 0, borderWidth: 0, hoverRadius: 5, hitRadius: 18 } },
+          plugins: { legend: { labels: { color: tickCol, boxWidth: 10, font: { size: 10 } } }, tooltip: { enabled: true, mode: 'index', intersect: false } },
+          scales: {
+            x: { ticks: { color: tickCol, font: { size: 10 } }, grid: { display: false }, border: { display: false } },
+            y: { ticks: { color: tickCol, font: { size: 10 } }, grid: { color: gridCol, drawBorder: false }, border: { display: false } }
+          }
+        }
       });
     }
 
@@ -2353,24 +2372,54 @@ const REAL_HISTORY_TRADES = [];
       const pEl = document.getElementById('sim-mkt-pct'); if (pEl) pEl.textContent = (mkt>=0?'+':'') + mkt + '%';
       const bEl = document.getElementById('sim-mkt-badge'); if (bEl) bEl.textContent = (mkt>=0?'+':'') + mkt + '%';
       const fEl = document.getElementById('sim-fx-pct'); if (fEl) fEl.textContent = (fx>=0?'+':'') + fx + '%';
-      const baseNet = 825.52;
-      const factor = (1 + mkt/100) / (1 + fx/100);
+      const w = (typeof WALLETS !== 'undefined' && typeof activeWallet !== 'undefined') ? WALLETS[activeWallet] : null;
+      const posList = (w && Array.isArray(w.positions)) ? w.positions : [];
+      const sellFeePct = (typeof window.pbvcGetSellFeePct === 'function') ? Number(window.pbvcGetSellFeePct() || 5.74) : 5.74;
+      const sellFeeRate = sellFeePct / 100;
+      const holdings = posList.map(p => ({
+        tk: String(p.ticker || '').toUpperCase(),
+        valGross: Number(p.usd || 0),
+        valNet: Number(p.usd || 0) * (1 - sellFeeRate)
+      })).filter(h => h.valGross > 0);
+
+      const baseGross = holdings.reduce((s, h) => s + h.valGross, 0) || Number(w && w.valUsd || 0);
+      const baseNet = baseGross * (1 - sellFeeRate);
+      const invUsd = Number((w && (w.invUsdHist || w.costUsd)) || 0);
+      const netPnlPct = invUsd > 0 ? (((baseNet - invUsd) / invUsd) * 100) : 0;
+
+      const factor = (1 + mkt/100) / Math.max(0.01, (1 + fx/100));
       const simVal = baseNet * factor;
       const delta = simVal - baseNet;
+
+      const nowEl = document.getElementById('sim-mkt-now') || document.getElementById('sim-mkt-cur');
+      if (nowEl) {
+        nowEl.textContent = '$' + baseNet.toFixed(2);
+        const subEl = nowEl.nextElementSibling;
+        if (subEl && invUsd > 0) {
+          subEl.textContent = (netPnlPct >= 0 ? '+' : '') + netPnlPct.toFixed(2).replace('.', ',') + '% neto (Inv. $' + invUsd.toFixed(2).replace('.', ',') + ')';
+        }
+      }
       const vEl = document.getElementById('sim-mkt-val'); if (vEl) vEl.textContent = '$' + simVal.toFixed(2);
       const dEl = document.getElementById('sim-mkt-delta');
       if (dEl) { dEl.textContent = (delta>=0?'+':'-') + '$' + Math.abs(delta).toFixed(2); dEl.className = 'text-lg font-black sensitive ' + (delta>=0?'text-emerald-400':'text-rose-400'); }
-      const holdings = [
-        { tk:'BVCC', val:240.84 }, { tk:'RST.B', val:244.61 }, { tk:'BPV', val:203.16 }, { tk:'MVZ.B', val:187.18 }
-      ];
+
       const rows = document.getElementById('sim-mkt-rows');
-      if (rows) rows.innerHTML = holdings.map(h => `<div class="flex justify-between"><strong>${h.tk}</strong><span>$${(h.val*factor).toFixed(2)}</span><span class="${delta>=0?'text-emerald-400':'text-rose-400'} font-bold">${((factor-1)*100)>=0?'+':''}${((factor-1)*100).toFixed(1)}%</span></div>`).join('');
+      if (rows) {
+        rows.innerHTML = holdings.length
+          ? holdings.map(h => `<div class="flex justify-between"><strong>${h.tk}</strong><span>$${(h.valNet*factor).toFixed(2)}</span><span class="${delta>=0?'text-emerald-400':'text-rose-400'} font-bold">${((factor-1)*100)>=0?'+':''}${((factor-1)*100).toFixed(1)}%</span></div>`).join('')
+          : '<div class="muted text-xs">Sin posiciones activas en esta cartera.</div>';
+      }
       const bars = document.getElementById('sim-mkt-bars');
-      if (bars) bars.innerHTML = holdings.map(h => {
-        const sv = h.val * factor;
-        const pct = Math.min(100, Math.max(10, (sv / (300 * Math.max(1, factor))) * 100));
-        return `<div><div class="flex justify-between font-bold mb-0.5"><span>${h.tk}</span><span>Hoy: $${h.val.toFixed(0)} → Simulado: <strong class="text-sky-400">$${sv.toFixed(2)}</strong></span></div><div class="h-2 rounded-full card-2 overflow-hidden"><div class="h-full bg-sky-400" style="width:${pct}%"></div></div></div>`;
-      }).join('');
+      if (bars) {
+        const maxSv = holdings.reduce((m, h) => Math.max(m, h.valNet * factor), 1);
+        bars.innerHTML = holdings.length
+          ? holdings.map(h => {
+              const sv = h.valNet * factor;
+              const pct = Math.min(100, Math.max(8, (sv / maxSv) * 100));
+              return `<div><div class="flex justify-between font-bold mb-0.5"><span>${h.tk}</span><span>Hoy neto: $${h.valNet.toFixed(2)} → Simulado: <strong class="text-sky-400">$${sv.toFixed(2)}</strong></span></div><div class="h-2 rounded-full card-2 overflow-hidden"><div class="h-full bg-sky-400" style="width:${pct.toFixed(1)}%"></div></div></div>`;
+            }).join('')
+          : '<div class="muted text-xs">Registra operaciones para simular contribución por acción.</div>';
+      }
     }
 
 

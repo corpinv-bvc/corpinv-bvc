@@ -1,5 +1,5 @@
 /* ============================================================================
- * Archivo: pbvc_market_analytics.js | Versión: v2.0.3 (2027-01-01)
+ * Archivo: pbvc_market_analytics.js | Versión: v2.0.7 (2027-01-01)
  * REEMPLAZA: pbvc_market_analytics.js (raíz de corpinv-bvc/corpinv-bvc)
  * Cambios clave:
  *  - Gráfica 3 Líneas (D1, 1M, 3M, 6M, YTD, 1A, Todo): IBC oficial completo
@@ -422,6 +422,189 @@
   var PBVC_PAR_HIST_LOADING = false;
   var PBVC_LAST_RANGE = 'D1';
   var PBVC_USER_PICKED_RANGE = false;
+  var PBVC_LINES3_MODE = 'roi'; // 'roi' = Mi Ganancia Real (ROI/Dietz) | 'twr' = TWR diario
+  var PBVC_MODAL_CHART = null;
+
+  function pbvcEnsureLines3ToolbarControls(btnContainer) {
+    if (!btnContainer || btnContainer.dataset.pbvcExtBound === '1') return;
+    btnContainer.dataset.pbvcExtBound = '1';
+    var wrap = document.createElement('span');
+    wrap.id = 'pbvc-lines3-extra-ctrls';
+    wrap.className = 'inline-flex items-center gap-1 ml-1 pl-1.5 border-l';
+    wrap.style.borderColor = 'var(--border)';
+    wrap.innerHTML =
+      '<button type="button" id="pbvc-l3-mode-roi" onclick="window.setLines3Mode(\'roi\')" title="Ganancia real sobre tu capital invertido (coincide con tu tarjeta Nominal Bs.)" class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Real</button>' +
+      '<button type="button" id="pbvc-l3-mode-twr" onclick="window.setLines3Mode(\'twr\')" title="Retorno Ponderado por Tiempo (TWR, estándar de fondos)" class="card-2 rounded px-1.5 py-0.5 text-[10px] font-bold">TWR</button>' +
+      '<button type="button" id="pbvc-l3-expand-btn" onclick="window.pbvcOpenLines3Modal()" title="Ampliar gráfica a pantalla completa" class="card-2 rounded px-1.5 py-0.5 text-[10px] font-bold hover:border-amber-400 transition">⤢ Ampliar</button>';
+    btnContainer.appendChild(wrap);
+  }
+
+  function pbvcSyncModeButtons() {
+    ['pbvc-l3-mode-roi', 'pbvc-modal-mode-roi'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.className = PBVC_LINES3_MODE === 'roi'
+        ? 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400'
+        : 'card-2 rounded px-1.5 py-0.5 text-[10px] font-bold';
+    });
+    ['pbvc-l3-mode-twr', 'pbvc-modal-mode-twr'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.className = PBVC_LINES3_MODE === 'twr'
+        ? 'rounded px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400'
+        : 'card-2 rounded px-1.5 py-0.5 text-[10px] font-bold';
+    });
+  }
+
+  window.setLines3Mode = function (mode) {
+    PBVC_LINES3_MODE = (mode === 'twr') ? 'twr' : 'roi';
+    pbvcSyncModeButtons();
+    if (typeof window.setLines3Range === 'function') window.setLines3Range(PBVC_LAST_RANGE);
+  };
+
+  function pbvcSyncLines3ModalIfOpen() {
+    var modal = document.getElementById('pbvc-lines3-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (typeof charts === 'undefined' || !charts.lines3 || !window.Chart) return;
+    var rangeBtns = modal.querySelectorAll('button[data-modal-range]');
+    rangeBtns.forEach(function (b) {
+      var active = b.getAttribute('data-modal-range') === PBVC_LAST_RANGE;
+      b.className = active
+        ? 'rounded px-2 py-1 text-xs font-bold bg-sky-500/20 text-sky-400'
+        : 'card-2 rounded px-2 py-1 text-xs font-bold';
+    });
+    pbvcSyncModeButtons();
+    var mInterp = document.getElementById('pbvc-modal-interp');
+    var srcInterp = document.getElementById('lines3-interpretation');
+    if (mInterp && srcInterp) mInterp.innerHTML = srcInterp.innerHTML;
+    var cv = document.getElementById('pbvc-lines3-modal-canvas');
+    if (!cv) return;
+    var labelsCopy = (charts.lines3.data && Array.isArray(charts.lines3.data.labels)) ? charts.lines3.data.labels.slice() : [];
+    var isLight = document.body && document.body.classList.contains('theme-light');
+    var tickCol = isLight ? '#52637A' : '#94A3B8';
+    var gridCol = isLight ? 'rgba(16,35,63,0.08)' : 'rgba(148,163,184,0.10)';
+    var hoverBorder = isLight ? '#FFFFFF' : '#0F172A';
+    var cleanDatasets = (charts.lines3.data && Array.isArray(charts.lines3.data.datasets) ? charts.lines3.data.datasets : []).map(function (ds) {
+      return {
+        label: ds.label || '',
+        data: Array.isArray(ds.data) ? ds.data.slice() : [],
+        borderColor: ds.borderColor || '#10B981',
+        backgroundColor: ds.borderColor || '#10B981',
+        borderWidth: ds.borderWidth || 2.2,
+        borderDash: Array.isArray(ds.borderDash) ? ds.borderDash.slice() : [],
+        order: ds.order || 1,
+        tension: 0.25,
+        radius: 0,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBorderWidth: 2,
+        pointHoverBorderColor: hoverBorder,
+        pointHoverBackgroundColor: ds.borderColor || '#10B981',
+        pointBorderColor: ds.borderColor || '#10B981',
+        pointBackgroundColor: ds.borderColor || '#10B981',
+        pointHitRadius: 18,
+        spanGaps: false
+      };
+    });
+    var renderModal = function () {
+      if (PBVC_MODAL_CHART) { try { PBVC_MODAL_CHART.destroy(); } catch (_) {} PBVC_MODAL_CHART = null; }
+      try { var prev = Chart.getChart(cv); if (prev) prev.destroy(); } catch (_) {}
+      PBVC_MODAL_CHART = new Chart(cv.getContext('2d'), {
+        type: 'line',
+        data: { labels: labelsCopy, datasets: cleanDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 120 },
+          interaction: { mode: 'index', intersect: false },
+          elements: { point: { radius: 0, hoverRadius: 5, hitRadius: 18 } },
+          plugins: {
+            legend: { labels: { color: tickCol, boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              enabled: true,
+              mode: 'index',
+              intersect: false,
+              callbacks: {
+                label: function (ctx) {
+                  var v = ctx.parsed && ctx.parsed.y;
+                  if (v === null || v === undefined || !isFinite(v)) return null;
+                  var sign = v >= 0 ? '+' : '';
+                  return ' ' + ctx.dataset.label + ': ' + sign + v.toFixed(2).replace('.', ',') + '%';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: tickCol,
+                autoSkip: false,
+                maxRotation: 0,
+                font: { size: 11 },
+                callback: function (val, index) {
+                  var total = labelsCopy.length;
+                  if (total <= 10) return labelsCopy[index];
+                  var step = Math.ceil((total - 1) / 8);
+                  if (index === 0 || index === total - 1) return labelsCopy[index];
+                  if (index % step === 0 && (total - 1 - index) >= Math.ceil(step * 0.6)) return labelsCopy[index];
+                  return '';
+                }
+              }
+            },
+            y: {
+              grid: { color: gridCol, drawBorder: false },
+              border: { display: false },
+              ticks: { color: tickCol, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(renderModal);
+    else setTimeout(renderModal, 30);
+  }
+
+  window.pbvcCloseLines3Modal = function () {
+    var modal = document.getElementById('pbvc-lines3-modal');
+    if (modal) modal.classList.add('hidden');
+    if (PBVC_MODAL_CHART) { try { PBVC_MODAL_CHART.destroy(); } catch (_) {} PBVC_MODAL_CHART = null; }
+  };
+
+  window.pbvcOpenLines3Modal = function () {
+    var modal = document.getElementById('pbvc-lines3-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pbvc-lines3-modal';
+      modal.className = 'fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm';
+      modal.innerHTML =
+        '<div class="card rounded-2xl w-full max-w-6xl max-h-[94vh] overflow-y-auto p-4 sm:p-6 space-y-3 border shadow-2xl" style="border-color: var(--border);" onclick="event.stopPropagation()">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="font-extrabold text-sm sm:text-base">Mi Inversión vs. IBC e Inflación (Vista Ampliada)</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              ['D1','1M','3M','6M','YTD','1A','Todo'].map(function (r) {
+                return '<button type="button" data-modal-range="' + r + '" onclick="window.setLines3Range(\'' + r + '\', this)" class="card-2 rounded px-2 py-1 text-xs font-bold">' + r + '</button>';
+              }).join('') +
+              '<span class="inline-flex items-center gap-1 ml-1 pl-2 border-l" style="border-color: var(--border);">' +
+                '<button type="button" id="pbvc-modal-mode-roi" onclick="window.setLines3Mode(\'roi\')" class="rounded px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Real</button>' +
+                '<button type="button" id="pbvc-modal-mode-twr" onclick="window.setLines3Mode(\'twr\')" class="card-2 rounded px-1.5 py-0.5 text-[10px] font-bold">TWR</button>' +
+              '</span>' +
+              '<button type="button" onclick="window.pbvcCloseLines3Modal()" class="card-2 rounded px-2.5 py-1 text-xs font-extrabold hover:border-rose-400 ml-1">✕ Cerrar</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="height: min(62vh, 520px); position: relative;"><canvas id="pbvc-lines3-modal-canvas"></canvas></div>' +
+          '<div id="pbvc-modal-interp" class="card-2 rounded-xl p-3 text-xs space-y-1.5"></div>' +
+        '</div>';
+      modal.addEventListener('click', function () { window.pbvcCloseLines3Modal(); });
+      document.body.appendChild(modal);
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') window.pbvcCloseLines3Modal();
+      });
+    }
+    modal.classList.remove('hidden');
+    pbvcSyncLines3ModalIfOpen();
+  };
 
   function loadRealParallelHistoryOnce() {
     if (PBVC_PAR_HIST_MAP || PBVC_PAR_HIST_LOADING) return;
@@ -535,15 +718,18 @@
     var activeRange = PBVC_LAST_RANGE || 'D1';
     if (activeRange === 'Inicio') activeRange = 'D1';
 
-    var btnContainer = (btnEl && btnEl.parentElement) ? btnEl.parentElement : document.getElementById('lines3-tf-btns');
+    var btnContainer = document.getElementById('lines3-tf-btns') || ((btnEl && btnEl.parentElement) ? btnEl.parentElement : null);
     if (btnContainer) {
+      pbvcEnsureLines3ToolbarControls(btnContainer);
       btnContainer.querySelectorAll('button').forEach(function (b) {
+        if (b.closest && b.closest('#pbvc-lines3-extra-ctrls')) return;
         var rAttr = b.getAttribute('data-range') || b.textContent.trim();
-        var isMatch = btnEl ? (b === btnEl) : (rAttr === activeRange);
+        var isMatch = (rAttr === activeRange);
         b.className = isMatch
           ? 'rounded px-1.5 py-0.5 bg-sky-500/20 text-sky-400'
           : 'card-2 rounded px-1.5 py-0.5';
       });
+      pbvcSyncModeButtons();
     }
     if (typeof charts === 'undefined' || !charts.lines3) return;
     loadRealParallelHistoryOnce();
@@ -776,7 +962,10 @@
     });
 
     var holdingsSh = {};
+    var costBasisByTk = {};
     var lastBuyPx = {};
+    var realizedPnlBs = 0;
+    var defaultBuyFee = (typeof window.pbvcGetBuyFeePct === 'function' ? Number(window.pbvcGetBuyFeePct() || 4.74) : 4.74) / 100;
     function applyTradeToHoldings(t, dStr) {
       var tk = String(t.ticker || t.Ticker || '').toUpperCase().trim();
       if (!tk) return { cfBuy: 0, cfSell: 0 };
@@ -785,20 +974,31 @@
       var px = Number(t.price || t.priceBs || t.Precio_Bs || 0);
       var f = Math.max(1, Number(t.ratio || t.price || t.shares || t.qty || 1));
       if (!holdingsSh[tk]) holdingsSh[tk] = 0;
+      if (!costBasisByTk[tk]) costBasisByTk[tk] = 0;
       var cfBuy = 0, cfSell = 0;
-      // Usa el efectivo real pagado/recibido (px) en flujos externos para preservar ganancias reales por suscripciones preferenciales y dividendos en acciones
       var prevRefPx = getRealStockPriceAt(tk, dStr, lastBuyPx[tk] || curPrices[tk] || 0);
       if (tp === 'BUY' || tp === 'COMPRA') {
         holdingsSh[tk] += sh;
         var isRightsSub = (px > 0 && prevRefPx > 0 && px < prevRefPx * 0.25);
         if (px > 0 && !isRightsSub) lastBuyPx[tk] = px;
         else if (px > 0 && !lastBuyPx[tk]) lastBuyPx[tk] = px;
-        cfBuy = sh * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        var grossBuy = sh * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        var exactTotal = Number(t.totalBs || t.total_bs || 0);
+        var feeBs = Number(t.feeBs || t.fee_bs || 0);
+        cfBuy = exactTotal > 0 ? exactTotal : (feeBs > 0 ? (grossBuy + feeBs) : (grossBuy * (1 + defaultBuyFee)));
+        costBasisByTk[tk] += cfBuy;
         if (isRightsSub) return { cfBuy: cfBuy, cfSell: 0, isCorpGain: true };
       } else if (tp === 'SELL' || tp === 'VENTA') {
-        var sold = Math.min(holdingsSh[tk], sh);
-        holdingsSh[tk] = Math.max(0, holdingsSh[tk] - sold);
-        cfSell = sold * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        var preSh = holdingsSh[tk] || 0;
+        var sold = Math.min(preSh, sh);
+        var avgCostTk = preSh > 0 ? (costBasisByTk[tk] / preSh) : 0;
+        var costReleased = sold * avgCostTk;
+        holdingsSh[tk] = Math.max(0, preSh - sold);
+        costBasisByTk[tk] = Math.max(0, costBasisByTk[tk] - costReleased);
+        var grossSell = sold * (px > 0 ? px : (prevRefPx > 0 ? prevRefPx : (lastBuyPx[tk] || curPrices[tk] || 0)));
+        var exactSell = Number(t.totalBs || t.total_bs || 0);
+        cfSell = exactSell > 0 ? exactSell : grossSell;
+        realizedPnlBs += (cfSell - costReleased);
       } else if (tp === 'STOCK_DIV' || tp === 'DIV_ACCIONES' || tp === 'BONUS') {
         // Dividendo en acciones = flujo externo 0 (ganancia real del accionista, nunca efectivo salido del bolsillo)
         holdingsSh[tk] += sh;
@@ -811,6 +1011,14 @@
         if (lastBuyPx[tk]) lastBuyPx[tk] *= f;
       }
       return { cfBuy: cfBuy, cfSell: cfSell };
+    }
+
+    function getActiveCostBasisBs() {
+      var tot = 0;
+      Object.keys(costBasisByTk).forEach(function (tk) {
+        if ((holdingsSh[tk] || 0) > 0.0001) tot += (costBasisByTk[tk] || 0);
+      });
+      return tot;
     }
 
     function markPortfolioToMarket(dStr) {
@@ -832,6 +1040,10 @@
     var twrFactor = 1.0;
     var hasStartedPort = false;
     var prevVal = 0;
+    var hadPreWindowHoldings = markPortfolioToMarket(winStart) > 0 && (activeRange !== 'D1' && activeRange !== 'Todo' && activeRange !== '1A');
+    var dietzV0 = 0;
+    var dietzStartMs = 0;
+    var dietzFlows = [];
 
     var snaps = allDates.map(function (d) {
       var dayTrades = tradesByDate[d] || [];
@@ -851,9 +1063,11 @@
           twrFactor = 1.0;
           portPct = 0;
           prevVal = curVal;
+          dietzV0 = curVal;
+          dietzStartMs = Date.parse(d + 'T12:00:00Z');
         }
       } else {
-        // En días no hábiles sin precios nuevos ni operaciones, el rendimiento diario es estrictamente 0
+        // 1) TWR diario
         var denom = prevVal + cfBuy;
         if (denom > 0 && (dayTrades.length > 0 || hasMarketPriceUpdateOn(d) || d === todayStr)) {
           var dayRet = (curVal - prevVal - cfBuy + cfSell) / denom;
@@ -863,7 +1077,38 @@
           if (dayRet > maxUp) dayRet = maxUp;
           twrFactor *= (1 + dayRet);
         }
-        portPct = Number(((twrFactor - 1) * 100).toFixed(2));
+        var twrPct = Number(((twrFactor - 1) * 100).toFixed(2));
+
+        // 2) Mi Ganancia Real (ROI acumulado sobre capital real en D1/1A/Todo; Dietz Modificado en 1M/3M/6M/YTD)
+        var roiPct = twrPct;
+        if (hadPreWindowHoldings) {
+          var netDayCf = cfBuy - cfSell;
+          var dMs = Date.parse(d + 'T12:00:00Z');
+          if (Math.abs(netDayCf) > 0.0001) dietzFlows.push({ ms: dMs, cf: netDayCf });
+          var totalSpan = Math.max(86400000, dMs - dietzStartMs);
+          var sumCf = 0, weightedCf = 0;
+          for (var fi = 0; fi < dietzFlows.length; fi++) {
+            var fl = dietzFlows[fi];
+            sumCf += fl.cf;
+            var wFrac = Math.max(0, Math.min(1, (dMs - fl.ms) / totalSpan));
+            weightedCf += fl.cf * wFrac;
+          }
+          var dietzDen = dietzV0 + weightedCf;
+          if (dietzDen > 0) {
+            var rawDietz = ((curVal - dietzV0 - sumCf) / dietzDen) * 100;
+            roiPct = isFinite(rawDietz) ? Number(rawDietz.toFixed(2)) : 0;
+          }
+        } else {
+          var activeCost = getActiveCostBasisBs();
+          if (d === todayStr && w && Number(w.costBs) > 0 && Number(w.valBs) > 0) {
+            roiPct = Number((((Number(w.valBs) - Number(w.costBs)) / Number(w.costBs)) * 100).toFixed(2));
+          } else if (activeCost > 0) {
+            var rawRoi = ((curVal - activeCost) / activeCost) * 100;
+            roiPct = isFinite(rawRoi) ? Number(rawRoi.toFixed(2)) : 0;
+          }
+        }
+
+        portPct = (PBVC_LINES3_MODE === 'twr') ? twrPct : roiPct;
         prevVal = curVal;
       }
 
@@ -902,8 +1147,8 @@
 
     var isFlatOverlap = (activeRange === 'YTD' && snaps.length <= 3);
 
-    var ptRadius = labels.length <= 15 ? 2.5 : 0;
-
+    var isLightTheme = document.body && document.body.classList.contains('theme-light');
+    var hoverBorderCol = isLightTheme ? '#FFFFFF' : '#0F172A';
     charts.lines3.data.labels = labels;
     charts.lines3.data.datasets = [
       {
@@ -911,20 +1156,20 @@
         data: portSeries,
         borderColor: '#10B981',
         backgroundColor: '#10B981',
+        borderWidth: 2.2,
+        borderDash: [],
+        order: 1,
+        tension: 0.25,
+        radius: 0,
+        pointRadius: 0,
+        pointBorderWidth: 0,
+        pointHoverRadius: 5,
+        pointHoverBorderWidth: 2,
+        pointHoverBorderColor: hoverBorderCol,
+        pointHoverBackgroundColor: '#10B981',
         pointBorderColor: '#10B981',
         pointBackgroundColor: '#10B981',
-        pointHoverBackgroundColor: '#10B981',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
-        borderWidth: 2.4,
-        borderDash: [],
-        tension: 0.25,
-        fill: false,
-        order: 1,
-        pointRadius: ptRadius,
-        pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
+        pointHitRadius: 18,
         spanGaps: false
       },
       {
@@ -932,20 +1177,20 @@
         data: ibcSeries,
         borderColor: '#38BDF8',
         backgroundColor: '#38BDF8',
+        borderWidth: isFlatOverlap ? 3.2 : 2,
+        borderDash: isFlatOverlap ? [6, 4] : [],
+        order: 2,
+        tension: 0.25,
+        radius: 0,
+        pointRadius: 0,
+        pointBorderWidth: 0,
+        pointHoverRadius: 5,
+        pointHoverBorderWidth: 2,
+        pointHoverBorderColor: hoverBorderCol,
+        pointHoverBackgroundColor: '#38BDF8',
         pointBorderColor: '#38BDF8',
         pointBackgroundColor: '#38BDF8',
-        pointHoverBackgroundColor: '#38BDF8',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
-        borderWidth: isFlatOverlap ? 3.2 : 2.2,
-        borderDash: isFlatOverlap ? [6, 4] : [],
-        tension: 0.25,
-        fill: false,
-        order: 2,
-        pointRadius: ptRadius,
-        pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
+        pointHitRadius: 18,
         spanGaps: false
       },
       {
@@ -953,33 +1198,35 @@
         data: infSeries,
         borderColor: '#F59E0B',
         backgroundColor: '#F59E0B',
-        pointBorderColor: '#F59E0B',
-        pointBackgroundColor: '#F59E0B',
-        pointHoverBackgroundColor: '#F59E0B',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 1.5,
         borderWidth: 2,
         borderDash: [5, 4],
-        tension: 0.25,
-        fill: false,
         order: 3,
-        pointRadius: ptRadius,
+        tension: 0.25,
+        radius: 0,
+        pointRadius: 0,
         pointBorderWidth: 0,
-        pointHoverRadius: 4.5,
-        pointHitRadius: 16,
+        pointHoverRadius: 5,
+        pointHoverBorderWidth: 2,
+        pointHoverBorderColor: hoverBorderCol,
+        pointHoverBackgroundColor: '#F59E0B',
+        pointBorderColor: '#F59E0B',
+        pointBackgroundColor: '#F59E0B',
+        pointHitRadius: 18,
         spanGaps: false
       }
     ];
     if (!charts.lines3.options) charts.lines3.options = {};
     charts.lines3.options.animation = { duration: 150 };
     charts.lines3.options.interaction = { mode: 'index', intersect: false };
-    charts.lines3.options.elements = {
-      point: { radius: ptRadius, hoverRadius: 4.5, hitRadius: 16, borderWidth: 0 }
-    };
+    charts.lines3.options.elements = { point: { radius: 0, borderWidth: 0, hoverRadius: 5, hitRadius: 18 } };
     if (!charts.lines3.options.scales) charts.lines3.options.scales = {};
     if (!charts.lines3.options.scales.x) charts.lines3.options.scales.x = {};
     charts.lines3.options.scales.x.grid = { display: false };
+    charts.lines3.options.scales.x.border = { display: false };
     if (!charts.lines3.options.scales.x.ticks) charts.lines3.options.scales.x.ticks = {};
+    if (!charts.lines3.options.scales.y) charts.lines3.options.scales.y = {};
+    charts.lines3.options.scales.y.grid = { color: isLightTheme ? 'rgba(16,35,63,0.08)' : 'rgba(148,163,184,0.10)', drawBorder: false };
+    charts.lines3.options.scales.y.border = { display: false };
     // Fuerza que el primer punto y el último ("Hoy") aparezcan SIEMPRE en el eje X en todos los rangos
     charts.lines3.options.scales.x.ticks.autoSkip = false;
     charts.lines3.options.scales.x.ticks.maxRotation = 0;
@@ -1079,11 +1326,12 @@
       interpEl.innerHTML =
         '<div>' + verdictHtml + '</div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1 border-t text-[10.5px]" style="border-color: var(--border);">' +
-          '<div><span class="font-extrabold text-emerald-400">● Mi Inversión:</span> Rendimiento real diario (TWR) en Bs. según los cierres históricos de tus acciones, sin distorsión por nuevos aportes.</div>' +
+          '<div><span class="font-extrabold text-emerald-400">● Mi Inversión (' + (PBVC_LINES3_MODE === 'twr' ? 'TWR' : 'Ganancia Real') + '):</span> ' + (PBVC_LINES3_MODE === 'twr' ? 'Retorno ponderado por tiempo (TWR) en Bs., estándar de fondos sin sesgo por monto de aportes.' : 'Rentabilidad real en Bs. sobre tu capital efectivamente invertido (en D1 coincide con tu tarjeta Nominal Bs.).') + '</div>' +
           '<div><span class="font-extrabold text-sky-400">● IBC Caracas:</span> Rendimiento promedio del mercado BVC. Si tu línea verde va arriba, bates al índice.</div>' +
           '<div><span class="font-extrabold text-amber-400">● Inflación / Paralelo:</span> Referencia de devaluación. Superar esta línea significa ganar poder de compra real.</div>' +
         '</div>';
     }
+    pbvcSyncLines3ModalIfOpen();
   };
 
   // 3. Treemap de TODAS las emisoras oficiales BVC divididas por sector (1D / 1S / 1M / 3M / 6M / YTD / 1A)
@@ -2396,7 +2644,6 @@
             if (spans) tr.innerHTML = spans + spans;
           }
           renderFullMarketCards();
-          if (typeof window.pbvcHydratePublicLanding === 'function') { try { window.pbvcHydratePublicLanding(); } catch (_) {} }
           renderFullSectorTreemap();
           renderBreakevenCard();
           calcBuyBs();
