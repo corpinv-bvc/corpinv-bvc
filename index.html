@@ -208,8 +208,16 @@
             <div>✅ Mercado Vivo, Cierre Diario, Dividendos, Splits y Calculadoras</div>
             <div>✅ Gana PRO gratis con tu enlace de referido</div>
           </div>
-          <div class="card-2 rounded-xl p-4 space-y-1.5 border" style="border-color: rgba(212,167,67,0.45);">
-            <div class="font-black text-sm" style="color: var(--gold);">Plan PRO · USDT (BEP20)</div>
+          <div class="card-2 rounded-xl p-4 space-y-2 border" style="border-color: rgba(212,167,67,0.45);">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-black text-sm" style="color: var(--gold);">Plan PRO · USDT (BEP20)</div>
+              <span class="badge-pro">Activación automática</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center pt-0.5">
+              <div class="card rounded-lg p-2"><div class="text-[9.5px] muted font-bold">90 días</div><div class="font-black text-xs" style="color: var(--gold);">1.50 USDT</div></div>
+              <div class="card rounded-lg p-2"><div class="text-[9.5px] muted font-bold">180 días</div><div class="font-black text-xs" style="color: var(--gold);">2.70 USDT</div></div>
+              <div class="card rounded-lg p-2 border border-amber-500/50"><div class="text-[9.5px] font-extrabold text-amber-400">365 días</div><div class="font-black text-xs" style="color: var(--gold);">4.50 USDT</div></div>
+            </div>
             <div>⭐ Multi-Cartera en una misma cuenta (2da cartera y adicionales)</div>
             <div>⭐ Análisis de Acción avanzado (SMA20, Bollinger, Rango 20 sesiones)</div>
             <div>⭐ Duelos VS Multi-Acción diarios + Simulación Monte Carlo (500 sims)</div>
@@ -856,28 +864,78 @@
           </div>
         </div>
 
-        <!-- Planes y Cómo obtener PRO GRATIS -->
-        <div class="card rounded-xl p-4 space-y-3">
+        <!-- Pago Automatizado Plan PRO (USDT BEP-20) -->
+        <div id="pbvc-pro-checkout-panel" class="card rounded-xl p-4 space-y-3.5 border" style="border-color: rgba(200,155,79,0.4);">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-black">Cómo obtener PRO Gratis y Planes Disponibles</h2>
-            <span class="badge-free">USDT (BEP20) · 100% automatizado</span>
+            <div>
+              <h2 class="text-sm font-black" style="color: var(--gold);">👑 Activar o Renovar Plan PRO (USDT BEP-20)</h2>
+              <p class="text-[11px] muted">Verificación automática en blockchain (BNB Smart Chain) en segundos. Si ya eres PRO, los días se suman a tu vencimiento.</p>
+            </div>
+            <span class="badge-free">100% Automatizado · Sin intermediarios</span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-            <div class="card-2 rounded-xl p-3 space-y-1.5 border-emerald-500/40">
-              <span class="badge-free">GRATIS · REGISTRO</span>
-              <div class="font-black text-sm">30 días PRO sin tarjeta</div>
-              <p class="muted text-[11px]">Todo usuario nuevo que confirme su correo recibe 30 días PRO completos para probar la terminal sin restricciones.</p>
+
+          <!-- Paso 1: Elegir plan y costo -->
+          <div class="space-y-1.5">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider muted">1. Elige la duración de tu Plan PRO</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <button id="pro-plan-quarterly" type="button" onclick="window.pbvcSelectProPlan && window.pbvcSelectProPlan('quarterly')" class="card-2 rounded-xl p-3 text-left space-y-1 border-2 transition" style="border-color: var(--gold);">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-xs">Trimestral</span>
+                  <span class="badge-free">90 días</span>
+                </div>
+                <div class="text-lg font-black" style="color: var(--gold);">1.50 USDT</div>
+                <div class="text-[10.5px] muted">$0.50 / mes · Ideal para probar PRO</div>
+              </button>
+              <button id="pro-plan-semiannual" type="button" onclick="window.pbvcSelectProPlan && window.pbvcSelectProPlan('semiannual')" class="card-2 rounded-xl p-3 text-left space-y-1 border-2 border-transparent transition hover:border-amber-500/40">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-xs">Semestral</span>
+                  <span class="badge-pro">180 días · -10%</span>
+                </div>
+                <div class="text-lg font-black" style="color: var(--gold);">2.70 USDT</div>
+                <div class="text-[10.5px] muted">$0.45 / mes · 6 meses continuos</div>
+              </button>
+              <button id="pro-plan-annual" type="button" onclick="window.pbvcSelectProPlan && window.pbvcSelectProPlan('annual')" class="card-2 rounded-xl p-3 text-left space-y-1 border-2 border-transparent transition hover:border-amber-500/40">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-xs">Anual</span>
+                  <span class="badge-pro">365 días · -25%</span>
+                </div>
+                <div class="text-lg font-black" style="color: var(--gold);">4.50 USDT</div>
+                <div class="text-[10.5px] muted">$0.37 / mes · Mejor precio del año</div>
+              </button>
             </div>
-            <div class="card-2 rounded-xl p-3 space-y-1.5 border-amber-500/40">
-              <span class="badge-pro">GRATIS · REFERIDOS</span>
-              <div class="font-black text-sm">Canjea Tickets por Meses PRO</div>
-              <p class="muted text-[11px]">Por cada amigo que se registre y verifique su correo con tu enlace de referido acumulas tickets canjeables por meses PRO sin pagar.</p>
+          </div>
+
+          <!-- Paso 2: Datos de transferencia -->
+          <div class="card-2 rounded-xl p-3.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider muted">2. Envía el monto exacto en USDT por red BEP-20 (BSC)</div>
+              <span class="rounded-lg px-2.5 py-0.5 text-[11px] font-black" style="background: var(--gold-soft); color: var(--gold);">Monto a enviar: <span id="pro-selected-amount">1.50 USDT</span> (<span id="pro-selected-label">Trimestral · 90 días</span>)</span>
             </div>
-            <div class="card-2 rounded-xl p-3 space-y-1.5">
-              <span class="badge-pro">PLAN PRO · USDT BEP20</span>
-              <div class="font-black text-sm">Desde 1.50 USDT</div>
-              <p class="muted text-[11px]">Desbloquea 2da cartera, Análisis por Acción, Duelos Multi-VS diarios, Treemap, Monte Carlo, Backtesting y Ceiba IA avanzada.</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 card rounded-xl p-2.5">
+              <div class="min-w-0">
+                <div class="text-[10px] muted">Wallet oficial PORTAFOLIO.BVC · Red <strong class="text-amber-400">BNB Smart Chain (BEP-20)</strong></div>
+                <code id="pro-merchant-wallet" class="text-[11.5px] font-black break-all select-all">0x9de518896327a7f98756731e8113768175148f6d</code>
+              </div>
+              <button type="button" onclick="window.pbvcCopyMerchantWallet && window.pbvcCopyMerchantWallet()" class="rounded-lg px-3 py-2 text-[11px] font-black shrink-0" style="background: var(--gold); color: #0E1F38;">📋 Copiar Wallet</button>
             </div>
+            <div class="text-[10.5px] muted">⚠️ Usa únicamente la red <strong>BEP-20 (BNB Smart Chain)</strong> desde Binance, Trust Wallet, MetaMask o cualquier exchange. Si envías desde Binance, verifica que el monto neto recibido sea al menos el indicado (puedes sumar la comisión de red).</div>
+          </div>
+
+          <!-- Paso 3: Verificar TxHash -->
+          <div class="space-y-1.5">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider muted">3. Pega el Hash de transacción (TxHash / TxID) para activar al instante</div>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="pro-txhash-input" type="text" maxlength="70" autocomplete="off" placeholder="0x... (66 caracteres del TxHash en BSCScan / Binance)" class="input-field flex-1 font-mono text-xs" />
+              <button id="pro-verify-btn" type="button" onclick="window.pbvcVerifyUsdtPayment && window.pbvcVerifyUsdtPayment()" class="rounded-xl px-4 py-2.5 text-xs font-black shrink-0" style="background: var(--gold); color: #0E1F38;">✅ Verificar Pago y Activar PRO</button>
+            </div>
+            <div id="pro-verify-status" class="hidden rounded-lg p-2.5 text-[11px] font-bold"></div>
+          </div>
+
+          <!-- Qué incluye PRO + opciones gratis -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] pt-1 border-t" style="border-color: var(--border);">
+            <div class="card-2 rounded-lg p-2.5"><strong class="text-emerald-400">🎁 Gratis con Referidos:</strong> Acumula tickets invitando amigos (10 = 30 días, 25 = 90 días, 50 = 180 días PRO) y canjéalos arriba sin pagar.</div>
+            <div class="card-2 rounded-lg p-2.5"><strong style="color: var(--gold);">⭐ Incluye Multi-Cartera y PRO:</strong> 2da cartera, Análisis Técnico (SMA20/Bollinger), Treemap, Duelos Multi-VS, Monte Carlo, Backtesting y Ceiba IA.</div>
+            <div class="card-2 rounded-lg p-2.5"><strong class="text-sky-400">🛟 ¿Necesitas ayuda con tu pago?</strong> Abre <em>Soporte / Sugerencias</em> en el menú superior y envíanos tu correo y TxHash directo a Telegram.</div>
           </div>
         </div>
       </section>
@@ -1830,7 +1888,7 @@
 
 <script src="pbvc_simulators.js?v=2.0.1"></script>
 
-<script src="pbvc_auth_cloud.js?v=2.0.8"></script>
+<script src="pbvc_auth_cloud.js?v=2.0.9"></script>
 
 
   <!-- ==================== MODAL BUZÓN DE NOTIFICACIONES (v2.0) ==================== -->

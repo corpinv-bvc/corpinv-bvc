@@ -1224,6 +1224,8 @@
     ];
     userKeys.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
     currentState = null;
+    currentSub = null;
+    window.pbvcUserSub = null;
     window.state = null;
     if (typeof WALLETS !== 'undefined') {
       Object.keys(WALLETS).forEach(function (k) { delete WALLETS[k]; });
@@ -1251,15 +1253,157 @@
     toRmS.forEach(function (k) { try { sessionStorage.removeItem(k); } catch (_) {} });
   }
 
+  var currentSub = null;
+  var PBVC_PRO_PLANS = {
+    quarterly: { code: 'quarterly', label: 'Trimestral · 90 días', usdt: '1.50 USDT', days: 90 },
+    semiannual: { code: 'semiannual', label: 'Semestral · 180 días', usdt: '2.70 USDT', days: 180 },
+    annual: { code: 'annual', label: 'Anual · 365 días', usdt: '4.50 USDT', days: 365 }
+  };
+  var pbvcSelectedProPlan = 'quarterly';
+  var PBVC_MERCHANT_WALLET = '0x9de518896327a7f98756731e8113768175148f6d';
+
+  function pbvcIsSubActive(sub) {
+    if (!sub || String(sub.plan || '').toLowerCase() !== 'pro') return false;
+    if (!sub.pro_ends_at) return true;
+    var ts = new Date(sub.pro_ends_at).getTime();
+    return isFinite(ts) && ts > Date.now();
+  }
+
+  async function loadUserSubscription(user, token) {
+    var cfg = getSbCfg();
+    var uid = (user && user.id) ? user.id : null;
+    if (!uid && token) {
+      var c = decodeJwtPayload(token);
+      if (c && c.sub) uid = c.sub;
+    }
+    if (!uid || !token) { currentSub = null; return null; }
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/user_subscriptions?user_id=eq.' + encodeURIComponent(uid) + '&select=plan,pro_ends_at',
+        { headers: { 'apikey': cfg.key, 'Authorization': 'Bearer ' + token } }
+      );
+      if (res.ok) {
+        var rows = await res.json();
+        currentSub = (Array.isArray(rows) && rows[0]) ? rows[0] : null;
+        window.pbvcUserSub = currentSub;
+        updateUserUi(currentUser, currentState);
+        return currentSub;
+      }
+    } catch (_) {}
+    return currentSub;
+  }
+
+  window.pbvcSelectProPlan = function (code) {
+    var plan = PBVC_PRO_PLANS[code] || PBVC_PRO_PLANS.quarterly;
+    pbvcSelectedProPlan = plan.code;
+    ['quarterly', 'semiannual', 'annual'].forEach(function (k) {
+      var el = document.getElementById('pro-plan-' + k);
+      if (!el) return;
+      el.style.borderColor = (k === plan.code) ? 'var(--gold)' : 'transparent';
+    });
+    var amtEl = document.getElementById('pro-selected-amount');
+    if (amtEl) amtEl.textContent = plan.usdt;
+    var lblEl = document.getElementById('pro-selected-label');
+    if (lblEl) lblEl.textContent = plan.label;
+  };
+
+  window.pbvcCopyMerchantWallet = function () {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(PBVC_MERCHANT_WALLET);
+      }
+      if (typeof window.showToast === 'function') window.showToast('Wallet USDT (BEP-20) copiada al portapapeles');
+    } catch (_) {
+      if (typeof window.showToast === 'function') window.showToast('Copia manualmente: ' + PBVC_MERCHANT_WALLET);
+    }
+  };
+
+  window.pbvcVerifyUsdtPayment = async function () {
+    var input = document.getElementById('pro-txhash-input');
+    var stBox = document.getElementById('pro-verify-status');
+    var btn = document.getElementById('pro-verify-btn');
+    var txHash = String(input && input.value || '').trim();
+
+    var showSt = function (msg, isErr) {
+      if (!stBox) return;
+      stBox.classList.remove('hidden');
+      stBox.className = 'rounded-lg p-2.5 text-[11px] font-bold ' + (isErr
+        ? 'bg-rose-500/15 text-rose-400 border border-rose-500/35'
+        : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35');
+      stBox.textContent = msg;
+    };
+
+    if (!/^0x[a-fA-F0-9]{64}$/.test(txHash)) {
+      showSt('El TxHash debe comenzar por 0x y tener exactamente 66 caracteres (cópialo desde Binance o BSCScan).', true);
+      return;
+    }
+
+    var sess = getStoredSession();
+    var token = (sess && sess.access_token) || currentToken;
+    if (!token) {
+      showSt('Inicia sesión primero para vincular el pago a tu cuenta.', true);
+      return;
+    }
+
+    var cfg = getSbCfg();
+    if (btn) { btn.disabled = true; btn.textContent = 'Verificando en BSC...'; }
+    showSt('Consultando transacción en BNB Smart Chain (BEP-20)...', false);
+
+    try {
+      var callVerify = function (tok) {
+        return fetch(cfg.url + '/functions/v1/verify-usdt-bep20', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': cfg.key,
+            'Authorization': 'Bearer ' + tok
+          },
+          body: JSON.stringify({ tx_hash: txHash, plan_code: pbvcSelectedProPlan })
+        });
+      };
+
+      var res = await callVerify(token);
+      if (res.status === 401) {
+        var renewed = await pbvcRefreshAccessToken(cfg, sess);
+        if (renewed && renewed.access_token) {
+          token = renewed.access_token;
+          res = await callVerify(token);
+        }
+      }
+      var data = {};
+      try { data = await res.json(); } catch (_) {}
+
+      if (!res.ok || !data.ok) {
+        showSt(data.error || ('No se pudo verificar el pago (HTTP ' + res.status + '). Verifica el plan y el TxHash.'), true);
+        return;
+      }
+
+      currentSub = { plan: 'pro', pro_ends_at: data.pro_ends_at || null };
+      window.pbvcUserSub = currentSub;
+      updateUserUi(currentUser, currentState);
+      if (input) input.value = '';
+      var expTxt = data.pro_ends_at ? new Date(data.pro_ends_at).toLocaleDateString('es-VE') : '';
+      showSt('✅ ¡Pago confirmado! Tu Plan PRO ha sido activado automáticamente' + (expTxt ? ' hasta el ' + expTxt + '.' : '.'), false);
+      if (typeof window.showToast === 'function') window.showToast('👑 ¡Plan PRO activado con éxito!');
+    } catch (_) {
+      showSt('Error de red al verificar la transacción. Intenta de nuevo en unos segundos.', true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '✅ Verificar Pago y Activar PRO'; }
+    }
+  };
+
   function updateUserUi(user, stateObj) {
     var email = (user && user.email) ? String(user.email) : '';
     var shortName = email ? email.split('@')[0] : 'Invitado';
     var isAdmin = email.toLowerCase() === 'dallarpedro@gmail.com';
-    var isPro = isAdmin || Boolean(
+    var isPro = isAdmin || pbvcIsSubActive(currentSub) || Boolean(
       (stateObj && (stateObj.isPro || stateObj.plan === 'pro' || stateObj.plan === 'vita' || stateObj.tier === 'pro')) ||
       (user && user.user_metadata && (user.user_metadata.is_pro || user.user_metadata.plan === 'pro'))
     );
-    var planLabel = isPro ? 'PRO · VITA' : 'FREE';
+    var proExpStr = (currentSub && currentSub.pro_ends_at && pbvcIsSubActive(currentSub))
+      ? (' · hasta ' + new Date(currentSub.pro_ends_at).toLocaleDateString('es-VE'))
+      : '';
+    var planLabel = isPro ? 'PRO' : 'FREE';
     var acctUser = document.getElementById('acct-user-name');
     if (acctUser) acctUser.innerHTML = '<i data-lucide="cloud" class="w-3.5 h-3.5 shrink-0"></i> ' + escapeHtml(shortName);
     var sbUserEl = document.getElementById('sb-user-name');
@@ -1272,7 +1416,7 @@
     var perfilUser = document.getElementById('perfil-user-name');
     if (perfilUser) perfilUser.textContent = email || shortName;
     var perfilPlan = document.getElementById('perfil-plan-badge');
-    if (perfilPlan) perfilPlan.textContent = isPro ? 'PRO · VITA (USDT BEP20)' : 'FREE';
+    if (perfilPlan) perfilPlan.textContent = isPro ? ('PRO ACTIVO' + proExpStr) : 'FREE';
     var perfilStatus = document.getElementById('perfil-email-status');
     if (perfilStatus) {
       perfilStatus.textContent = email ? '✓ Activo' : 'Pendiente';
@@ -1858,7 +2002,7 @@
               refresh_token: su.data.session.refresh_token || ''
             }));
           } catch (_) {}
-          await loadUserReferrals(currentUser, currentToken);
+          await Promise.all([loadUserReferrals(currentUser, currentToken), loadUserSubscription(currentUser, currentToken)]);
         }
         setAuthMsg('¡Cuenta creada! Revisa tu correo desde hola@portafoliobvc.com para confirmar tu acceso.', false);
       } else {
@@ -1901,7 +2045,7 @@
         await Promise.all([fetchLiveDollarRates(), fetchLiveMarketAndNews()]);
     setInterval(fetchLiveMarketAndNews, 15 * 60 * 1000);
         await loadUserPortfolioFromCloud(currentUser, currentToken);
-      await loadUserReferrals(currentUser, currentToken);
+      await Promise.all([loadUserReferrals(currentUser, currentToken), loadUserSubscription(currentUser, currentToken)]);
         if (typeof window.pbvcSyncDevicePush === 'function') window.pbvcSyncDevicePush(false);
         if (typeof window.showToast === 'function') window.showToast('Sesión iniciada: ' + (currentUser.email || ''));
       }
@@ -2005,7 +2149,8 @@
       updateUserUi(currentUser, null);
       await Promise.all([
         loadUserPortfolioFromCloud(currentUser, currentToken),
-        loadUserReferrals(currentUser, currentToken)
+        loadUserReferrals(currentUser, currentToken),
+        loadUserSubscription(currentUser, currentToken)
       ]);
       if (typeof window.pbvcSyncDevicePush === 'function') window.pbvcSyncDevicePush(false);
     } else {
