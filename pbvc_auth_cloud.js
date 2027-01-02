@@ -610,20 +610,66 @@
   };
 
   async function fetchLiveDollarRates() {
+    // 1) Pre-cargar última tasa válida cacheada en el dispositivo para respuesta instantánea
     try {
-      var res = await fetch('https://ve.dolarapi.com/v1/dolares');
-      if (!res.ok) return;
-      var arr = await res.json();
-      if (!Array.isArray(arr)) return;
-      arr.forEach(function (item) {
-        var fuente = String(item.fuente || '').toLowerCase();
-        var prom = Number(item.promedio || 0);
-        if (prom <= 0) return;
-        if (fuente === 'oficial') LIVE_FX_CACHE.bcv = prom;
-        if (fuente === 'paralelo') LIVE_FX_CACHE.parallel = prom;
-      });
-      if (currentState) hydrateWalletsFromState(currentState);
+      var cachedFx = JSON.parse(localStorage.getItem('pbvc_last_fx_v2') || 'null');
+      if (cachedFx) {
+        if (Number(cachedFx.bcv) > 5 && !(LIVE_FX_CACHE.bcv > 5)) LIVE_FX_CACHE.bcv = Number(cachedFx.bcv);
+        if (Number(cachedFx.parallel) > 5 && !(LIVE_FX_CACHE.parallel > 5)) LIVE_FX_CACHE.parallel = Number(cachedFx.parallel);
+        if (typeof window.pbvcUpdateHeaderFxStrip === 'function') window.pbvcUpdateHeaderFxStrip();
+      }
     } catch (_) {}
+
+    // 2) Fuente principal: DolarAPI VE
+    var gotLive = false;
+    try {
+      var res = await fetch('https://ve.dolarapi.com/v1/dolares', { cache: 'no-store' });
+      if (res.ok) {
+        var arr = await res.json();
+        if (Array.isArray(arr)) {
+          arr.forEach(function (item) {
+            var fuente = String(item.fuente || '').toLowerCase();
+            var prom = Number(item.promedio || 0);
+            if (prom <= 5) return;
+            if (fuente === 'oficial') { LIVE_FX_CACHE.bcv = prom; gotLive = true; }
+            if (fuente === 'paralelo') { LIVE_FX_CACHE.parallel = prom; gotLive = true; }
+          });
+        }
+      }
+    } catch (_) {}
+
+    // 3) Respaldo automático si DolarAPI falla en datos móviles: PyDolarVE
+    if (!gotLive || !(LIVE_FX_CACHE.bcv > 5) || !(LIVE_FX_CACHE.parallel > 5)) {
+      try {
+        var r2 = await fetch('https://pydolarve.org/api/v2/dollar?monitor=bcv', { cache: 'no-store' });
+        if (r2.ok) {
+          var d2 = await r2.json();
+          var p2 = Number((d2 && d2.price) || (d2 && d2.monitors && d2.monitors.usd && d2.monitors.usd.price) || 0);
+          if (p2 > 5 && !(LIVE_FX_CACHE.bcv > 5)) { LIVE_FX_CACHE.bcv = p2; gotLive = true; }
+        }
+      } catch (_) {}
+      try {
+        var r3 = await fetch('https://pydolarve.org/api/v2/dollar?monitor=enparalelovzla', { cache: 'no-store' });
+        if (r3.ok) {
+          var d3 = await r3.json();
+          var p3 = Number((d3 && d3.price) || (d3 && d3.monitors && d3.monitors.enparalelovzla && d3.monitors.enparalelovzla.price) || 0);
+          if (p3 > 5 && !(LIVE_FX_CACHE.parallel > 5)) { LIVE_FX_CACHE.parallel = p3; gotLive = true; }
+        }
+      } catch (_) {}
+    }
+
+    if (LIVE_FX_CACHE.bcv > 5 || LIVE_FX_CACHE.parallel > 5) {
+      try {
+        localStorage.setItem('pbvc_last_fx_v2', JSON.stringify({
+          bcv: LIVE_FX_CACHE.bcv || 0,
+          parallel: LIVE_FX_CACHE.parallel || 0,
+          ts: Date.now()
+        }));
+      } catch (_) {}
+      if (typeof window.pbvcUpdateHeaderFxStrip === 'function') window.pbvcUpdateHeaderFxStrip();
+      if (typeof window.pbvcHydratePublicLanding === 'function') window.pbvcHydratePublicLanding();
+      if (currentState) hydrateWalletsFromState(currentState);
+    }
   }
 
   window.pbvcRebuildResumenCharts = function () {
@@ -2103,7 +2149,7 @@
   async function bootAuthAndData() {
     var pub = document.getElementById('public-landing-shell');
     var app = document.getElementById('app-logged-shell');
-    await fetchLiveMarketAndNews();
+    await Promise.all([fetchLiveDollarRates(), fetchLiveMarketAndNews()]);
     var sb = ensureSbClient();
     var sess = null;
     // Priorizar sesión fresca de Supabase Auth (captura enlaces de confirmación de correo #access_token / ?code)
