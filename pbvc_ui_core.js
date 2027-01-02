@@ -1935,25 +1935,178 @@ const REAL_HISTORY_TRADES = [];
       m.classList.remove('hidden');
     }
 
-    function renderPublicMarket() {
-      const grid = document.getElementById('pub-market-grid');
-      if (!grid) return;
-      const q = (document.getElementById('pub-search')?.value || '').trim().toUpperCase();
-      const items = BVC_MARKET_FULL.filter(s => !q || s.tk.includes(q) || s.name.toUpperCase().includes(q)).slice(0, 9);
-      grid.innerHTML = items.map(s => `
-        <div class="card-2 rounded-xl p-3 space-y-1.5">
-          <div class="flex items-start justify-between">
-            <div><div class="font-black text-sm">${s.tk}</div><div class="text-[10.5px] muted">${s.name}</div></div>
-            <div class="text-right"><div class="font-black">Bs. ${s.px.toLocaleString('es-VE',{minimumFractionDigits:2})}</div><div class="${s.chg>=0?'text-emerald-400':'text-rose-400'} font-bold text-[11px]">${s.chg>0?'+':''}${s.chg.toFixed(2)}%</div></div>
-          </div>
-          <div class="flex justify-between items-center text-[10.5px] muted border-t pt-1.5" style="border-color: var(--border);">
-            <span>SMA20: Bs. ${s.sma20.toLocaleString('es-VE',{minimumFractionDigits:2})}</span>
-            ${spreadBadgeHtml(s.spreadLbl, s.spreadPct)}
-          </div>
-        </div>`).join('');
+    window.setAppMode = function setAppMode(mode) {
+      var pub = document.getElementById('public-landing-shell');
+      var app = document.getElementById('app-logged-shell');
+      if (mode === 'app') {
+        if (pub) pub.classList.add('hidden');
+        if (app) app.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
+      } else {
+        if (pub) pub.classList.remove('hidden');
+        if (app) app.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    window.pbvcEnterOrLogin = function pbvcEnterOrLogin() {
+      try {
+        var raw = localStorage.getItem('corpinv_bvc_sb_session');
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.access_token && s.user && s.user.email) {
+            window.setAppMode('app');
+            return;
+          }
+        }
+      } catch (_) {}
+      if (typeof openAuthPreviewModal === 'function') openAuthPreviewModal('login');
+    };
+
+    function pbvcBuildLivePublicRows() {
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
+      var liveKeys = Object.keys(liveMap).filter(function (k) { return Number(liveMap[k] && liveMap[k].price_bs) > 0; });
+      if (!liveKeys.length) {
+        return (typeof BVC_MARKET_FULL !== 'undefined' && Array.isArray(BVC_MARKET_FULL)) ? BVC_MARKET_FULL.slice() : [];
+      }
+      var nameMap = {};
+      if (Array.isArray(window.PBVC_ALL_ISSUERS)) {
+        window.PBVC_ALL_ISSUERS.forEach(function (it) { if (it && it.tk) nameMap[it.tk] = it.name || it.tk; });
+      }
+      if (typeof KNOWN_NAMES !== 'undefined' && KNOWN_NAMES) {
+        Object.keys(KNOWN_NAMES).forEach(function (k) { if (!nameMap[k]) nameMap[k] = KNOWN_NAMES[k]; });
+      }
+      return liveKeys.map(function (tk) {
+        var r = liveMap[tk] || {};
+        var px = Number(r.price_bs || 0);
+        var bid = Number(r.bid_price || 0);
+        var ask = Number(r.ask_price || 0);
+        var spreadPct = (bid > 0 && ask > 0 && ask >= bid) ? (((ask - bid) / ask) * 100) : null;
+        return {
+          tk: tk,
+          name: nameMap[tk] || r.name || tk,
+          px: px,
+          chg: Number(r.change_pct || 0),
+          sma20: Number(r.sma20 || 0),
+          vol: Number(r.volume_bs || 0),
+          shares: Number(r.volume_shares || 0),
+          ibc: Number(r.ibc || 0),
+          bid: bid,
+          ask: ask,
+          spreadPct: spreadPct
+        };
+      }).sort(function (a, b) { return (b.vol - a.vol) || a.tk.localeCompare(b.tk); });
     }
 
-    // ==================== INVERSIÓN: SUB-TABS + AUTOCOMPLETAR + CALCULADORAS ====================
+    function renderPublicMarket() {
+      var grid = document.getElementById('pub-market-grid');
+      if (!grid) return;
+      var q = (document.getElementById('pub-search')?.value || '').trim().toUpperCase();
+      var allRows = pbvcBuildLivePublicRows();
+      var items = allRows.filter(function (s) {
+        return !q || s.tk.includes(q) || String(s.name || '').toUpperCase().includes(q);
+      }).slice(0, 9);
+      if (!items.length) {
+        grid.innerHTML = '<div class="col-span-full card-2 rounded-xl p-4 text-center muted">Sin emisoras que coincidan con "' + q + '".</div>';
+        return;
+      }
+      grid.innerHTML = items.map(function (s) {
+        var sp = s.spreadPct;
+        var spHtml = (sp === null || !isFinite(sp))
+          ? '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-700/50 muted">Sin puntas</span>'
+          : (sp <= 3.5
+              ? '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Sano (' + sp.toFixed(1).replace('.', ',') + '%)</span>'
+              : sp <= 7
+                ? '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-400">Moderado (' + sp.toFixed(1).replace('.', ',') + '%)</span>'
+                : '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-rose-500/20 text-rose-400">Caro (' + sp.toFixed(1).replace('.', ',') + '%)</span>');
+        var smaTxt = s.sma20 > 0 ? ('Bs. ' + s.sma20.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : '—';
+        return '<button type="button" onclick="setAppMode(\'app\'); openStockAnalysis(\'' + s.tk + '\')" class="card-2 rounded-xl p-3 space-y-1.5 text-left hover:border-amber-400/60 transition">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div class="min-w-0"><div class="font-black text-sm">' + s.tk + '</div><div class="text-[10.5px] muted truncate">' + s.name + '</div></div>' +
+            '<div class="text-right shrink-0"><div class="font-black">Bs. ' + s.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div><div class="' + (s.chg >= 0 ? 'text-emerald-400' : 'text-rose-400') + ' font-bold text-[11px]">' + (s.chg > 0 ? '+' : '') + s.chg.toFixed(2) + '%</div></div>' +
+          '</div>' +
+          '<div class="flex justify-between items-center text-[10.5px] muted border-t pt-1.5" style="border-color: var(--border);">' +
+            '<span>SMA20: ' + smaTxt + '</span>' + spHtml +
+          '</div>' +
+        '</button>';
+      }).join('');
+    }
+    window.renderPublicMarket = renderPublicMarket;
+
+    window.pbvcHydratePublicLanding = function pbvcHydratePublicLanding() {
+      var rows = pbvcBuildLivePublicRows();
+      if (!rows.length) return;
+
+      // 1. Pulso del Mercado BVC (Hoy)
+      var ibcRow = rows.find(function (r) { return r.ibc >= 1000; });
+      var ibcVal = ibcRow ? ibcRow.ibc : Number(window.state && window.state.macro && window.state.macro.ibc || 0);
+      var totalVol = rows.reduce(function (s, r) { return s + (r.vol || 0); }, 0);
+      var totalSh = rows.reduce(function (s, r) { return s + (r.shares || 0); }, 0);
+      var upCnt = rows.filter(function (r) { return r.chg > 0.005; }).length;
+      var dnCnt = rows.filter(function (r) { return r.chg < -0.005; }).length;
+      var flatCnt = Math.max(0, rows.length - upCnt - dnCnt);
+      var topUp = rows.filter(function (r) { return r.chg > 0; }).sort(function (a, b) { return b.chg - a.chg; });
+      var topDn = rows.filter(function (r) { return r.chg < 0; }).sort(function (a, b) { return a.chg - b.chg; });
+      var topVol = rows.filter(function (r) { return r.vol > 0; }).sort(function (a, b) { return b.vol - a.vol; });
+
+      var setT = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+      if (ibcVal > 0) setT('pub-kpi-ibc', ibcVal.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      setT('pub-kpi-ibc-chg', rows.length + ' emisoras en vivo');
+      setT('pub-kpi-vol', totalVol >= 1e6 ? ('Bs. ' + (totalVol / 1e6).toLocaleString('es-VE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' M') : ('Bs. ' + Math.round(totalVol).toLocaleString('es-VE')));
+      setT('pub-kpi-shares', Math.round(totalSh).toLocaleString('es-VE') + ' títulos');
+      setT('pub-kpi-up', String(upCnt));
+      setT('pub-kpi-down', String(dnCnt));
+      setT('pub-kpi-flat', flatCnt + ' sin cambio');
+      if (topUp[0]) {
+        setT('pub-kpi-leader', topUp[0].tk);
+        setT('pub-kpi-leader-sub', '+' + topUp[0].chg.toFixed(2).replace('.', ',') + '% · Bs. ' + topUp[0].px.toLocaleString('es-VE', { maximumFractionDigits: 2 }));
+      } else if (topVol[0]) {
+        setT('pub-kpi-leader', topVol[0].tk);
+        setT('pub-kpi-leader-sub', 'Bs. ' + topVol[0].px.toLocaleString('es-VE', { maximumFractionDigits: 2 }));
+      }
+
+      // 2. TOP 3 cards
+      var elUp = document.getElementById('pub-top-up');
+      if (elUp) {
+        elUp.innerHTML = '<div class="font-extrabold text-emerald-400">TOP 3 · MAYORES ALZAS</div>' +
+          (topUp.length ? topUp.slice(0, 3).map(function (r) {
+            return '<div class="flex justify-between"><span>' + r.tk + ' · Bs. ' + r.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span><strong class="text-emerald-400">+' + r.chg.toFixed(2).replace('.', ',') + '%</strong></div>';
+          }).join('') : '<div class="muted">Sin alzas registradas en la última rueda.</div>');
+      }
+      var elDn = document.getElementById('pub-top-down');
+      if (elDn) {
+        elDn.innerHTML = '<div class="font-extrabold text-rose-400">TOP 3 · MAYORES BAJAS</div>' +
+          (topDn.length ? topDn.slice(0, 3).map(function (r) {
+            return '<div class="flex justify-between"><span>' + r.tk + ' · Bs. ' + r.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span><strong class="text-rose-400">' + r.chg.toFixed(2).replace('.', ',') + '%</strong></div>';
+          }).join('') : '<div class="muted">Sin bajas registradas en la última rueda.</div>');
+      }
+      var elVol = document.getElementById('pub-top-vol');
+      if (elVol) {
+        elVol.innerHTML = '<div class="font-extrabold text-amber-400">TOP 3 · MÁS TRANSADOS (BS.)</div>' +
+          (topVol.length ? topVol.slice(0, 3).map(function (r) {
+            return '<div class="flex justify-between"><span>' + r.tk + ' · Bs. ' + r.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span><strong class="text-amber-400">Bs. ' + Math.round(r.vol).toLocaleString('es-VE') + '</strong></div>';
+          }).join('') : '<div class="muted">Sin volumen registrado aún.</div>');
+      }
+
+      // 3. Cintillo superior público
+      var pt = document.getElementById('pub-ticker-track');
+      if (pt) {
+        var bcvNow = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('bcv') : 0) || 0;
+        var parNow = (window.pbvcGetLiveFxRate ? window.pbvcGetLiveFxRate('parallel') : 0) || 0;
+        var fxTxt = (bcvNow > 1 || parNow > 1)
+          ? '<span class="muted">BCV: Bs. ' + bcvNow.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · Paralelo: Bs. ' + parNow.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · ' + rows.length + ' emisoras BVC en vivo</span>'
+          : '';
+        var ibcSpan = ibcVal > 0 ? '<span><strong>IBC</strong> ' + ibcVal.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>' : '';
+        var itemsHtml = ibcSpan + rows.slice(0, 14).map(function (r) {
+          return '<span><strong>' + r.tk + '</strong> Bs. ' + r.px.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' <span class="' + (r.chg < 0 ? 'text-rose-400' : 'text-emerald-400') + '">' + (r.chg >= 0 ? '+' : '') + r.chg.toFixed(2).replace('.', ',') + '%</span></span>';
+        }).join('') + fxTxt;
+        pt.innerHTML = itemsHtml + itemsHtml;
+      }
+
+      // 4. Grid de 9 emisoras en vivo
+      renderPublicMarket();
+    };
     function switchInvTab(tab) {
       if (typeof window.pbvcRenderSalidaAndDividends === 'function') window.pbvcRenderSalidaAndDividends();
       ['ord','salida','div'].forEach(t => {
@@ -2945,3 +3098,84 @@ const REAL_HISTORY_TRADES = [];
 
     attachMagnification('topbar-mag-dock');
     attachMagnification('shortcuts-container');
+
+    // === MODAL SOPORTE / SUGERENCIAS → TELEGRAM (Supabase Edge Function /functions/v1/telegram) ===
+    window.openSupportModal = function openSupportModal() {
+      var modal = document.getElementById('pbvc-support-modal');
+      if (!modal) {
+        if (typeof showToast === 'function') showToast('Soporte no disponible en esta vista');
+        return;
+      }
+      var stEl = document.getElementById('pbvc-sup-status');
+      if (stEl) { stEl.textContent = ''; stEl.className = 'text-[11px] font-bold min-h-[16px]'; }
+      modal.classList.remove('hidden');
+      if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
+      setTimeout(function () {
+        var ta = document.getElementById('pbvc-sup-msg');
+        if (ta) ta.focus();
+      }, 60);
+    };
+
+    window.closeSupportModal = function closeSupportModal() {
+      var modal = document.getElementById('pbvc-support-modal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    window.pbvcSendSupportTicket = async function pbvcSendSupportTicket() {
+      var cat = String(document.getElementById('pbvc-sup-cat')?.value || 'Soporte').trim();
+      var contact = String(document.getElementById('pbvc-sup-contact')?.value || '').trim();
+      var msgEl = document.getElementById('pbvc-sup-msg');
+      var message = String(msgEl?.value || '').trim();
+      var stEl = document.getElementById('pbvc-sup-status');
+      var btn = document.getElementById('pbvc-sup-send-btn');
+
+      if (message.length < 5) {
+        if (stEl) { stEl.textContent = 'Escribe al menos unas palabras describiendo tu reporte o sugerencia.'; stEl.className = 'text-[11px] font-bold text-amber-400 min-h-[16px]'; }
+        return;
+      }
+
+      var sbUrl = window.DEFAULT_SUPABASE_URL || 'https://cnhpnpbzfnjrhetbjrxr.supabase.co';
+      var sbKey = window.DEFAULT_SUPABASE_ANON_KEY || 'sb_publishable_V9l6kdvxy1OmJEHkxIWZCQ_-krvuR0t';
+      var userEmail = 'Invitado';
+      var authToken = sbKey;
+      try {
+        var rawSess = localStorage.getItem('corpinv_bvc_sb_session');
+        if (rawSess) {
+          var s = JSON.parse(rawSess);
+          if (s && s.user && s.user.email) userEmail = s.user.email;
+          if (s && s.access_token) authToken = s.access_token;
+        }
+      } catch (_) {}
+
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+        if (stEl) { stEl.textContent = 'Enviando ticket a soporte...'; stEl.className = 'text-[11px] font-bold text-sky-400 min-h-[16px]'; }
+        var res = await fetch(sbUrl + '/functions/v1/telegram', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: sbKey,
+            Authorization: 'Bearer ' + authToken
+          },
+          body: JSON.stringify({
+            type: 'support_ticket',
+            category: cat,
+            email: userEmail,
+            contact: contact,
+            version: 'v2.0',
+            message: message
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (msgEl) msgEl.value = '';
+        var cEl = document.getElementById('pbvc-sup-contact');
+        if (cEl) cEl.value = '';
+        if (stEl) { stEl.textContent = '✅ Reporte enviado. ¡Gracias por ayudarnos a mejorar!'; stEl.className = 'text-[11px] font-bold text-emerald-400 min-h-[16px]'; }
+        if (typeof showToast === 'function') showToast('Reporte enviado a soporte');
+        setTimeout(function () { window.closeSupportModal(); }, 1200);
+      } catch (_) {
+        if (stEl) { stEl.textContent = 'No se pudo enviar en este momento. Intenta de nuevo en unos segundos.'; stEl.className = 'text-[11px] font-bold text-rose-400 min-h-[16px]'; }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar reporte'; }
+      }
+    };

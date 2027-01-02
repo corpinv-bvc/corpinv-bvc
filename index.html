@@ -423,7 +423,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <button class="lg:hidden card p-2 rounded-xl shrink-0" onclick="toggleDrawer(true)"><i data-lucide="menu" class="w-4 h-4"></i></button>
-          <h1 class="text-base md:text-xl font-black tracking-tight truncate">PORTAFOLIO.BVC · <span id="header-view-name">Resumen</span> · <span id="header-wallet-name" style="color: var(--gold);">PRINCIPAL</span></h1>
+          <div class="min-w-0"><h1 class="text-base md:text-xl font-black tracking-tight truncate">PORTAFOLIO.BVC · <span id="header-view-name">Resumen</span> · <span id="header-wallet-name" style="color: var(--gold);">PRINCIPAL</span></h1><div id="pbvc-header-fx-strip" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] font-bold leading-tight mt-0.5"><span class="muted">BCV: <strong id="hdr-fx-bcv" style="color: var(--text);">Bs. —</strong></span><span class="muted">Paralelo / USDT: <strong id="hdr-fx-par" class="text-amber-400">Bs. —</strong></span><span class="muted">Brecha: <strong id="hdr-fx-gap" class="text-sky-400">—%</strong></span></div></div>
         </div>
 
         <div id="topbar-mag-dock" class="mag-dock flex items-center gap-1.5 shrink-0">
@@ -469,7 +469,7 @@
               <button onclick="openManualPreviewModal(); toggleAccountMenu()" data-tip="Descarga el Manual Oficial de PORTAFOLIO.BVC en PDF con capturas e instrucciones paso a paso en español." class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold text-emerald-400 hover:border-emerald-400"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Manual con Fotos (PDF)</button>
               <button type="button" onclick="window.pbvcShowLanding && window.pbvcShowLanding(); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold text-sky-400 hover:border-sky-400"><i data-lucide="home" class="w-3.5 h-3.5"></i> Ver Portada (Inicio)</button>
               <button onclick="setView('perfil'); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold" style="color: var(--gold);"><i data-lucide="crown" class="w-3.5 h-3.5"></i> Plan PRO · VITA / Referidos</button>
-              <button onclick="showToast('Abriendo Soporte / Sugerencias'); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold"><i data-lucide="life-buoy" class="w-3.5 h-3.5 text-sky-400"></i> Soporte / Sugerencias</button>
+              <button onclick="window.openSupportModal && window.openSupportModal(); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold"><i data-lucide="life-buoy" class="w-3.5 h-3.5 text-sky-400"></i> Soporte / Sugerencias</button>
               <div class="grid grid-cols-2 gap-1.5 pt-1">
                 <button onclick="showToast('Sincronizar en Otra PC'); toggleAccountMenu()" data-tip="Genera un enlace o código para abrir y sincronizar tu cartera en otra computadora o teléfono." class="card-2 rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="share-2" class="w-3 h-3 text-sky-400"></i> Otra PC</button>
                 <button onclick="showToast('Exportando PDF'); toggleAccountMenu()" data-tip="Descarga un reporte visual en PDF con el resumen, gráficos y posiciones de tu cartera." class="card-2 rounded-lg py-1.5 text-[11px] font-bold flex items-center justify-center gap-1"><i data-lucide="file-down" class="w-3 h-3 text-sky-400"></i> PDF</button>
@@ -1829,11 +1829,11 @@
 
   <div id="toast" class="toast"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="toast-text"></span><button id="toast-undo" class="hidden underline ml-2 font-black" onclick="undoLast()">Deshacer</button></div>
 
-  <script src="pbvc_ui_core.js?v=2.0.0"></script>
+  <script src="pbvc_ui_core.js?v=2.0.5"></script>
 
-  <script src="pbvc_market_analytics.js?v=2.0.3"></script>
+  <script src="pbvc_market_analytics.js?v=2.0.5"></script>
 
-<script src="pbvc_simulators.js?v=2.0.0"></script>
+<script src="pbvc_simulators.js?v=2.0.1"></script>
 
 <script src="pbvc_auth_cloud.js?v=2.0.0"></script>
 
@@ -1879,5 +1879,45 @@
     </div>
   </div>
 
+
+  <!-- ==================== MODAL SOPORTE / SUGERENCIAS → TELEGRAM (v2.0) ==================== -->
+  <div id="pbvc-support-modal" class="hidden fixed inset-0 z-[96] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3" onclick="if(event.target===this) window.closeSupportModal && window.closeSupportModal()">
+    <div class="card rounded-2xl w-full max-w-md overflow-hidden shadow-2xl border" style="border-color: var(--border);">
+      <div class="flex items-center justify-between px-4 py-3 border-b" style="border-color: var(--border); background: var(--bg-sidebar);">
+        <div class="flex items-center gap-2">
+          <i data-lucide="life-buoy" class="w-4 h-4 text-sky-400"></i>
+          <div>
+            <div class="font-black text-sm">Soporte y Sugerencias</div>
+            <div class="text-[10.5px] muted">Tu reporte llega directo al equipo de PORTAFOLIO.BVC</div>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeSupportModal && window.closeSupportModal()" class="p-1 rounded-lg hover:bg-slate-700/40" aria-label="Cerrar"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label for="pbvc-sup-cat" class="block text-[11px] font-bold muted mb-1">Tipo de mensaje</label>
+          <select id="pbvc-sup-cat" class="input-field w-full rounded-xl px-3 py-2 text-xs font-bold">
+            <option value="Falla / Bug">🐞 Reportar una falla o error</option>
+            <option value="Sugerencia">💡 Sugerencia de mejora</option>
+            <option value="Duda / Soporte">❓ Duda sobre la plataforma</option>
+            <option value="Plan PRO / Pago">👑 Plan PRO / Verificación de pago</option>
+          </select>
+        </div>
+        <div>
+          <label for="pbvc-sup-contact" class="block text-[11px] font-bold muted mb-1">Contacto para responderte (opcional)</label>
+          <input id="pbvc-sup-contact" type="text" maxlength="80" class="input-field w-full rounded-xl px-3 py-2 text-xs" placeholder="Ej. @tu_telegram, WhatsApp o correo" />
+        </div>
+        <div>
+          <label for="pbvc-sup-msg" class="block text-[11px] font-bold muted mb-1">Detalle del reporte</label>
+          <textarea id="pbvc-sup-msg" rows="4" maxlength="1500" class="input-field w-full rounded-xl px-3 py-2 text-xs leading-relaxed" placeholder="Cuéntanos qué ocurrió, en qué pestaña estabas o qué mejora te gustaría ver..."></textarea>
+        </div>
+        <div id="pbvc-sup-status" class="text-[11px] font-bold min-h-[16px]"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="window.closeSupportModal && window.closeSupportModal()" class="card-2 rounded-xl px-3.5 py-2 text-xs font-bold">Cancelar</button>
+          <button id="pbvc-sup-send-btn" type="button" onclick="window.pbvcSendSupportTicket && window.pbvcSendSupportTicket()" class="rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-extrabold text-slate-950 transition">Enviar reporte</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
