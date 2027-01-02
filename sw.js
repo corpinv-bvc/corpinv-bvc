@@ -11,7 +11,7 @@
   4) Mantiene handlers push/notificationclick blindados con fallbacks seguros.
  */
 
-const CACHE_NAME = 'corpinv-bvc-cache-v20270101-v213';
+const CACHE_NAME = 'corpinv-bvc-cache-v20270101-v214';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

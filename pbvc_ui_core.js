@@ -1949,22 +1949,29 @@ const REAL_HISTORY_TRADES = [];
     window.setAppMode = function setAppMode(mode) {
       var pub = document.getElementById('public-landing-shell');
       var app = document.getElementById('app-logged-shell');
+      var ceibaWrap = document.getElementById('ceiba-fab-wrap');
+      var ceibaPanel = document.getElementById('ceiba-panel');
       if (mode === 'app') {
         if (!pbvcHasActiveSession()) {
           if (pub) pub.classList.remove('hidden');
           if (app) app.classList.add('hidden');
+          if (ceibaWrap) ceibaWrap.classList.add('hidden');
+          if (ceibaPanel) ceibaPanel.classList.add('hidden');
           if (typeof window.openAuthPreviewModal === 'function') window.openAuthPreviewModal('login');
           if (typeof window.showToast === 'function') window.showToast('Inicia sesión o crea tu cuenta gratis para entrar a la terminal');
           return false;
         }
         if (pub) pub.classList.add('hidden');
         if (app) app.classList.remove('hidden');
+        if (ceibaWrap) ceibaWrap.classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'auto' });
         if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
         return true;
       } else {
         if (pub) pub.classList.remove('hidden');
         if (app) app.classList.add('hidden');
+        if (ceibaWrap) ceibaWrap.classList.add('hidden');
+        if (ceibaPanel) ceibaPanel.classList.add('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return true;
       }
@@ -2399,7 +2406,17 @@ const REAL_HISTORY_TRADES = [];
     // ==================== CEIBA IA: GLOBO FLOTANTE ARRASTRABLE Y CHAT ACCIONABLE ====================
     function toggleCeibaGlobe(forceOpen) {
       const p = document.getElementById('ceiba-panel');
+      const wrap = document.getElementById('ceiba-fab-wrap');
       if (!p) return;
+      if (!pbvcHasActiveSession()) {
+        p.classList.add('hidden');
+        if (wrap) wrap.classList.add('hidden');
+        if (forceOpen !== false && typeof window.openAuthPreviewModal === 'function') {
+          window.openAuthPreviewModal('login');
+          if (typeof window.showToast === 'function') window.showToast('Inicia sesión para usar Ceiba IA');
+        }
+        return;
+      }
       if (typeof forceOpen === 'boolean') p.classList.toggle('hidden', !forceOpen);
       else p.classList.toggle('hidden');
       if (!p.classList.contains('hidden')) {
@@ -2407,6 +2424,15 @@ const REAL_HISTORY_TRADES = [];
         if (window.lucide) lucide.createIcons();
       }
     }
+
+    window.pbvcResetCeibaChat = function pbvcResetCeibaChat() {
+      const log = document.getElementById('ceiba-chat-log');
+      if (!log) return;
+      log.innerHTML = '<div class="card-2 rounded-xl p-3 space-y-1.5">' +
+        '<p class="leading-relaxed">Hola, soy <strong>Ceiba</strong>. Leo tus registros reales (compras, ventas, dividendos, costos promedio, metas y sectores) junto con los datos en vivo de la BVC.</p>' +
+        '<p class="leading-relaxed">¿Qué quieres revisar hoy?</p>' +
+        '</div>';
+    };
 
     function appendCeibaMsg(htmlContent) {
       const log = document.getElementById('ceiba-chat-log');
@@ -2483,6 +2509,7 @@ const REAL_HISTORY_TRADES = [];
     }
 
     function ceibaFreeCmd(kind) {
+      if (!pbvcHasActiveSession()) { toggleCeibaGlobe(false); return; }
       if (!consumeCeibaQuery()) return;
       var w = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet] : { positions: [], usd: 0, bs: 0, costUsd: 0 };
       var liveMap = window.PBVC_LIVE_BY_TK || {};
@@ -2523,6 +2550,7 @@ const REAL_HISTORY_TRADES = [];
     }
 
     function ceibaQuickCmd(type) {
+      if (!pbvcHasActiveSession()) { toggleCeibaGlobe(false); return; }
       if (!consumeCeibaQuery()) return;
       var w = (typeof WALLETS !== 'undefined' && WALLETS[activeWallet]) ? WALLETS[activeWallet] : { positions: [], usd: 0, bs: 0, costUsd: 0 };
       var liveMap = window.PBVC_LIVE_BY_TK || {};
@@ -2720,6 +2748,7 @@ const REAL_HISTORY_TRADES = [];
 
     function sendCeibaChat(ev) {
       ev.preventDefault();
+      if (!pbvcHasActiveSession()) { toggleCeibaGlobe(false); return; }
       const inp = document.getElementById('ceiba-chat-input');
       const txt = (inp?.value || '').trim();
       if (!txt) return;

@@ -2087,6 +2087,7 @@
         document.getElementById('auth-preview-modal')?.classList.add('hidden');
         document.getElementById('public-landing-shell')?.classList.add('hidden');
         document.getElementById('app-logged-shell')?.classList.remove('hidden');
+        document.getElementById('ceiba-fab-wrap')?.classList.remove('hidden');
         updateUserUi(currentUser, null);
         await Promise.all([fetchLiveDollarRates(), fetchLiveMarketAndNews()]);
     setInterval(fetchLiveMarketAndNews, 15 * 60 * 1000);
@@ -2126,6 +2127,9 @@
     document.getElementById('acct-menu')?.classList.add('hidden');
     document.getElementById('wallet-menu')?.classList.add('hidden');
     if (typeof window.toggleCeibaGlobe === 'function') { try { window.toggleCeibaGlobe(false); } catch (_) {} }
+    if (typeof window.pbvcResetCeibaChat === 'function') { try { window.pbvcResetCeibaChat(); } catch (_) {} }
+    document.getElementById('ceiba-panel')?.classList.add('hidden');
+    document.getElementById('ceiba-fab-wrap')?.classList.add('hidden');
     document.getElementById('pbvc-ceiba-drawer')?.classList.remove('is-open');
     document.getElementById('public-landing-shell')?.classList.remove('hidden');
     document.getElementById('app-logged-shell')?.classList.add('hidden');
@@ -2201,6 +2205,7 @@
       }
       if (pub) pub.classList.add('hidden');
       if (app) app.classList.remove('hidden');
+      document.getElementById('ceiba-fab-wrap')?.classList.remove('hidden');
       updateUserUi(currentUser, null);
       await Promise.all([
         loadUserPortfolioFromCloud(currentUser, currentToken),
@@ -2211,6 +2216,8 @@
     } else {
       if (pub) pub.classList.remove('hidden');
       if (app) app.classList.add('hidden');
+      document.getElementById('ceiba-fab-wrap')?.classList.add('hidden');
+      document.getElementById('ceiba-panel')?.classList.add('hidden');
       if (typeof window.renderPublicMarket === 'function') window.renderPublicMarket();
     }
     setTimeout(function () { if (typeof window.pbvcRebuildResumenCharts === 'function') window.pbvcRebuildResumenCharts(); }, 180);
