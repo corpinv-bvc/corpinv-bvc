@@ -824,7 +824,7 @@
     st._pbvcUpdatedAt = Date.now();
     currentState = st;
     window.state = st;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); if (currentUser && currentUser.id) localStorage.setItem(STATE_OWNER_KEY, String(currentUser.id)); } catch (_) {}
 
     if (_pbvcSaveInFlight) {
       _pbvcSavePending = true;
@@ -908,7 +908,13 @@
   }
   window.pbvcSaveAllNow = function (patchFn) {
     if (!currentState) {
-      try { currentState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) {}
+      try {
+        var curUid = (currentUser && currentUser.id) ? String(currentUser.id) : '';
+        var ownerUid = String(localStorage.getItem(STATE_OWNER_KEY) || '');
+        if (curUid && ownerUid === curUid) {
+          currentState = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        }
+      } catch (_) {}
     }
     if (!currentState || typeof currentState !== 'object') currentState = { portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }], macro: {} };
     if (typeof patchFn === 'function') patchFn(currentState);
@@ -1130,10 +1136,107 @@
     } catch (_) { return null; }
   }
 
+  var STATE_OWNER_KEY = 'pbvc_state_owner_uid_v2';
+  var SAVED_ACCOUNTS_KEY = 'pbvc_saved_accounts_v2';
+
+  function pbvcGetSavedAccounts() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || '[]');
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (x) { return x && typeof x.email === 'string' && x.email.trim(); }).slice(0, 2);
+    } catch (_) { return []; }
+  }
+
+  function pbvcDecodeCred(p) {
+    try { return decodeURIComponent(escape(atob(String(p || '')))); } catch (_) { return ''; }
+  }
+
+  function pbvcEncodeCred(p) {
+    try { return btoa(unescape(encodeURIComponent(String(p || '')))); } catch (_) { return ''; }
+  }
+
+  function pbvcRememberAccount(email, password) {
+    var cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !password) return;
+    var list = pbvcGetSavedAccounts().filter(function (x) { return String(x.email || '').toLowerCase() !== cleanEmail; });
+    list.unshift({ email: cleanEmail, p: pbvcEncodeCred(password), updatedAt: Date.now() });
+    list = list.slice(0, 2);
+    try { localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
+  function pbvcRenderSavedAccountsUI() {
+    var wrap = document.getElementById('auth-saved-accounts-wrap');
+    var listEl = document.getElementById('auth-saved-accounts-list');
+    if (!wrap || !listEl) return;
+    var list = pbvcGetSavedAccounts();
+    if (!list.length || authMode !== 'login') {
+      wrap.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+    wrap.classList.remove('hidden');
+    listEl.innerHTML = list.map(function (acc, idx) {
+      var shortLabel = acc.email.split('@')[0];
+      return '<div class="flex items-center justify-between gap-2 card-2 rounded-xl px-2.5 py-2 border border-amber-500/25 hover:border-amber-400/60 transition">' +
+        '<button type="button" onclick="window.pbvcSelectSavedAccount(' + idx + ')" class="flex-1 min-w-0 text-left flex items-center gap-2">' +
+          '<span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-black shrink-0" style="background: var(--gold-soft); color: var(--gold);">' + escapeHtml(shortLabel.charAt(0).toUpperCase()) + '</span>' +
+          '<span class="min-w-0"><span class="block text-[11px] font-extrabold truncate">' + escapeHtml(acc.email) + '</span><span class="block text-[9.5px] muted">Toca para rellenar acceso guardado</span></span>' +
+        '</button>' +
+        '<button type="button" onclick="window.pbvcRemoveSavedAccount(' + idx + ', event)" title="Olvidar esta cuenta" class="muted hover:text-rose-400 text-xs px-1.5 py-1 rounded-lg shrink-0" aria-label="Olvidar cuenta">✕</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  window.pbvcSelectSavedAccount = function (idx) {
+    var list = pbvcGetSavedAccounts();
+    var acc = list[idx];
+    if (!acc) return;
+    var emailEl = document.getElementById('auth-email-input');
+    var passEl = document.getElementById('auth-pass-input');
+    if (emailEl) emailEl.value = acc.email;
+    if (passEl) passEl.value = pbvcDecodeCred(acc.p);
+    var chk = document.getElementById('auth-remember-chk');
+    if (chk) chk.checked = true;
+    var btn = document.getElementById('auth-submit-btn');
+    if (btn) btn.focus();
+  };
+
+  window.pbvcRemoveSavedAccount = function (idx, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    var list = pbvcGetSavedAccounts();
+    list.splice(idx, 1);
+    try { localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(list)); } catch (_) {}
+    pbvcRenderSavedAccountsUI();
+  };
+
+  function clearAllUserPortfolioState() {
+    var userKeys = [
+      STORAGE_KEY,
+      STATE_OWNER_KEY,
+      'pbvc_active_wallet_v2',
+      'pbvc_beta_cal_events_v2',
+      'pbvc_fav_tickers_v2',
+      'pbvc_beta_be_alerts_v2',
+      'pbvc_duel_slots_v2',
+      'pbvc_duel_mode_v2',
+      'pbvc_duel_tickers_v2',
+      'pbvc_ceiba_usage_v2'
+    ];
+    userKeys.forEach(function (k) { try { localStorage.removeItem(k); } catch (_) {} });
+    currentState = null;
+    window.state = null;
+    if (typeof WALLETS !== 'undefined') {
+      Object.keys(WALLETS).forEach(function (k) { delete WALLETS[k]; });
+      WALLETS.PRINCIPAL = { isPrimary: true, usd: 0, bs: 0, costBs: 0, varPct: '0.00%', varUsd: '$0.00', positions: [], trades: [] };
+    }
+    if (typeof activeWallet !== 'undefined') activeWallet = 'PRINCIPAL';
+    if (typeof REAL_HISTORY_TRADES !== 'undefined') REAL_HISTORY_TRADES.length = 0;
+  }
+
   function clearAllAuthStorage() {
     try { localStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
-    try { localStorage.removeItem('pbvc_active_wallet_v2'); } catch (_) {}
     try { sessionStorage.removeItem(SB_SESSION_KEY); } catch (_) {}
+    clearAllUserPortfolioState();
     var toRm = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
@@ -1343,7 +1446,7 @@
     if (!stateObj || typeof WALLETS === 'undefined') return;
     currentState = stateObj;
     window.state = stateObj;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj)); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj)); if (currentUser && currentUser.id) localStorage.setItem(STATE_OWNER_KEY, String(currentUser.id)); } catch (_) {}
     if (typeof window.pbvcApplyCloudDuels === 'function') {
       window.pbvcApplyCloudDuels(stateObj);
     }
@@ -1506,21 +1609,42 @@
         if (res.ok) {
           var rows = await res.json();
           if (Array.isArray(rows) && rows[0] && rows[0].data) {
+            try { localStorage.setItem(STATE_OWNER_KEY, String(userId)); } catch (_) {}
             hydrateWalletsFromState(rows[0].data);
             return true;
           }
+          // Usuario nuevo o sin cartera guardada en la nube: SIEMPRE iniciar con cartera vacía
+          clearAllUserPortfolioState();
+          try { localStorage.setItem(STATE_OWNER_KEY, String(userId)); } catch (_) {}
+          hydrateWalletsFromState({
+            portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }],
+            macro: {},
+            calendarEventsV2: [],
+            favTickersV2: [],
+            beAlertsV2: {}
+          });
+          return true;
         }
       } catch (_) {}
     }
+    // Solo usar caché local si hubo fallo de red Y pertenece exactamente a este mismo userId
     try {
-      var localRaw = localStorage.getItem(STORAGE_KEY);
+      var ownerUid = String(localStorage.getItem(STATE_OWNER_KEY) || '');
+      var localRaw = (userId && ownerUid === String(userId)) ? localStorage.getItem(STORAGE_KEY) : null;
       if (localRaw) {
         hydrateWalletsFromState(JSON.parse(localRaw));
         return true;
       }
     } catch (_) {}
-    if (typeof WALLETS !== 'undefined' && WALLETS[activeWallet] && WALLETS[activeWallet].positions && WALLETS[activeWallet].positions.length) return true;
-    hydrateWalletsFromState({ portfolios: [] });
+    clearAllUserPortfolioState();
+    if (userId) { try { localStorage.setItem(STATE_OWNER_KEY, String(userId)); } catch (_) {} }
+    hydrateWalletsFromState({
+      portfolios: [{ id: 'principal', name: 'PRINCIPAL', trades: [], holdings: null }],
+      macro: {},
+      calendarEventsV2: [],
+      favTickersV2: [],
+      beAlertsV2: {}
+    });
     return false;
   }
 
@@ -1627,6 +1751,18 @@
       if (tLogin) { tLogin.style.background = 'var(--gold)'; tLogin.style.color = '#0E1F38'; tLogin.classList.remove('muted'); }
       if (tSign) { tSign.style.background = 'transparent'; tSign.style.color = ''; tSign.classList.add('muted'); }
     }
+    var remWrap = document.getElementById('auth-remember-wrap');
+    if (remWrap) remWrap.classList.toggle('hidden', authMode !== 'login');
+    pbvcRenderSavedAccountsUI();
+    if (authMode === 'login') {
+      var savedList = pbvcGetSavedAccounts();
+      var emIn = document.getElementById('auth-email-input');
+      var pwIn = document.getElementById('auth-pass-input');
+      if (savedList.length && emIn && !emIn.value.trim()) {
+        emIn.value = savedList[0].email;
+        if (pwIn) pwIn.value = pbvcDecodeCred(savedList[0].p);
+      }
+    }
     if (m) m.classList.remove('hidden');
   };
 
@@ -1656,6 +1792,7 @@
         });
         if (su.error) { setAuthMsg(su.error.message || 'No se pudo crear la cuenta.', true); return; }
         if (su.data && su.data.session && su.data.session.access_token) {
+          clearAllUserPortfolioState();
           currentUser = su.data.user || null;
           currentToken = su.data.session.access_token;
           try {
@@ -1673,6 +1810,16 @@
         if (si.error || !si.data || !si.data.session) {
           setAuthMsg((si.error && si.error.message) || 'Correo o contraseña incorrectos.', true);
           return;
+        }
+        var prevOwnerUid = '';
+        try { prevOwnerUid = String(localStorage.getItem(STATE_OWNER_KEY) || ''); } catch (_) {}
+        var nextUid = (si.data.user && si.data.user.id) ? String(si.data.user.id) : '';
+        if (!prevOwnerUid || (nextUid && prevOwnerUid !== nextUid)) {
+          clearAllUserPortfolioState();
+        }
+        var remChk = document.getElementById('auth-remember-chk');
+        if (remChk && remChk.checked) {
+          pbvcRememberAccount(email, password);
         }
         currentUser = si.data.user;
         currentToken = si.data.session.access_token;

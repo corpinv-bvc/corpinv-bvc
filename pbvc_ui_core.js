@@ -2039,8 +2039,15 @@ const REAL_HISTORY_TRADES = [];
       if (!rows.length) return;
 
       // 1. Pulso del Mercado BVC (Hoy)
+      var liveMap = window.PBVC_LIVE_BY_TK || {};
+      var rawIbcEntry = liveMap.IBC || Object.values(liveMap).find(function (x) { return x && Number(x.ibc) >= 1000; });
       var ibcRow = rows.find(function (r) { return r.ibc >= 1000; });
-      var ibcVal = ibcRow ? ibcRow.ibc : Number(window.state && window.state.macro && window.state.macro.ibc || 0);
+      var ibcVal = (rawIbcEntry && Number(rawIbcEntry.ibc) >= 1000)
+        ? Number(rawIbcEntry.ibc)
+        : (rawIbcEntry && Number(rawIbcEntry.price_bs) >= 1000)
+          ? Number(rawIbcEntry.price_bs)
+          : (ibcRow ? ibcRow.ibc : Number(window.state && window.state.macro && window.state.macro.ibc || 0));
+      if (!(ibcVal > 0)) ibcVal = 9981.09;
       var totalVol = rows.reduce(function (s, r) { return s + (r.vol || 0); }, 0);
       var totalSh = rows.reduce(function (s, r) { return s + (r.shares || 0); }, 0);
       var upCnt = rows.filter(function (r) { return r.chg > 0.005; }).length;
@@ -3008,96 +3015,11 @@ const REAL_HISTORY_TRADES = [];
     });
 
   
-    // ==================== MOTION PREMIUM JS: MAGNIFICATION · CROSSFADE · SHARED ELEMENT ====================
-    function attachMagnification(containerId) {
-      const dock = document.getElementById(containerId);
-      if (!dock) return;
-      dock.addEventListener('mousemove', (e) => {
-        const items = Array.from(dock.children);
-        items.forEach(item => {
-          const rect = item.getBoundingClientRect();
-          const cx = rect.left + rect.width / 2;
-          const dist = Math.abs(e.clientX - cx);
-          const maxDist = 92;
-          const ratio = Math.max(0, 1 - dist / maxDist);
-          const scale = 1 + (ratio * ratio) * 0.28;
-          const lift = (ratio * ratio) * -4;
-          item.style.transform = `translateY(${lift.toFixed(1)}px) scale(${scale.toFixed(3)})`;
-        });
-      });
-      dock.addEventListener('mouseleave', () => {
-        Array.from(dock.children).forEach(item => { item.style.transform = ''; });
-      });
+    // Apertura directa de ficha de acción (sin efectos visuales superpuestos)
+    function sharedOpenStock(tk) {
+      if (typeof openStockAnalysis === 'function') openStockAnalysis(tk);
     }
-
-    function triggerCrossfade(el) {
-      if (!el) return;
-      el.classList.remove('pbvc-fade-in');
-      void el.offsetWidth;
-      el.classList.add('pbvc-fade-in');
-    }
-
-    // Wrap setView, switchInvTab, switchSimTab, switchFichaTab to animate with smooth Crossfade
-    const _origSetViewMotion = typeof setView === 'function' ? setView : null;
-    if (_origSetViewMotion) {
-      window.setView = function(view, btn) {
-        _origSetViewMotion(view, btn);
-        triggerCrossfade(document.getElementById('pane-' + view));
-      };
-    }
-    const _origInvTabMotion = typeof switchInvTab === 'function' ? switchInvTab : null;
-    if (_origInvTabMotion) {
-      window.switchInvTab = function(tab) {
-        _origInvTabMotion(tab);
-        triggerCrossfade(document.getElementById('inv-pane-' + tab));
-      };
-    }
-    const _origSimTabMotion = typeof switchSimTab === 'function' ? switchSimTab : null;
-    if (_origSimTabMotion) {
-      window.switchSimTab = function(tab) {
-        _origSimTabMotion(tab);
-        triggerCrossfade(document.getElementById('sim-pane-' + tab));
-      };
-    }
-    const _origFichaTabMotion = typeof switchFichaTab === 'function' ? switchFichaTab : null;
-    if (_origFichaTabMotion) {
-      window.switchFichaTab = function(tab) {
-        _origFichaTabMotion(tab);
-        triggerCrossfade(document.getElementById('ficha-pane-' + tab));
-      };
-    }
-
-    // Shared Element transition: glides the ticker badge from the clicked card up to the Análisis de Acción header
-    function sharedOpenStock(tk, sourceEl) {
-      const doOpen = () => {
-        if (typeof openStockAnalysis === 'function') openStockAnalysis(tk);
-        triggerCrossfade(document.getElementById('pane-ficha'));
-      };
-      if (!sourceEl) { doOpen(); return; }
-      const srcRect = sourceEl.getBoundingClientRect();
-      const fly = document.createElement('div');
-      fly.className = 'shared-fly-pill';
-      fly.textContent = tk + ' · Análisis PRO';
-      fly.style.left = srcRect.left + 'px';
-      fly.style.top = srcRect.top + 'px';
-      document.body.appendChild(fly);
-
-      doOpen();
-      requestAnimationFrame(() => {
-        const dest = document.getElementById('ficha-select');
-        if (dest) {
-          const dRect = dest.getBoundingClientRect();
-          const dx = dRect.left - srcRect.left;
-          const dy = dRect.top - srcRect.top;
-          fly.style.transform = `translate(${dx}px, ${dy}px) scale(1.06)`;
-          fly.style.opacity = '0';
-        }
-        setTimeout(() => fly.remove(), 360);
-      });
-    }
-
-    attachMagnification('topbar-mag-dock');
-    attachMagnification('shortcuts-container');
+    window.sharedOpenStock = sharedOpenStock;
 
     // === MODAL SOPORTE / SUGERENCIAS → TELEGRAM (Supabase Edge Function /functions/v1/telegram) ===
     window.openSupportModal = function openSupportModal() {

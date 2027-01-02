@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="favicon.png?v=20261231-2.3.0" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261231-2.0.0" />
   <link rel="manifest" href="manifest.json?v=20261231-2.0.0" />
-  <link rel="stylesheet" href="bvc-ui-premium.css?v=20261231-2.0.0" />
+  <link rel="stylesheet" href="bvc-ui-premium.css?v=20270101-2.0.7" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script>
     window.STORAGE_KEY = 'poli_bvc_shareable_v2';
@@ -44,7 +44,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="pbvc-styles.css?v=2.0.0" />
+  <link rel="stylesheet" href="pbvc-styles.css?v=2.0.7" />
   <script src="bvc-catalog.js"></script>
   <script src="bvc_catalog_ext.js?v=20261226-1.0.0"></script>
 <script src="bvc-portfolio-core.js?v=20261231-2.3.0" defer></script>
@@ -152,7 +152,7 @@
           </div>
           <span class="badge-new">EN VIVO</span>
         </div>
-        <div class="blur-focus-list space-y-1.5">
+        <div class="space-y-1.5">
           <div class="bf-item card-2 rounded-xl px-4 py-2.5 cursor-default">
             <div class="flex items-center gap-4"><span class="text-lg font-black w-16 shrink-0" style="color: var(--gold);">+44</span><span class="text-xs font-extrabold uppercase tracking-wide">Emisoras BVC en tiempo real</span></div>
             <div class="bf-sub text-[11px] muted pl-20">Puntas Bid/Ask, spreads, volumen en bolívares y promedio móvil SMA20 actualizados en vivo.</div>
@@ -241,9 +241,17 @@
         <button id="auth-tab-login" type="button" onclick="openAuthPreviewModal('login')" class="rounded-lg py-1.5 transition" style="background: var(--gold); color: #0E1F38;">Iniciar Sesión</button>
         <button id="auth-tab-signup" type="button" onclick="openAuthPreviewModal('signup')" class="rounded-lg py-1.5 muted transition">Crear Cuenta</button>
       </div>
-      <form id="auth-real-form" class="space-y-2 text-xs" onsubmit="event.preventDefault(); finishAuthPreview();">
-        <label class="block">Correo electrónico<input id="auth-email-input" type="email" required autocomplete="email" placeholder="tu@correo.com" class="input-field mt-1" /></label>
-        <label class="block">Contraseña<input id="auth-pass-input" type="password" autocomplete="current-password" placeholder="••••••••" class="input-field mt-1" /></label>
+      <div id="auth-saved-accounts-wrap" class="hidden space-y-1.5">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider muted">Cuentas guardadas en este dispositivo (máx. 2)</div>
+        <div id="auth-saved-accounts-list" class="space-y-1.5"></div>
+      </div>
+      <form id="auth-real-form" class="space-y-2.5 text-xs" onsubmit="event.preventDefault(); finishAuthPreview();">
+        <label class="block">Correo electrónico<input id="auth-email-input" name="username" type="email" required autocomplete="username" placeholder="tu@correo.com" class="input-field mt-1" /></label>
+        <label class="block">Contraseña<input id="auth-pass-input" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" class="input-field mt-1" /></label>
+        <label id="auth-remember-wrap" class="flex items-center gap-2 pt-0.5 text-[11px] muted cursor-pointer select-none">
+          <input id="auth-remember-chk" type="checkbox" checked class="rounded accent-amber-500 w-3.5 h-3.5 shrink-0" />
+          <span>Recordar usuario y clave en este dispositivo <span class="opacity-75">(hasta 2 cuentas)</span></span>
+        </label>
         <label id="auth-ref-wrap" class="hidden block">Código de referido <span class="muted font-normal">(opcional)</span><input id="auth-signup-ref" type="text" maxlength="18" autocomplete="off" placeholder="Ej. BVC-8K4M2P" class="input-field mt-1 uppercase" /></label>
         <div id="auth-verify-note" class="hidden card-2 rounded-lg p-2 text-[11px] text-emerald-400">Enviaremos un enlace de confirmación desde <strong>hola@portafoliobvc.com</strong> para activar tu cuenta.</div>
         <div id="auth-inline-msg" class="hidden rounded-lg p-2 text-[11px] font-bold"></div>
@@ -253,9 +261,6 @@
           <span class="muted">Supabase Auth · SSL</span>
         </div>
       </form>
-    </div>
-  </div>
-<button onclick="finishAuthPreview()" class="w-full rounded-xl py-2 text-xs font-black" style="background: var(--gold); color: #0E1F38;">Continuar a mi Portafolio</button>
     </div>
   </div>
 
@@ -458,7 +463,6 @@
               </div>
               <button onclick="openInvestmentModeModal(); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold hover:border-amber-500/40"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i> Modo: <span id="acct-mode-lbl">Inversión Libre</span></button>
               <button onclick="openManualPreviewModal(); toggleAccountMenu()" data-tip="Descarga el Manual Oficial de PORTAFOLIO.BVC en PDF con capturas e instrucciones paso a paso en español." class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold text-emerald-400 hover:border-emerald-400"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Manual con Fotos (PDF)</button>
-              <button type="button" onclick="window.pbvcShowLanding && window.pbvcShowLanding(); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold text-sky-400 hover:border-sky-400"><i data-lucide="home" class="w-3.5 h-3.5"></i> Ver Portada (Inicio)</button>
               <button onclick="setView('perfil'); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold" style="color: var(--gold);"><i data-lucide="crown" class="w-3.5 h-3.5"></i> Plan PRO · VITA / Referidos</button>
               <button onclick="window.openSupportModal && window.openSupportModal(); toggleAccountMenu()" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg card-2 font-bold"><i data-lucide="life-buoy" class="w-3.5 h-3.5 text-sky-400"></i> Soporte / Sugerencias</button>
               <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -628,7 +632,7 @@
                 <button type="button" data-top5="volumen" onclick="window.pbvcSetTop5Tab && window.pbvcSetTop5Tab('volumen')" class="card-2 rounded px-1.5 py-0.5">Volumen</button>
               </div>
             </div>
-            <div id="pbvc-top5-list" class="blur-focus-subtle space-y-1.5 text-xs">
+            <div id="pbvc-top5-list" class="space-y-1.5 text-xs">
               <div class="card-2 rounded-lg px-2.5 py-2 muted text-center">Cargando último cierre BVC desde Supabase...</div>
             </div>
           </div>
@@ -1820,13 +1824,13 @@
 
   <div id="toast" class="toast"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span id="toast-text"></span><button id="toast-undo" class="hidden underline ml-2 font-black" onclick="undoLast()">Deshacer</button></div>
 
-  <script src="pbvc_ui_core.js?v=2.0.6"></script>
+  <script src="pbvc_ui_core.js?v=2.0.7"></script>
 
   <script src="pbvc_market_analytics.js?v=2.0.6"></script>
 
 <script src="pbvc_simulators.js?v=2.0.1"></script>
 
-<script src="pbvc_auth_cloud.js?v=2.0.0"></script>
+<script src="pbvc_auth_cloud.js?v=2.0.7"></script>
 
 
   <!-- ==================== MODAL BUZÓN DE NOTIFICACIONES (v2.0) ==================== -->
