@@ -1935,18 +1935,38 @@ const REAL_HISTORY_TRADES = [];
       m.classList.remove('hidden');
     }
 
+    function pbvcHasActiveSession() {
+      try {
+        var raw = localStorage.getItem('corpinv_bvc_sb_session');
+        if (raw) {
+          var s = JSON.parse(raw);
+          if (s && s.access_token) return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
     window.setAppMode = function setAppMode(mode) {
       var pub = document.getElementById('public-landing-shell');
       var app = document.getElementById('app-logged-shell');
       if (mode === 'app') {
+        if (!pbvcHasActiveSession()) {
+          if (pub) pub.classList.remove('hidden');
+          if (app) app.classList.add('hidden');
+          if (typeof window.openAuthPreviewModal === 'function') window.openAuthPreviewModal('login');
+          if (typeof window.showToast === 'function') window.showToast('Inicia sesión o crea tu cuenta gratis para entrar a la terminal');
+          return false;
+        }
         if (pub) pub.classList.add('hidden');
         if (app) app.classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'auto' });
         if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch (_) {} }
+        return true;
       } else {
         if (pub) pub.classList.remove('hidden');
         if (app) app.classList.add('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
       }
     };
 

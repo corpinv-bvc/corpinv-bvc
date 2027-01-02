@@ -2129,6 +2129,15 @@
     document.getElementById('pbvc-ceiba-drawer')?.classList.remove('is-open');
     document.getElementById('public-landing-shell')?.classList.remove('hidden');
     document.getElementById('app-logged-shell')?.classList.add('hidden');
+    // Limpiar también el DOM oculto y gráficas para que no quede rastro visual de la cartera anterior
+    if (typeof charts !== 'undefined') {
+      ['dist', 'contrast', 'lines3'].forEach(function (k) {
+        if (charts[k]) { try { charts[k].destroy(); } catch (_) {} charts[k] = null; }
+      });
+    }
+    try { renderHistoryOrders([], 1); } catch (_) {}
+    if (typeof window.renderWallets === 'function') { try { window.renderWallets(); } catch (_) {} }
+    if (typeof window.renderBreakevenCard === 'function') { try { window.renderBreakevenCard(); } catch (_) {} }
     updateUserUi(null, null);
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (typeof window.showToast === 'function') window.showToast('Sesión cerrada');
